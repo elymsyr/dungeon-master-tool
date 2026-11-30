@@ -1,5 +1,7 @@
 # Tanıtım Videosu — Çekim Listesi
 
+Nasıl çekileceği: [Linux](KURULUM-VE-CEKIM.md) · [Windows](KURULUM-VE-CEKIM-WINDOWS.md) (aşağıdaki "Uygulama" ve "OBS" bölümlerinin yerine geçer).
+
 Hedef: ~75 sn ana video (16:9, İngilizce) + 9:16 kısa kesim. Aynı klipler hem Clueso'ya hem elle kurguya gider.
 Arayüz dili **English**, demo dünyası **Aegis — Meridia: Act One EN** (`assets/worlds/aegis-en/`).
 Tırnak içindeki etiketler uygulamadaki gerçek İngilizce metinler (`app_en.arb`).
