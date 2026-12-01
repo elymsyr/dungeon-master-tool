@@ -78,13 +78,14 @@ class _PlayerWindowAppState extends ConsumerState<PlayerWindowApp>
   Future<dynamic> _handleMethod(MethodCall call, int fromWindowId) async {
     switch (call.method) {
       case ProjectionIpcMethods.apply:
-        final (type, payload, lang) =
+        final (type, payload, lang, user) =
             ProjectionIpc.decodeApply(call.arguments);
         final notifier = ref.read(playerProjectionStateProvider.notifier);
         if (lang != null) {
           ref.read(projectionContentLanguageProvider.notifier).state = lang;
         }
         if (type == 'full') {
+          await followDmUser(ref, user);
           notifier.applyFull(ProjectionState.fromJson(payload));
         } else {
           notifier.applyPatch(payload);

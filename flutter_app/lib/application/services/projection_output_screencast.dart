@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/config/app_paths.dart';
 import '../../domain/entities/projection/projection_state.dart';
 import 'projection_output.dart';
 import 'screencast_platform.dart';
@@ -17,6 +18,9 @@ import 'screencast_platform.dart';
 /// Tam durum haritasında DM'in içerik dilinin anahtarı (bkz.
 /// [ProjectionOutput.contentLanguage]); `ProjectionState.fromJson` yok sayar.
 const screencastLangKey = '_contentLang';
+
+/// Aynı haritada DM'in kullanıcısı (bkz. `followDmUser`).
+const screencastUserKey = '_user';
 
 class ProjectionOutputScreencast extends ProjectionOutput {
   final ScreencastPlatform _platform;
@@ -66,7 +70,11 @@ class ProjectionOutputScreencast extends ProjectionOutput {
   Future<bool> pushFull(ProjectionState state) async {
     if (!_active) return false;
     final ok = await _platform
-        .pushState({...state.toJson(), screencastLangKey: contentLanguage});
+        .pushState({
+      ...state.toJson(),
+      screencastLangKey: contentLanguage,
+      screencastUserKey: AppPaths.currentUserId,
+    });
     if (!ok) _markDead();
     return ok;
   }

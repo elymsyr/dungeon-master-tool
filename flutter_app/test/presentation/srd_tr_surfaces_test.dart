@@ -248,12 +248,14 @@ void main() {
       expect(c.read(contentLanguageProvider), 'tr');
     });
 
-    test('IPC tam durum zarfı dili taşır; yama taşımaz', () {
+    test('IPC tam durum zarfı dili ve kullanıcıyı taşır; yama taşımaz', () {
       const full =
-          '{"type":"full","payload":{"items":[]},"lang":"tr"}';
+          '{"type":"full","payload":{"items":[]},"lang":"tr","user":"u1"}';
       const patch = '{"type":"patch","payload":{}}';
       expect(ProjectionIpc.decodeApply(full).$3, 'tr');
+      expect(ProjectionIpc.decodeApply(full).$4, 'u1');
       expect(ProjectionIpc.decodeApply(patch).$3, isNull);
+      expect(ProjectionIpc.decodeApply(patch).$4, isNull);
     });
   });
 

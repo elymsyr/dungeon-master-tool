@@ -81,6 +81,7 @@ class _ScreencastAppState extends ConsumerState<_ScreencastApp> {
                 ref.read(projectionContentLanguageProvider.notifier).state =
                     lang;
               }
+              await followDmUser(ref, map[screencastUserKey] as String?);
               final state = ProjectionState.fromJson(map);
               notifier.applyFull(state);
               debugPrint(

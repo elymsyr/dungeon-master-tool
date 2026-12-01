@@ -464,6 +464,22 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     viewTransform.addListener(_scheduleProjectionSync);
     viewTransform.addListener(_persistView);
     tokenMoves.addListener(_scheduleTrailSync);
+    // Harita açıkken yansıtılınca mevcut çizimler de gitsin: ilk snapshot
+    // (`BattleMapSnapshotBuilder`) yalnız vektör şekilleri taşıyor; kalem,
+    // ölçü ve sis ancak bir sonraki düzenlemede ya da harita yeniden
+    // yüklenince gidiyordu.
+    _ref.listen<String?>(
+      projectionControllerProvider.select((s) => s.items
+          .whereType<BattleMapProjection>()
+          .where((p) => p.encounterId == encounterId)
+          .firstOrNull
+          ?.id),
+      (prev, next) {
+        if (next == null || next == prev) return;
+        _fogDirtyForProjection = true;
+        _scheduleDrawingsSync();
+      },
+    );
   }
 
   void _persistView() {
