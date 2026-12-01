@@ -1371,6 +1371,24 @@
   "profileMenuSupport": "Support",
   "profileMenuSupportBody": "If you enjoy the tool, you can support development through any of the channels below. Thank you!",
   "supportPromoted": "Promoted",
+  "badgeAdminTab": "Badges",
+  "badgeSearchHint": "Search by username",
+  "badgeHolders": "Current badge holders",
+  "badgeHoldersEmpty": "No one has a badge yet.",
+  "badgeNone": "No badge",
+  "badgeMystery": "Mystery Supporter",
+  "badgeUltra": "Ultra Mega Supporter",
+  "badgeUpdated": "@{user}: {badge}",
+  "@badgeUpdated": {
+    "placeholders": {
+      "user": {
+        "type": "String"
+      },
+      "badge": {
+        "type": "String"
+      }
+    }
+  },
   "promotedEmpty": "No promoted links yet.",
   "promotedName": "Name",
   "promotedPickIcon": "Icon image",

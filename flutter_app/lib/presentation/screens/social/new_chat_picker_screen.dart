@@ -11,6 +11,7 @@ import '../../../domain/entities/user_profile.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/profile_avatar.dart';
+import '../../widgets/supporter_badge.dart';
 import 'messages_tab.dart';
 import 'social_shell.dart';
 
@@ -173,8 +174,9 @@ class _NewChatPickerScreenState extends ConsumerState<NewChatPickerScreen> {
                         fallbackText: p.username,
                         size: 40,
                       ),
-                      title: Text(
+                      title: BadgedName(
                         '@${p.username}',
+                        userId: p.userId,
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           color: palette.tabActiveText,

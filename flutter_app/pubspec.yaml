@@ -101,6 +101,8 @@ flutter:
   generate: true
   assets:
     - assets/app_icon_transparent.png
+    # Supporter badge art (supporter_badge.dart).
+    - assets/badges/
     - assets/profanity/
     # Help wiki pages (help_wiki_dialog.dart); de/fr fall back to en.
     - assets/help/en/
