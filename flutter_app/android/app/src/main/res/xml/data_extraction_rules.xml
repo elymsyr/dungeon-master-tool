@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+ extraction rules. Cloud backup + device-to-device
-     transfer both include all user data (files + DB + prefs). -->
+<!-- Android 12+ extraction rules. Cloud backup keeps files + DB but not
+     SharedPreferences: the Supabase session (refresh token) lives there.
+     Device-to-device transfer (the user's own new phone) keeps everything. -->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="file" path="." />
         <include domain="database" path="." />
-        <include domain="sharedpref" path="." />
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="." />

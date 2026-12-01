@@ -5,7 +5,7 @@ path: .github/workflows/build.yml
 layer: backend
 language: yaml
 status: stable
-updated: 2026-10-02
+updated: 2026-12-01
 tags: [file]
 ---
 
@@ -33,7 +33,7 @@ tags: [file]
 - Spec / reference: [[Platform-Targets]]
 
 ## Key Logic / Variables
-- Five parallel jobs, each with the same prelude: checkout → `subosito/flutter-action@v2` (3.47.6, stable, cached) → `flutter pub get` → `dart run build_runner build --delete-conflicting-outputs`.
+- Five parallel jobs, each with the same prelude: checkout → `subosito/flutter-action` (commit SHA'sına sabit, `# v2.23.0`; 3.47.6, stable, cached) → `flutter pub get` → `dart run build_runner build --delete-conflicting-outputs`.
 - All `flutter build` invocations append the three `--dart-define` flags (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `DMT_WORKER_URL`) — these compile-time consts are how the app gets its backend config (see [[dart-define-reference]]).
 - Per-platform specifics:
   - **build-android** (`ubuntu-22.04`): `setup-java@v4` zulu 17; restores keystore by base64-decoding `ANDROID_KEYSTORE_BASE64` into `android/upload.jks` and writing `android/key.properties`. HARD-FAILS (`exit 1`) if `ANDROID_KEYSTORE_BASE64` is empty, to prevent shipping a debug-signed release. `flutter build apk --release`.
@@ -41,7 +41,7 @@ tags: [file]
   - **build-linux** (`ubuntu-22.04`): apt installs `clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev libasound2-dev` (the last is for `flutter_soloud` audio). `flutter build linux --release`; zips the `bundle` dir.
   - **build-ios** (`macos-14`): `flutter build ios --release --no-codesign`; manually packages `Runner.app` into a `Payload/` and zips to a `.ipa` (unsigned).
   - **build-macos** (`macos-14`): `flutter build macos --release`; zips `Dungeon Master Tool.app`.
-- Upload split: `if: github.event_name == 'release'` → `softprops/action-gh-release@v2`; `if: github.event_name == 'workflow_dispatch'` → `actions/upload-artifact@v4`.
+- Upload split: `if: github.event_name == 'release'` → `softprops/action-gh-release` (commit SHA'sına sabit, `# v2.6.2` — bu job'lar imza anahtarını taşıyor, taşınabilir bir etikete bağlı kalmasın); `if: github.event_name == 'workflow_dispatch'` → `actions/upload-artifact@v4`.
 
 ## Notes
 - The Open5e ~32MB packs are NOT bundled in these release builds (see [[pubspec]] — the `assets/open5e_packs/` line is commented out). Official package banners also are not bundled; they download from R2.

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import '../../widgets/pending_choices_badge.dart';
 import '../../theme/markdown_theme.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../application/character_creation/pending_choices.dart';
 import '../../../domain/entities/entity.dart';
@@ -10,6 +9,7 @@ import '../../../domain/services/entity_ref.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/srd_text.dart';
+import '../../utils/external_link.dart';
 
 /// Payload the editor mutates onto the character when the player resolves
 /// one pending choice. Only the fields relevant to the resolved kind are
@@ -1737,11 +1737,7 @@ class _ResolverDialogState extends State<_ResolverDialog> {
                           ),
                           onTapLink: (text, href, title) async {
                             if (href == null) return;
-                            final uri = Uri.tryParse(href);
-                            if (uri != null) {
-                              await launchUrl(uri,
-                                  mode: LaunchMode.externalApplication);
-                            }
+                            await launchExternalLink(href);
                           },
                         ),
                       ],

@@ -159,9 +159,6 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   if (url.pathname === '/admin/evict-sweep') {
     return handleEvictSweep(request, env);
   }
-  if (url.pathname === '/admin/purge-all') {
-    return handleAdminPurgeAll(request, env);
-  }
   if (url.pathname === '/admin/purge-user') {
     return handleAdminPurgeUser(request, env);
   }
@@ -329,14 +326,25 @@ async function handleUpload(
     return jsonResponse(400, { error: 'empty_body' });
   }
 
-  await env.R2_BUCKET.put(r2Key, request.body, {
-    httpMetadata: { contentType },
-    customMetadata: {
-      uploader: userId,
-      sha256: sha256.toLowerCase(),
-      pinned: 'true',
-    },
-  });
+  // R2 gövdenin özetini kendisi doğrular: rezervasyon herhangi bir var olan
+  // sha'ya alınabildiği için, kontrol olmadan biri başkasının objesinin
+  // üzerine farklı bir dosya yazabilirdi. Tutmazsa R2 yazmaz (10037).
+  try {
+    await env.R2_BUCKET.put(r2Key, request.body, {
+      sha256: pubSha,
+      httpMetadata: { contentType },
+      customMetadata: {
+        uploader: userId,
+        sha256: pubSha,
+        pinned: 'true',
+      },
+    });
+  } catch (err) {
+    if (err instanceof Error && err.message.endsWith('(10037)')) {
+      return jsonResponse(400, { error: 'sha256_mismatch' });
+    }
+    throw err;
+  }
 
   return jsonResponse(200, {
     ok: true,
@@ -390,12 +398,12 @@ async function handleCatalog(
     case 'GET':
       return handleCatalogGet(request, env, catalogKey, r2Key);
     case 'PUT':
-      if (!checkAdminAuth(request, env)) {
+      if (!(await checkAdminAuth(request, env))) {
         return jsonResponse(401, { error: 'admin_auth_required' });
       }
       return handleCatalogPut(request, env, r2Key);
     case 'DELETE':
-      if (!checkAdminAuth(request, env)) {
+      if (!(await checkAdminAuth(request, env))) {
         return jsonResponse(401, { error: 'admin_auth_required' });
       }
       await env.R2_BUCKET.delete(r2Key);
@@ -455,15 +463,22 @@ async function handleCatalogPut(
 
 // ── Admin gate ───────────────────────────────────────────────────────────────
 // ADMIN_TOKEN secret yoksa endpoint kapalı. Token Bearer ile gelir.
-function checkAdminAuth(
+// Karşılaştırma sabit zamanlı: iki tarafın da özeti alınır, böylece ne içerik
+// ne uzunluk zamanlamadan sızar.
+async function checkAdminAuth(
   request: Request,
   env: Env,
   expected = env.ADMIN_TOKEN,
-): boolean {
+): Promise<boolean> {
   if (!expected || expected.length < 16) return false;
   const header = request.headers.get('Authorization') ?? '';
   if (!header.startsWith('Bearer ')) return false;
-  return header.slice(7) === expected;
+  const enc = new TextEncoder();
+  const [given, wanted] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(header.slice(7))),
+    crypto.subtle.digest('SHA-256', enc.encode(expected)),
+  ]);
+  return crypto.subtle.timingSafeEqual(given, wanted);
 }
 
 // /admin/evict-sweep — r2_evict_queue'dan N satır al, R2'da sil. Kuyruğa
@@ -478,8 +493,8 @@ async function handleEvictSweep(
     return jsonResponse(405, { error: 'method_not_allowed' });
   }
   if (
-    !checkAdminAuth(request, env) &&
-    !checkAdminAuth(request, env, env.SWEEP_TOKEN)
+    !(await checkAdminAuth(request, env)) &&
+    !(await checkAdminAuth(request, env, env.SWEEP_TOKEN))
   ) {
     return jsonResponse(401, { error: 'admin_auth_required' });
   }
@@ -520,72 +535,12 @@ async function sweepEvictQueue(
   return { popped: popped.length, deleted };
 }
 
-// /admin/purge-all — TÜM R2 objelerini siler (fresh reset için).
-// Cursor-paginated R2 list + batch delete. DB ile uyumu çağıran kişinin
-// sorumluluğunda: community_assets/free_media_assets tarafı da ayrıca
-// boşaltılmalı, aksi halde DB'de yetim ref kalır.
-async function handleAdminPurgeAll(
-  request: Request,
-  env: Env,
-): Promise<Response> {
-  if (request.method !== 'POST') {
-    return jsonResponse(405, { error: 'method_not_allowed' });
-  }
-  if (!checkAdminAuth(request, env)) {
-    return jsonResponse(401, { error: 'admin_auth_required' });
-  }
-  // dry=1 → sayım, silme yok (smoke test).
-  const dry = new URL(request.url).searchParams.get('dry') === '1';
-
-  let cursor: string | undefined;
-  let total = 0;
-  let deleted = 0;
-  const batchSize = 200; // R2 delete tek tek; bigger list batch ile döner.
-  // R2 list 1000 max; her sayfayı silip cursor ile devam et.
-  // Süre limiti: Worker default ~30sn. Çok büyük bucket için endpoint
-  // birden fazla kez çağrılır (cursor parametresi opsiyonel).
-  const startCursor = new URL(request.url).searchParams.get('cursor') ?? undefined;
-  cursor = startCursor;
-  // Tek invocation içinde 5 sayfa (≈5000 obje) işle, sonra cursor döndür.
-  for (let page = 0; page < 5; page++) {
-    const listed = await env.R2_BUCKET.list({ cursor, limit: 1000 });
-    total += listed.objects.length;
-    if (!dry) {
-      // Toplu silme yok; sırayla sil. batchSize kadar paralel.
-      for (let i = 0; i < listed.objects.length; i += batchSize) {
-        const slice = listed.objects.slice(i, i + batchSize);
-        await Promise.all(
-          slice.map((o) =>
-            env.R2_BUCKET.delete(o.key)
-              .then(() => {
-                deleted++;
-              })
-              .catch((err) => console.error('purge_delete_failed', o.key, err)),
-          ),
-        );
-      }
-    }
-    if (!listed.truncated) {
-      cursor = undefined;
-      break;
-    }
-    cursor = listed.cursor;
-  }
-  return jsonResponse(200, {
-    ok: true,
-    listed: total,
-    deleted: dry ? 0 : deleted,
-    dry,
-    next_cursor: cursor ?? null,
-  });
-}
-
 // /admin/purge-user — kullanıcının kullanıcı-prefix'li R2 objelerini siler.
 // Hesap silme / admin moderasyon akışında çağrılır. Yalnız emekli sayılan
 // katmanın `{userId}/...` prefix'i: dünya ve paket medyası (`worlds/`,
 // `packages/`) hesap silinince worlds / user_packages CASCADE → world_media →
 // kuyruk yoluyla zaten gidiyor.
-// Pattern: handleAdminPurgeAll cursor + batch delete, prefix-scoped.
+// Cursor-paginated R2 list + batch delete, prefix-scoped.
 // Body: { "user_id": "<uuid>" }. Auth: Bearer ADMIN_TOKEN — VEYA sub'ı
 // `user_id`'ye eşit bir kullanıcı JWT'si (self-service hesap silme; kullanıcı
 // yalnızca kendi prefix'ini silebilir, admin token'ı istemciye inmez).
@@ -607,7 +562,7 @@ async function handleAdminPurgeUser(
   if (!/^[0-9a-fA-F-]{20,64}$/.test(userId)) {
     return jsonResponse(400, { error: 'invalid_user_id' });
   }
-  if (!checkAdminAuth(request, env)) {
+  if (!(await checkAdminAuth(request, env))) {
     const authHeader = request.headers.get('Authorization') ?? '';
     if (!authHeader.startsWith('Bearer ')) {
       return jsonResponse(401, { error: 'missing_token' });

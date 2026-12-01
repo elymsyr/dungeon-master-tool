@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import '../theme/markdown_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../application/providers/entity_provider.dart';
 import '../../application/providers/ui_state_provider.dart';
@@ -17,6 +16,7 @@ import '../theme/dm_tool_colors.dart';
 import '../l10n/app_localizations.dart';
 import 'asset_ref_image.dart';
 import 'perf/image_cache_size.dart';
+import '../utils/external_link.dart';
 
 /// Reusable text area with markdown rendering (view mode) and @entity mention
 /// autocomplete (edit mode).
@@ -544,10 +544,7 @@ class _MarkdownTextAreaState extends ConsumerState<MarkdownTextArea>
           final entityId = href.substring('entity:'.length);
           _handleEntityLink(entityId);
         } else {
-          final uri = Uri.tryParse(href);
-          if (uri != null) {
-            await launchUrl(uri, mode: LaunchMode.externalApplication);
-          }
+          await launchExternalLink(href);
         }
       },
     );

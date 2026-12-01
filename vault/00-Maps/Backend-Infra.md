@@ -1,7 +1,7 @@
 ---
 type: moc
 domain: backend
-updated: 2026-10-01
+updated: 2026-12-01
 tags: [moc]
 ---
 
@@ -19,7 +19,7 @@ tags: [moc]
 - [[migrations-online-worlds]] — 026 shared worlds + invites + realtime mirror.
 - [[migrations-media-storage]] — 053 free-media bucket, 089 pinned havuzu, **099 dünya medyası** (`world_media`, transient'in sökülmesi), **100 paket medyası** (aynı tabloda `package_id` kapsamı, kapsamlı RPC'ler), **101 karakter medyası** (`character_id` kapsamı, `characters/`), **104 anında R2 temizliği** (`world_media` silinince `pg_net` → worker sweep).
 - [[migrations-cloud-mirror]] — 094 satır bazlı bulut aynası, revizyon sinyali, tombstone, oyuncunun tek okuma kapısı.
-- [[migrations-security]] — 072/073 RLS hardening + revoke anon execute; 069 bildirimler, **110 bildirim resimleri** (`notification-images` bucket), **111 misafir bildirimleri** (`list_notifications` anon'a açık).
+- [[migrations-security]] — 072/073 RLS hardening + revoke anon execute; 069 bildirimler, **110 bildirim resimleri** (`notification-images` bucket), **111 misafir bildirimleri** (`list_notifications` anon'a açık), **113 güvenlik sertleştirmesi 2** (global EXECUTE varsayılanı + mühür, `profiles` kolon yetkisi, storage tavanı, `world_media` okuması yalnız DM), **114 Auth seviyesinde ban** (`banned_users` → `auth.users.banned_until`).
 - [[rpc-reference]] — key RPCs: `media_reserve/confirm` (100), `r2_evict_pop`, `get_user_total_storage_used`, `is_admin`, `delete_my_account` (083).
 - Hesap silme: `/admin/purge-user` artık admin token'ın yanında **kendi JWT'siyle** de çağrılabilir; akışın tamamı [[account_deletion_service]].
 

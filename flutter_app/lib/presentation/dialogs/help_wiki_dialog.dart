@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/markdown_theme.dart';
+import '../utils/external_link.dart';
 
 /// One wiki page. Its text lives in `assets/help/<lang>/<id>.md`; the
 /// first `# ` line of the file is the title shown in the contents list.
@@ -125,10 +125,7 @@ class _HelpWikiDialogState extends State<HelpWikiDialog> {
       if (_flatTopics.any((e) => e.$1.id == id)) _open(id);
       return;
     }
-    final uri = Uri.tryParse(href);
-    if (uri != null) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
+    await launchExternalLink(href);
   }
 
   @override

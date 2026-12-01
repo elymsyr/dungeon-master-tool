@@ -35,7 +35,8 @@ TRUNCATE TABLE public.community_assets CASCADE;
 -- trigger). After this SQL commits, empty the buckets via:
 --   1) Dashboard → Storage → shared-payloads / free-media → select all → delete
 --   2) supabase/scripts/wipe_storage.sh   (Storage REST API, all users)
--- R2 tarafı ayrı: worker'ın /admin/purge-all ucu.
+-- R2 tarafı ayrı: Cloudflare Dashboard ya da `wrangler r2 object delete`
+-- (worker'ın toplu silme ucu 2026-12'de kaldırıldı).
 
 -- Verify counts before commit. If anything looks wrong → ROLLBACK.
 SELECT

@@ -5,7 +5,7 @@ path: supabase/migrations/*.sql (CREATE FUNCTION catalog)
 layer: backend
 language: sql
 status: stable
-updated: 2026-11-27
+updated: 2026-12-01
 tags: [file]
 ---
 
@@ -33,7 +33,7 @@ tags: [file]
 ### Media / storage (Worker calls these — `service_role` only unless noted)
 - `get_asset_access(p_user_id uuid, p_r2_key text) → bool` — counted R2 asset readable? uploader OR shared-world member (002, widened 060).
 - `check_asset_quota(p_user_id uuid, p_new_bytes bigint, p_limit bigint) → bool` — would this upload stay under quota? (002).
-- `get_user_total_storage_used(p_user_id uuid) → bigint` — cloud_backups + community_assets (+ posts/shared_items) total; **excludes** free_media + transient (002/003). `authenticated` + `service_role`.
+- `get_user_total_storage_used(p_user_id uuid) → bigint` — cloud_backups + community_assets (+ posts/shared_items) total; **excludes** free_media + transient (002/003). 113'ten beri yalnız `service_role` (her girişli kullanıcı başkasının kullanımını sorgulayabiliyordu); çağıranlar admin listesi ve `check_asset_quota`, ikisi definer.
 - `get_user_storage_used(p_user_id uuid) → bigint` — cloud_backups only (001).
 - ~~`get_transient_access`, `transient_reserve`, `transient_touch`, `transient_evict_pop`, `transient_*_cap_bytes`, `report_missing_shas`~~ — **099'da silindi** (Faz 5d, transient havuz kalktı).
 - `media_reserve(_scope text, _id text, _items jsonb) → jsonb` — yüklemeden önce; `_scope` `'world'` | `'package'` | `'character'` (100; karakter 101, sahibi ya da dünyasının DM'i rezerve eder). Yalnız kapsamın sahibi (`_media_scope_owner`; id `^[A-Za-z0-9_-]{1,100}$`, R2 key'inin parçası); her öğe `{sha, ext, bytes, kind, mime}`; limiti aşan `too_large`'da döner (hata değil), zaten yüklü atlanır, rezerve edilip yüklenmemiş yeniden döner; kişi başı 1 GB (`media_user_full`, dünyalar + paketler) ya da toplam 9 GB (`media_pool_full`) aşılırsa hiçbir satır yazılmaz. Dönüş `{upload: [sha], too_large: [sha]}`. `authenticated`.
@@ -56,7 +56,7 @@ tags: [file]
 
 ### Admin / general
 - `is_admin() → bool` — `auth.uid()` in `app_admins` (003). The gate for every `admin_*` RPC + the edge function.
-- `whoami()` diagnostic (028); `ban_user`/`unban_user`/`get_banned_users`/`am_i_banned`; `set_online_restriction`/`is_online_restricted`; `get_all_users_summary`, `get_system_storage_stats`.
+- `whoami()` diagnostic (028); `ban_user`/`unban_user`/`get_banned_users`/`am_i_banned` (114'ten beri `banned_users` tetikleyiciyle `auth.users.banned_until`'e yansır: Auth banlıya giriş ve token yenileme vermez); `set_online_restriction`/`is_online_restricted`; `get_all_users_summary`, `get_system_storage_stats`.
 - Admin list/delete: `admin_list_marketplace_listings`, `admin_delete_*`, `admin_list_posts`, `admin_list_audit_log`.
 - Internal: `_assert_admin_rate_limit()` (rate guard, client EXECUTE revoked in 074).
 - `delete_my_account() → bool` (083, gövde **084**, **085** ve **086**'da düzeltildi, `authenticated`) — self-service hesap silme. Sıra: elle temizlikler → `DELETE FROM auth.users WHERE id = auth.uid()`; public şemadaki her kullanıcı-sahipli tablo FK cascade ile gider. **085:** `marketplace_listings` açıkça silinir (cascade zincirine rağmen ilanlar hesap silindikten sonra listede duruyordu — gözlenmiş vaka, no-op ise zararsız); `auth.uid()` NULL veya `auth.users`'tan 0 satır silinmesi artık `FALSE` değil `RAISE EXCEPTION` (sessiz no-op istemcide "silindi" gibi görünüyordu). **086 — sahiplik semantiği (güvenlik):** 084/085 iki tabloda "kullanıcı gidiyorsa satırı da gitsin" diyordu, ikisinde de satır yalnız kullanıcının değildi. (a) `world_characters`: blanket `DELETE ... WHERE owner_id` **başka bir DM'in dünyasındaki** satırı da siliyordu. Artık [[Grant-Resolution|039]]'un durum makinesi izleniyor — `(owner, NULL)` → DELETE, `(owner, W)` → `(NULL, W)` ("unclaimed in world", `release_character` ve leave/kick trigger'ıyla aynı geçiş). Kullanıcının kendi dünyasındakiler `worlds` cascade'i sırasında 039'un BEFORE-DELETE trigger'ıyla toplanır. (b) `admin_audit_log`: satırlar admin'in **başkalarına** uyguladığı ban/kısıtlama/ilan-silme kaydı; silinmeleri kötüye kullanan bir admin'in izini süpürmesine izin veriyordu. 023'ün `admin_id NOT NULL + ON DELETE SET NULL` çelişkisi kaldırıldı (`admin_id` nullable, korelasyon FK'siz `admin_legacy_id`'de) ve satır siliniyor değil **anonimleşiyor**. `admin_list_audit_log` de dördüncü COALESCE şıkkıyla (`deleted:<uid>`) güncellendi. Storage/R2 objeleri SQL'den silinemez — istemci onları RPC'den **önce** temizler, bkz. [[account_deletion_service]].

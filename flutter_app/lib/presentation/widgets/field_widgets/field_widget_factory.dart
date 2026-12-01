@@ -6,7 +6,6 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import '../../theme/markdown_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../application/character_creation/caster_progression.dart';
 import '../../../application/character_creation/cr_calculator.dart';
@@ -43,6 +42,7 @@ import 'free_style_field_widgets.dart';
 import 'structured_list_field_widgets.dart';
 import '../../l10n/app_localizations.dart';
 import '../srd_text.dart';
+import '../../utils/external_link.dart';
 
 /// Resolve a relation field value to an entity UUID. Handles three formats
 /// stored in `fields`:
@@ -2663,11 +2663,7 @@ class _ReferenceListFieldWidgetState extends State<_ReferenceListFieldWidget> {
                           selectable: !isTouchPlatform,
                           onTapLink: (text, href, title) async {
                             if (href == null) return;
-                            final uri = Uri.tryParse(href);
-                            if (uri != null) {
-                              await launchUrl(uri,
-                                  mode: LaunchMode.externalApplication);
-                            }
+                            await launchExternalLink(href);
                           },
                           styleSheet:
                               dmMarkdownStyle(context).copyWith(

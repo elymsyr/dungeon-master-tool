@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android <= 11 auto-backup rules. Keep everything: user saves, DB,
-     SharedPreferences. -->
+<!-- Android <= 11 auto-backup rules (cloud and device transfer). Keep user
+     saves and the DB. SharedPreferences stay out: the Supabase session
+     (refresh token) lives there, so a restored app asks to sign in again and
+     settings start fresh. -->
 <full-backup-content>
     <include domain="file" path="." />
     <include domain="database" path="." />
-    <include domain="sharedpref" path="." />
 </full-backup-content>

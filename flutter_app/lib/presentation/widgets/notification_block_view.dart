@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import '../theme/markdown_theme.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import '../../domain/entities/app_notification.dart';
+import '../utils/external_link.dart';
 
 /// Shared markdown styling for notification bodies, derived from the palette.
 MarkdownStyleSheet notificationMarkdownStyle(DmToolColors palette) {
@@ -35,10 +35,7 @@ class MarkdownBlockView extends StatelessWidget {
       styleSheet: notificationMarkdownStyle(palette).withDmBlockquote(context),
       onTapLink: (text, href, title) async {
         if (href == null) return;
-        final uri = Uri.tryParse(href);
-        if (uri != null) {
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-        }
+        await launchExternalLink(href);
       },
     );
   }
@@ -108,8 +105,7 @@ class ImageBlockView extends StatelessWidget {
     final tap = onTap ??
         (link == null
             ? null
-            : () => launchUrl(Uri.parse(link),
-                mode: LaunchMode.externalApplication));
+            : () => launchExternalLink(link));
     if (tap == null) return image;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
