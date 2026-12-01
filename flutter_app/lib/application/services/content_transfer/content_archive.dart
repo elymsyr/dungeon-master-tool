@@ -22,6 +22,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/constants.dart';
+import '../../../core/utils/capped_decode.dart';
 import '../local_media_localizer.dart';
 import 'content_codec.dart';
 import 'content_item.dart';
@@ -152,9 +153,11 @@ class ContentArchive {
     }
 
     Map<String, dynamic>? readJson(String name) {
-      final bytes = archive.findFile(name)?.readBytes();
-      if (bytes == null) return null;
-      final decoded = jsonDecode(utf8.decode(bytes));
+      final entry = archive.findFile(name);
+      if (entry == null) return null;
+      final out = CappedOutputStream();
+      entry.writeContent(out);
+      final decoded = jsonDecode(utf8.decode(out.getBytes()));
       return decoded is Map ? decoded.cast<String, dynamic>() : null;
     }
 

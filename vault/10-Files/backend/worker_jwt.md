@@ -5,7 +5,7 @@ path: cloudflare/src/jwt.ts
 layer: backend
 language: typescript
 status: stable
-updated: 2026-06-09
+updated: 2026-12-01
 tags: [file]
 ---
 
@@ -31,8 +31,8 @@ tags: [file]
 - Spec / reference: [[Multiplayer-and-Online]]
 
 ## Key Logic / Variables
-- **JWKS cache**: `Map<supabaseUrl, {keys, fetchedAt}>`, TTL `JWKS_TTL_MS = 5 min`. Empty key set → `jwks_empty`.
-- **Verification steps** (`verifyJwt`): split into 3 parts; base64url-decode header+payload; resolve alg via `algToParams` (only `RS256`/`ES256` supported, else `unsupported_alg`); require non-empty string `sub`; require numeric `exp` not in the past (`expired`); if `iss` present it must equal `${supabaseUrl}/auth/v1` (`bad_issuer`); pick JWK by `kid` (fallback by `kty`), import via `crypto.subtle.importKey('jwk', ...)`, verify signature.
+- **JWKS cache**: `Map<supabaseUrl, {keys, fetchedAt}>`, TTL `JWKS_TTL_MS = 5 min`. Empty key set → `jwks_empty`. Bilinmeyen `kid` (anahtar rotasyonu) cache'i bir kez atlatır, ama son çekimden ≥30 sn geçtiyse (`JWKS_REFETCH_MIN_MS`) — sahte kid'li istekler JWKS yağmuru yapamaz.
+- **Verification steps** (`verifyJwt`): split into 3 parts; base64url-decode header+payload; resolve alg via `algToParams` (only `RS256`/`ES256` supported, else `unsupported_alg`); require non-empty string `sub`; require numeric `exp` not in the past (`expired`); if `iss` present it must equal `${supabaseUrl}/auth/v1` (`bad_issuer`); `aud` `authenticated` içermeli (`bad_audience`); pick JWK by `kid` (fallback by `kty`), import via `crypto.subtle.importKey('jwk', ...)`, verify signature.
 - **ES256 signature normalization**: `derToJoseIfNeeded` converts a DER-encoded ECDSA signature into the raw JOSE `r||s` (32+32) form that `crypto.subtle.verify` expects; `stripOrPad` handles the leading `0x00` padding byte and short/long coordinates.
 - **Alg params**: RS256 → `RSASSA-PKCS1-v1_5` + SHA-256, `kty=RSA`; ES256 → `ECDSA` P-256 + SHA-256, `kty=EC`.
 

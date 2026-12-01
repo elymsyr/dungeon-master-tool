@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/content_transfer/content_archive.dart
 layer: application
 language: dart
 status: active
-updated: 2026-11-26
+updated: 2026-12-01
 tags: [file]
 ---
 
@@ -17,7 +17,7 @@ tags: [file]
 ## Inputs / Outputs
 **Inputs**
 - `exportContentArchive(codec, type, path, {id, name})` — seçili item'ı bulup yazar; `id` yoksa `name` ile eşleşir (`PackageInfo` id taşımıyor).
-- `ContentArchive.open(path)` — zip'in JSON girdilerini okur; medya baytları zip'te kalır.
+- `ContentArchive.open(path)` — zip'in JSON girdilerini okur; medya baytları zip'te kalır. JSON girdileri `CappedOutputStream` (`core/utils/capped_decode.dart`) ile parça parça açılır; 256 MB'ı geçen girdi (zip bombası) `unreadable` hatası verir.
 
 **Outputs**
 - Diskte `.dmtz` dosyası; `ContentArchive.item` ([[content_item]]'daki `ContentItemPayload`); `ContentArchiveImportResult(ref, mediaWritten, mediaSkipped)`.

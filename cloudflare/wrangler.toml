@@ -12,6 +12,10 @@ main = "src/worker.ts"
 compatibility_date = "2025-01-01"
 compatibility_flags = ["nodejs_compat"]
 
+# console.log/error (evict cron, rls_check_failed, ...) panelde görünsün.
+[observability]
+enabled = true
+
 # ── R2 bucket binding ────────────────────────────────────────────────────────
 # Önce oluştur: wrangler r2 bucket create dmt-assets
 [[r2_buckets]]

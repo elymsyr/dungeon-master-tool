@@ -551,6 +551,21 @@ async function handleAdminPurgeUser(
   if (request.method !== 'POST') {
     return jsonResponse(405, { error: 'method_not_allowed' });
   }
+  // Kimlik önce: girişsiz biri gövdeyi ayrıştırtamasın.
+  const isAdmin = await checkAdminAuth(request, env);
+  let sub: string | null = null;
+  if (!isAdmin) {
+    const authHeader = request.headers.get('Authorization') ?? '';
+    if (!authHeader.startsWith('Bearer ')) {
+      return jsonResponse(401, { error: 'missing_token' });
+    }
+    try {
+      sub = (await verifyJwt(authHeader.slice(7), env.SUPABASE_URL)).sub;
+    } catch (err) {
+      const reason = err instanceof JwtError ? err.reason : 'invalid_token';
+      return jsonResponse(401, { error: reason });
+    }
+  }
   let body: { user_id?: unknown };
   try {
     body = (await request.json()) as { user_id?: unknown };
@@ -562,20 +577,8 @@ async function handleAdminPurgeUser(
   if (!/^[0-9a-fA-F-]{20,64}$/.test(userId)) {
     return jsonResponse(400, { error: 'invalid_user_id' });
   }
-  if (!(await checkAdminAuth(request, env))) {
-    const authHeader = request.headers.get('Authorization') ?? '';
-    if (!authHeader.startsWith('Bearer ')) {
-      return jsonResponse(401, { error: 'missing_token' });
-    }
-    try {
-      const payload = await verifyJwt(authHeader.slice(7), env.SUPABASE_URL);
-      if (payload.sub !== userId) {
-        return jsonResponse(403, { error: 'forbidden' });
-      }
-    } catch (err) {
-      const reason = err instanceof JwtError ? err.reason : 'invalid_token';
-      return jsonResponse(401, { error: reason });
-    }
+  if (!isAdmin && sub !== userId) {
+    return jsonResponse(403, { error: 'forbidden' });
   }
   const dry = new URL(request.url).searchParams.get('dry') === '1';
 

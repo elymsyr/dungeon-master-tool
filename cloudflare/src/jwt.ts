@@ -43,6 +43,9 @@ interface JwksCacheEntry {
 }
 
 const JWKS_TTL_MS = 5 * 60 * 1000;
+// Bilinmeyen `kid` cache'i atlatır, ama en fazla bu sıklıkta: sahte kid'li
+// istekler Supabase'e JWKS yağmuru yapmasın.
+const JWKS_REFETCH_MIN_MS = 30 * 1000;
 const jwksCache = new Map<string, JwksCacheEntry>();
 
 export class JwtError extends Error {
@@ -52,9 +55,13 @@ export class JwtError extends Error {
   }
 }
 
-async function fetchJwks(supabaseUrl: string): Promise<Jwk[]> {
+async function fetchJwks(
+  supabaseUrl: string,
+  force = false,
+): Promise<Jwk[]> {
   const cached = jwksCache.get(supabaseUrl);
-  if (cached && Date.now() - cached.fetchedAt < JWKS_TTL_MS) {
+  const ttl = force ? JWKS_REFETCH_MIN_MS : JWKS_TTL_MS;
+  if (cached && Date.now() - cached.fetchedAt < ttl) {
     return cached.keys;
   }
   const res = await fetch(`${supabaseUrl}/auth/v1/.well-known/jwks.json`);
@@ -114,8 +121,15 @@ export async function verifyJwt(
   if (payload.iss && payload.iss !== expectedIss) {
     throw new JwtError('bad_issuer');
   }
+  // Kullanıcı oturumları `authenticated` taşır; başka aud'lu token medya açmasın.
+  const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+  if (!aud.includes('authenticated')) throw new JwtError('bad_audience');
 
-  const jwks = await fetchJwks(supabaseUrl);
+  let jwks = await fetchJwks(supabaseUrl);
+  // Anahtar rotasyonu: yeni kid henüz cache'te değilse bir kez yeniden çek.
+  if (header.kid && !jwks.some((k) => k.kid === header.kid)) {
+    jwks = await fetchJwks(supabaseUrl, true);
+  }
   const jwk = header.kid
     ? jwks.find((k) => k.kid === header.kid)
     : jwks.find((k) => k.kty === algParams.kty) ?? jwks[0];
