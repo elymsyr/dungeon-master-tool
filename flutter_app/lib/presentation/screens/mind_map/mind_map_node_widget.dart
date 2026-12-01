@@ -295,6 +295,14 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
     };
   }
 
+  /// Readable text color for this node's own background (see
+  /// [DmToolColors.nodeTextOn]); image nodes sit on the canvas.
+  Color get _textColor {
+    final p = widget.palette;
+    final type = widget.node.nodeType;
+    return p.nodeTextOn(type == 'image' ? p.canvasBg : _nodeColor(type, p));
+  }
+
   // -------------------------------------------------------------------------
   // Workspace overlay (transparent, for hit-testing only)
   // -------------------------------------------------------------------------
@@ -540,7 +548,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
         style: TextStyle(
           fontSize: _fontSize,
           fontWeight: FontWeight.bold,
-          color: palette.nodeText,
+          color: _textColor,
         ),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -564,7 +572,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
                   style: TextStyle(
                     fontSize: fs,
                     fontWeight: FontWeight.bold,
-                    color: palette.nodeText,
+                    color: _textColor,
                   ),
                   decoration: const InputDecoration(
                     isDense: true,
@@ -581,13 +589,13 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
                   style: TextStyle(
                     fontSize: fs,
                     fontWeight: FontWeight.bold,
-                    color: palette.nodeText,
+                    color: _textColor,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
           const SizedBox(height: 4),
-          Divider(height: 1, color: palette.nodeText.withValues(alpha: 0.25)),
+          Divider(height: 1, color: _textColor.withValues(alpha: 0.25)),
           const SizedBox(height: 4),
           // Content — wrap read-only render in a scroll view so finger
           // drags over the text scroll the content (on mobile the parent
@@ -604,7 +612,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
                       textAlignVertical: TextAlignVertical.top,
                       textStyle: TextStyle(
                         fontSize: fs - 1,
-                        color: palette.nodeText.withValues(alpha: 0.85),
+                        color: _textColor.withValues(alpha: 0.85),
                         height: 1.4,
                       ),
                       decoration: InputDecoration(
@@ -628,7 +636,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
                         expands: false,
                         textStyle: TextStyle(
                           fontSize: fs - 1,
-                          color: palette.nodeText.withValues(alpha: 0.85),
+                          color: _textColor.withValues(alpha: 0.85),
                           height: 1.4,
                         ),
                       ),
@@ -648,7 +656,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
           L10n.of(context)!.mindMapNoEntity,
           style: TextStyle(
             fontSize: 10,
-            color: palette.tabText.withValues(alpha: 0.4),
+            color: _textColor.withValues(alpha: 0.4),
           ),
         ),
       );
@@ -663,7 +671,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
           L10n.of(context)!.sessionEntityNotFound,
           style: TextStyle(
             fontSize: 10,
-            color: palette.tabText.withValues(alpha: 0.4),
+            color: _textColor.withValues(alpha: 0.4),
           ),
         ),
       );
@@ -693,7 +701,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
       child: Icon(
         Icons.person_outline,
         size: 24,
-        color: palette.tabText.withValues(alpha: 0.3),
+        color: _textColor.withValues(alpha: 0.3),
       ),
     );
 
@@ -755,7 +763,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
-                    color: palette.nodeText,
+                    color: _textColor,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -768,7 +776,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
                       entity.description,
                       style: TextStyle(
                         fontSize: 10,
-                        color: palette.nodeText.withValues(alpha: 0.7),
+                        color: _textColor.withValues(alpha: 0.7),
                         height: 1.3,
                       ),
                       overflow: TextOverflow.fade,
@@ -780,7 +788,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
                   const Spacer(),
                   Divider(
                     height: 1,
-                    color: palette.nodeText.withValues(alpha: 0.15),
+                    color: _textColor.withValues(alpha: 0.15),
                   ),
                   const SizedBox(height: 3),
                   Row(
@@ -791,7 +799,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
                             entity.source,
                             style: TextStyle(
                               fontSize: 9,
-                              color: palette.nodeText.withValues(alpha: 0.5),
+                              color: _textColor.withValues(alpha: 0.5),
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -803,7 +811,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
                             entity.tags.join(', '),
                             style: TextStyle(
                               fontSize: 9,
-                              color: palette.nodeText.withValues(alpha: 0.5),
+                              color: _textColor.withValues(alpha: 0.5),
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,

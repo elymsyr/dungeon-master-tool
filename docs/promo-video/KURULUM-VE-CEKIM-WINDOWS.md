@@ -63,7 +63,7 @@ SmartScreen uyarısı çıkarsa kararı sen verirsin (dosya imzasız olabilir).
 ## 3. Yardımcı script: `C:\dmt-promo\cek.py`
 
 ```python
-import ctypes, subprocess, time
+import ctypes, os, subprocess, threading, time
 from ctypes import wintypes
 
 u = ctypes.windll.user32
@@ -122,28 +122,81 @@ def _kodlayici():
     return ["libx264", "-preset", "veryfast", "-crf", "17"]
 
 def _grab(bolge, imlec):
+    # ddagrab: gdigrab 1080p'de ~44 fps'te kalıyordu. output_idx=0 = ana ekran.
     x, y, w, g = bolge
-    return ["-f", "gdigrab", "-framerate", "60", "-draw_mouse", str(int(imlec)),
-            "-offset_x", str(x), "-offset_y", str(y),
-            "-video_size", f"{w - w % 2}x{g - g % 2}", "-i", "desktop"]
+    return ["-filter_complex",
+            f"ddagrab=output_idx=0:framerate=60:draw_mouse={int(imlec)}"
+            f":offset_x={x}:offset_y={y}:video_size={w - w % 2}x{g - g % 2}"
+            ",hwdownload,format=bgra"]
 
 def ekran(dosya):
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *_grab((0, 0, *EKRAN), True),
                     "-frames:v", "1", dosya], check=True)
 
 class kayit:
-    """with kayit("x.mkv"): ...   Var olan dosyanın üstüne yazmaz."""
+    """with kayit("x.mkv"): ...   Var olan dosyanın üstüne yazmaz.
+    imlec=True: ddagrab imlecin yanına beyaz kare çizdiği için imleç kayda alınmaz;
+    konumu 120 Hz'de tutulur, çıkışta imlec.png (cek.py'nin yanında) bindirilir."""
+    OFSET = 0.3  # s; -progress kodlayıcının ~0.3 s gerisinde. İmleç geride kalırsa artır, önde giderse azalt
+
     def __init__(self, dosya, bolge=(0, 0, *EKRAN), imlec=True):
-        self.komut = ["ffmpeg", "-loglevel", "error", "-n", *_grab(bolge, imlec),
-                      "-c:v", *_kodlayici(), "-pix_fmt", "yuv420p", dosya]
+        if os.path.exists(dosya):
+            raise FileExistsError(dosya)
+        self.dosya, self.bolge, self.imlec = dosya, bolge, imlec
+        self.ham = dosya + ".ham.mkv" if imlec else dosya
+        self.komut = ["ffmpeg", "-loglevel", "error", "-n", "-progress", "pipe:1",
+                      *_grab(bolge, False), "-c:v", *_kodlayici(), "-pix_fmt", "yuv420p", self.ham]
+
+    def _ilerleme(self):
+        # ilk out_time'dan videonun 0. saniyesinin duvar saatini bul
+        for satir in self.p.stdout:
+            if self.t0 is None and satir.startswith(b"out_time_us="):
+                us = int(satir.split(b"=")[1]) if satir[12:].strip().isdigit() else 0
+                if us > 0:
+                    self.t0 = time.perf_counter() - us / 1e6
+
+    def _izle(self):
+        while not self.dur:
+            self.izler.append((time.perf_counter(), *konum()))
+            time.sleep(1 / 120)
+
     def __enter__(self):
-        self.p = subprocess.Popen(self.komut, stdin=subprocess.PIPE)
+        self.t0, self.dur, self.izler = None, False, []
+        self.p = subprocess.Popen(self.komut, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.th = [threading.Thread(target=f, daemon=True) for f in (self._ilerleme, self._izle)]
+        for t in self.th:
+            t.start()
         time.sleep(2)
         if self.p.poll() is not None:
-            raise RuntimeError("ffmpeg başlamadı (dosya zaten var olabilir)")
+            raise RuntimeError("ffmpeg başlamadı")
+
     def __exit__(self, *_):
         time.sleep(2)
-        self.p.communicate(b"q")
+        self.p.stdin.write(b"q")
+        self.p.stdin.close()
+        self.p.wait()
+        self.dur = True
+        for t in self.th:
+            t.join()
+        if self.imlec:
+            self._bindir()
+
+    def _bindir(self):
+        bx, by = self.bolge[:2]
+        klasor, ad = os.path.split(os.path.abspath(self.dosya))
+        komutlar, son = [], None
+        for t, x, y in self.izler:
+            if (x, y) != son:
+                son = (x, y)
+                komutlar.append(f"{max(0, t - self.t0 + self.OFSET):.4f} overlay x {x - bx}, overlay y {y - by};")
+        with open(os.path.join(klasor, ad + ".imlec.txt"), "w") as f:
+            f.write("\n".join(komutlar))
+        png = os.path.join(os.path.dirname(os.path.abspath(__file__)), "imlec.png")
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-n", "-i", ad + ".ham.mkv", "-i", png,
+                        "-filter_complex", f"[0]sendcmd=f={ad}.imlec.txt[v];[v][1]overlay",
+                        "-c:v", *_kodlayici(), "-pix_fmt", "yuv420p", ad], cwd=klasor, check=True)
+        os.remove(os.path.join(klasor, ad + ".ham.mkv"))
+        os.remove(os.path.join(klasor, ad + ".imlec.txt"))
 
 # --- mouse ve klavye ---
 def _fare(bayrak, x=0, y=0, veri=0):
@@ -155,7 +208,8 @@ def konum():
     return p.x, p.y
 
 def _git(x, y):
-    _fare(0x8001, round(x * 65535 / (EKRAN[0] - 1)), round(y * 65535 / (EKRAN[1] - 1)))
+    # mouse_event'in mutlak koordinatı çift monitörde ~%1 kayıyordu; SetCursorPos piksel.
+    u.SetCursorPos(round(x), round(y))
 
 def kaydir_git(x, y, adim=60):
     """Yumuşak (ease-in-out) mouse hareketi."""
@@ -207,6 +261,15 @@ def yaz(metin):
             u.SendInput(1, ctypes.byref(i), ctypes.sizeof(i))
         time.sleep(0.09)
 ```
+
+`kayit` imleci `cek.py`'nin yanındaki `imlec.png`'den çizer. Windows'un ok imlecinden bir kez üret:
+
+```powershell
+python -I -c "import struct; b=open(r'C:\Windows\Cursors\aero_arrow.cur','rb').read(); w,h,c,r,_,_,sz,off=struct.unpack_from('<BBBBHHII',b,6+16*4); open(r'C:\dmt-promo\imlec.ico','wb').write(struct.pack('<HHHBBBBHHII',0,1,1,w,h,c,r,1,32,sz,22)+b[off:off+sz])"
+ffmpeg -i C:\dmt-promo\imlec.ico C:\dmt-promo\imlec.png
+```
+
+(5. giriş 32×32, ucu (0,0)'da.)
 
 ## 4. Demo verisi
 
@@ -261,9 +324,10 @@ ffmpeg -i klip\03d_dice.mkv -vf "fps=1,scale=480:-1,tile=4x4" -frames:v 1 -n kon
 
 ## Henüz doğrulanmadı
 
-- [ ] `cek.py` Windows'ta (pencere, mouse, yazı, kayıt).
-- [ ] `runas` ile açılan oyuncu penceresi aynı masaüstünde görünüyor, scriptle tıklanabiliyor ve ayrı oturum tutuyor.
-- [ ] `DM_DATA_ROOT` + ayar yedeği gerçek veriyi koruyor; `%APPDATA%\com.elymsyr` dışında kalıcı oturum verisi yok.
-- [ ] `tam_ekran` Flutter penceresinde düzgün; pencere 430×930'a daralıyor.
-- [ ] `gdigrab` 60 fps'te takılmıyor. Takılırsa ffmpeg `ddagrab` kaynağını dene.
+- [x] `cek.py` Windows'ta: `pencereler`, `tam_ekran`, `tikla`, `yaz` (Türkçe karakter dahil), `ekran`, `kayit` (ddagrab + NVENC, 60 fps) çalışıyor; `SetCursorPos` piksel tam (2026-12-01, RTX 4060 Laptop, tek 1080p ekran %100).
+- [ ] **Release'te pencere 900×600'ün altına inmiyor** (`main.dart` `minimumSize`, 300×400 yalnız debug'da). P klipleri (430×930) masaüstünden çekilemez: Android APK telefonda açılıp `scrcpy --record` ile çekilecek (karar 2026-12-01).
+- [x] ddagrab `draw_mouse=1` imlecin yanına beyaz kare çiziyor (imleç stilinden bağımsız). `kayit` artık imleci kaydetmiyor; konumu tutup `imlec.png`'yi sonradan bindiriyor. Gerçek imleçle yan yana kayıtta fark ≤1 kare (`OFSET = 0.3`, iki kayıtta aynı) (2026-12-01).
+- [ ] Çekimden önce NVIDIA performans overlay'ini (Alt+R) kapat; sağ üstte kayda giriyor.
+- [x] `runas` ile açılan oyuncu penceresi aynı masaüstünde görünüyor; `pencere` ile taşınıyor, `tikla`/`yaz` çalışıyor; ayrı oturumla (girişsiz) açılıyor (2026-12-01).
+- [ ] `DM_DATA_ROOT` + ayar yedeği gerçek veriyi koruyor; `%APPDATA%\com.elymsyr` dışında kalıcı oturum verisi yok. (Veri `dm-data`'ya gidiyor, ama oturum paylaşılıyor: DM penceresi gerçek hesapla açıldı.)
 - [ ] CEKIM-LISTESI.md'deki buton adları seçilen sürümle aynı.

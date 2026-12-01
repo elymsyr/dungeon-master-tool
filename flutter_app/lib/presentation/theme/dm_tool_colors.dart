@@ -9,6 +9,20 @@ class DmToolColors extends ThemeExtension<DmToolColors> {
   final Color nodeBgNote;
   final Color nodeBgEntity;
   final Color nodeText;
+
+  /// Text color for a node painted on [bg]. `nodeText` is tuned for the
+  /// (usually light) note background; on themes whose entity background is
+  /// dark it vanishes, so fall back to white/black when contrast < 4.5:1.
+  Color nodeTextOn(Color bg) {
+    double ratio(Color a, Color b) {
+      final la = a.computeLuminance(), lb = b.computeLuminance();
+      return (la > lb ? la + 0.05 : lb + 0.05) / (la > lb ? lb + 0.05 : la + 0.05);
+    }
+
+    if (ratio(nodeText, bg) >= 4.5) return nodeText;
+    return bg.computeLuminance() > 0.4 ? Colors.black : Colors.white;
+  }
+
   final Color lineColor;
   final Color lineSelected;
 
