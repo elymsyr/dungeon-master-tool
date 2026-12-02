@@ -122,6 +122,25 @@ class _BadgeRow extends ConsumerWidget {
   ) async {
     final l10n = L10n.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
+    if (row.fromPatreon) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          content: Text(l10n.badgePatreonChangeWarning),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.btnCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.btnContinue),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
     try {
       await ref
           .read(supporterBadgesDataSourceProvider)
@@ -195,6 +214,11 @@ class _BadgeRow extends ConsumerWidget {
                       fontSize: 12,
                       color: palette.sidebarLabelSecondary,
                     ),
+                  ),
+                if (row.fromPatreon)
+                  Text(
+                    l10n.badgeSourcePatreon,
+                    style: TextStyle(fontSize: 11, color: accent),
                   ),
               ],
             ),

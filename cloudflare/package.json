@@ -8,7 +8,7 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
-    "check": "node --no-warnings presign.check.mjs && node --no-warnings --experimental-transform-types jwt.check.mjs && node --no-warnings --experimental-transform-types newsletter.check.mjs"
+    "check": "node --no-warnings presign.check.mjs && node --no-warnings --experimental-transform-types jwt.check.mjs && node --no-warnings --experimental-transform-types newsletter.check.mjs && node --no-warnings --experimental-transform-types patreon.check.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250101.0",

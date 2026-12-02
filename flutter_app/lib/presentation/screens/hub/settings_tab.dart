@@ -15,6 +15,7 @@ import '../../../application/providers/content_translator_provider.dart';
 import '../../../application/providers/locale_provider.dart';
 import '../../../application/providers/package_provider.dart';
 import '../../../application/providers/soundpad_provider.dart';
+import '../../../application/providers/supporter_badges_provider.dart';
 import '../../../application/providers/theme_provider.dart';
 import '../../../application/providers/ui_state_provider.dart';
 import '../../../core/config/app_paths.dart';
@@ -354,6 +355,8 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                 const SizedBox(height: 12),
                 _newsletterSection(context, ref, l10n, palette),
                 const SizedBox(height: 24),
+                _patreonSection(context, ref, l10n, palette),
+                const SizedBox(height: 24),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: OutlinedButton.icon(
@@ -372,6 +375,52 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _patreonSection(BuildContext context, WidgetRef ref, L10n l10n, DmToolColors palette) {
+    final auth = ref.read(authProvider.notifier);
+    final linked = auth.patreonIdentity != null;
+    Future<void> run(Future<String?> Function() action) async {
+      final err = await action();
+      ref.invalidate(supporterTiersProvider);
+      if (!context.mounted) return;
+      setState(() {});
+      if (err != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.hubErrorGeneric(err))));
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.patreonSettingTitle),
+          subtitle: Text(l10n.patreonSettingBody),
+        ),
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (linked)
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.check_circle, size: 18, color: palette.successBtnBg),
+                const SizedBox(width: 6),
+                Text(l10n.patreonLinked),
+              ]),
+            if (linked)
+              OutlinedButton(onPressed: () => run(auth.unlinkPatreon), child: Text(l10n.patreonUnlink))
+            else
+              FilledButton(
+                onPressed: () => run(() => auth.signInWithOAuth(AuthNotifier.patreon, link: true)),
+                child: Text(l10n.patreonLink),
+              ),
+          ],
+        ),
+      ],
     );
   }
 

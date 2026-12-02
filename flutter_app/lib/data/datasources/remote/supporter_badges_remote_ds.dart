@@ -1,7 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Patreon supporter badge tiers (migration 119). Base Supporter has none.
-enum SupporterTier { mystery, ultra }
+/// Patreon supporter badge tiers (migration 119, member: 120). Free and Base Supporter get member.
+enum SupporterTier { member, mystery, ultra }
 
 SupporterTier? supporterTierFromString(String? s) =>
     SupporterTier.values.where((t) => t.name == s).firstOrNull;
@@ -14,12 +14,16 @@ class SupporterBadgeRow {
   final String? avatarUrl;
   final SupporterTier? tier;
 
+  /// Badge came from the Patreon automation (migration 120), not an admin.
+  final bool fromPatreon;
+
   const SupporterBadgeRow({
     required this.userId,
     required this.username,
     this.displayName,
     this.avatarUrl,
     this.tier,
+    this.fromPatreon = false,
   });
 }
 
@@ -36,7 +40,7 @@ class SupporterBadgesRemoteDataSource {
         .from('profiles')
         .select(
           'user_id, username, display_name, avatar_url, '
-          'supporter_badges(tier)',
+          'supporter_badges(tier, source)',
         )
         .ilike('username', '%$q%')
         .order('username')
@@ -51,6 +55,7 @@ class SupporterBadgesRemoteDataSource {
         displayName: r['display_name']?.toString(),
         avatarUrl: r['avatar_url']?.toString(),
         tier: supporterTierFromString((badge as Map?)?['tier']?.toString()),
+        fromPatreon: badge?['source'] == 'patreon',
       );
     }).toList();
   }
@@ -59,7 +64,7 @@ class SupporterBadgesRemoteDataSource {
   Future<List<SupporterBadgeRow>> listHolders() async {
     final rows = await _client
         .from('supporter_badges')
-        .select('user_id, tier, profiles(username, display_name, avatar_url)')
+        .select('user_id, tier, source, profiles(username, display_name, avatar_url)')
         .order('granted_at', ascending: false);
     return rows.map((r) {
       final p = (r['profiles'] as Map?) ?? const {};
@@ -69,6 +74,7 @@ class SupporterBadgesRemoteDataSource {
         displayName: p['display_name']?.toString(),
         avatarUrl: p['avatar_url']?.toString(),
         tier: supporterTierFromString(r['tier']?.toString()),
+        fromPatreon: r['source'] == 'patreon',
       );
     }).toList();
   }

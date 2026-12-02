@@ -5,26 +5,30 @@ import '../../application/providers/supporter_badges_provider.dart';
 import '../../data/datasources/remote/supporter_badges_remote_ds.dart';
 import '../l10n/app_localizations.dart';
 
-/// Badge accent colours (admin list): Mystery = purple, Ultra = gold.
+/// Badge accent colours (admin list): Member = blue, Mystery = purple, Ultra = gold.
 Color supporterTierColor(SupporterTier t) => switch (t) {
+  SupporterTier.member => const Color(0xFF5E9CCB),
   SupporterTier.mystery => const Color(0xFF9C6ADE),
   SupporterTier.ultra => const Color(0xFFE0A526),
 };
 
-/// Transparent badge art: Mystery = bard's lute (cut from the SRD Lute card),
-/// Ultra = the gold plaques.
+/// Transparent badge art: Member = a d20 (tool/badge_d20.py), Mystery = bard's
+/// lute (cut from the SRD Lute card), Ultra = the gold plaques.
 String supporterTierAsset(SupporterTier t) => switch (t) {
+  SupporterTier.member => 'assets/badges/member.webp',
   SupporterTier.mystery => 'assets/badges/mystery.webp',
   SupporterTier.ultra => 'assets/badges/ultra.webp',
 };
 
 /// Width / height of each art file, so the badge has its size before decode.
 double _artAspect(SupporterTier t) => switch (t) {
+  SupporterTier.member => 222 / 254,
   SupporterTier.mystery => 197 / 256,
   SupporterTier.ultra => 347 / 252,
 };
 
 String supporterTierLabel(L10n l10n, SupporterTier? t) => switch (t) {
+  SupporterTier.member => l10n.badgeMember,
   SupporterTier.mystery => l10n.badgeMystery,
   SupporterTier.ultra => l10n.badgeUltra,
   null => l10n.badgeNone,
