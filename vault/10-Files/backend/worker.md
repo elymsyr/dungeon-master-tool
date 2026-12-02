@@ -12,7 +12,7 @@ tags: [file]
 # `worker.ts`
 
 > [!abstract] Primary Purpose
-> The `dmt-assets` Cloudflare Worker — the single HTTP gateway in front of the R2 bucket. It authenticates every asset request with a Supabase JWT, enforces RLS via service-role RPCs, applies per-minute rate limits and per-kind/quota size limits, and streams objects in/out of R2. It also hosts the public first-party content catalog (`/catalog/*`), the world-media **signing** route (`/world-media/sign`, Faz 5d — bytes never pass through the Worker) and admin maintenance routes (evict-sweep, full/per-user R2 purge). The Worker never writes the `community_assets` metadata row — the Flutter client does that.
+> The `dmt-assets` Cloudflare Worker — the single HTTP gateway in front of the R2 bucket. It authenticates every asset request with a Supabase JWT, enforces RLS via service-role RPCs, applies per-minute rate limits and per-kind/quota size limits, and streams objects in/out of R2. It also hosts the public first-party content catalog (`/catalog/*`), the world-media **signing** route (`/world-media/sign`, Faz 5d — bytes never pass through the Worker), admin maintenance routes (evict-sweep, full/per-user R2 purge), the newsletter sync/webhook routes and the Patreon routes (`/patreon/userinfo`, `/patreon/webhook` — see [[patreon]]). The Worker never writes the `community_assets` metadata row — the Flutter client does that.
 
 ## Inputs / Outputs
 **Inputs**

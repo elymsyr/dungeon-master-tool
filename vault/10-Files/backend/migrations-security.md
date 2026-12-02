@@ -1,11 +1,11 @@
 ---
 type: file-note
 domain: backend
-path: supabase/migrations/072_security_hardening.sql, 073_revoke_anon_execute.sql, 074_lock_internal_helper.sql, 044_beta_exit_world_purge.sql, 063_beta_slot_cap_90.sql, 064_beta_full_reset.sql, 066_beta_access_requests.sql, 069_notifications.sql, 110_notification_images.sql, 111_guest_notifications.sql, 112_promoted_links.sql, 113_security_hardening_2.sql, 114_auth_level_ban.sql, 115_audit_followups.sql, 119_supporter_badges.sql
+path: supabase/migrations/072_security_hardening.sql, 073_revoke_anon_execute.sql, 074_lock_internal_helper.sql, 044_beta_exit_world_purge.sql, 063_beta_slot_cap_90.sql, 064_beta_full_reset.sql, 066_beta_access_requests.sql, 069_notifications.sql, 110_notification_images.sql, 111_guest_notifications.sql, 112_promoted_links.sql, 113_security_hardening_2.sql, 114_auth_level_ban.sql, 115_audit_followups.sql, 119_supporter_badges.sql, 120_patreon_badges.sql, 121_patreon_email_match.sql
 layer: backend
 language: sql
 status: stable
-updated: 2026-12-01
+updated: 2026-12-02
 tags: [file]
 ---
 
@@ -45,6 +45,8 @@ tags: [file]
 - **114_auth_level_ban** — `trg_banned_users_auth` (invoker `tg_banned_users_auth`) `banned_users`'ı `auth.users.banned_until`'e yansıtır: ekleme/güncellemede +100 yıl (`infinity` değil — Auth/Go okuyamaz), silmede NULL; mevcut banlar backfill. Auth banlıya giriş ve token yenileme vermez, elde kalan access token ≤ 1 sa. 113'ten ayrı: `auth.users`'a yazma yetkisi yoksa yalnız bu migration düşer; yedek yol Auth Admin API'nin `ban_duration`'ı. Self-check: `supabase/scripts/verify_114.sql`.
 - **115_audit_followups** — Denetimin kalanları. (1) `shared-payloads` okuması: sahibi kendi klasörünü, başkası yalnız `marketplace_listings.payload_path`'te hâlâ duran payload'ı, admin hepsini görür (004'ün varsaydığı `shared_items.is_public` kapısı tablo düşünce kalkmıştı, girişli herkes bütün payload'ları — kaldırılmış listing'lerinkiler dahil — listeleyebiliyordu); yeni `shared-payloads admin delete` (admin'in Storage silmesi eskiden sessizce boşa gidiyordu); `idx_ml_payload_path`. (2) Kopya indeksler `idx_profiles_username`, `idx_world_invites_world` düştü. (3) Hesap silmede taranan FK'lere indeks: `world_dice_rolls.user_id`, `notification_reads/dismissals.user_id`, `entity_shares.shared_by/shared_with`, `messages.author_id`, `user_package_entities.owner_id`. (4) `WTurn: dm or owner read` `(SELECT auth.uid())`. Self-check: `supabase/scripts/verify_115.sql`.
 - **119_supporter_badges** — `supporter_badges (user_id PK → profiles, tier 'mystery'|'ultra', granted_at, granted_by)`: Patreon destekçi rozeti, kullanıcı başına bir satır. SELECT herkese açık; client yazamaz, tek yazma yolu `admin_set_supporter_badge(p_target, p_tier)` (SECURITY DEFINER, `is_admin()`; `p_tier` NULL rozeti kaldırır) ve her çağrı `admin_audit_log`'a `badge_grant` / `badge_revoke` yazar. FK `profiles`'a, böylece PostgREST `profiles → supporter_badges` embed'i çalışır.
+- **120_patreon_badges** — Rozetler Patreon'dan otomatik. Yeni tier `member` (Free + Base $3); `supporter_badges.source` `'manual'|'patreon'` — otomasyon yalnız `patreon` satırlara dokunur, `admin_set_supporter_badge` artık `source='manual'` yazar (elle verilen ezilmez). `patreon_memberships (patreon_user_id PK, tier, updated_at)`: Patreon tarafının son bilinen durumu, hesap bağlanmamış olsa da (RLS açık, policy yok). `patreon_sync_member(p_patreon_user_id, p_tier)` — worker'ın tek giriş noktası, yalnız `service_role`; `patreon_apply` bağlı `auth.identities` (`custom:patreon`) üzerinden rozeti yazar/siler; profili olmayan hesap atlanır. `auth.identities` INSERT/DELETE trigger'ları bağlama/kaldırmada uygular. [[patreon]]. `verify_120.sql`.
+- **121_patreon_email_match** — Bağlamamış üye de rozet alır: `patreon_memberships.email` (küçük harf, indeksli); `patreon_apply` identity yoksa onaylı (`email_confirmed_at`), silinmemiş DMT kullanıcısını email'le bulur — bağlı identity önceliklidir. Patreon email'inin doğrulanması gerekmez (başkasının email'iyle üye olmak yalnız o kişiye rozet kazandırır). `patreon_sync_member` 3 argümanlı (`p_email DEFAULT NULL`, NULL eskisini korur; 2 argümanlı imza DROP). Unlink: patreon rozeti silinir, sonra email eşleşmesiyle yeniden uygulanır. `trg_patreon_profile_created` (AFTER INSERT ON `profiles`): sonradan kaydolan üye profil oluşunca rozetini alır. `verify_121.sql`.
 
 ## Notes
 - Related but not in this group: 067 (`_purge_beta_user` shared body + `admin_revoke_beta`), 068 (beta quota 100 MB), 070 (14-day inactivity sweep). See [[rpc-reference]].
