@@ -675,6 +675,24 @@
   "signOut": "Sign Out",
   "signOutLocalDataNote": "Your worlds, characters and packages stay in your account and come back the next time you sign in. The offline workspace on this device starts empty.",
   "deleteAccount": "Delete Account",
+  "newsletterAdminTab": "Newsletter",
+  "newsletterAdminEmpty": "No subscribers yet.",
+  "newsletterAdminCount": "{count} subscribers",
+  "@newsletterAdminCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newsletterAdminCopyAll": "Copy all",
+  "newsletterAdminRemove": "Remove subscriber",
+  "newsletterSettingTitle": "Email newsletter",
+  "newsletterSettingBody": "Get update and release news at your account email. You can turn it off anytime.",
+  "newsletterSubscribe": "Subscribe",
+  "newsletterUnsubscribe": "Unsubscribe",
+  "newsletterSubscribed": "Subscribed",
+  "newsletterSupportBody": "Get update and release news by email.",
   "deleteAccountConfirmTitle": "Delete your account?",
   "deleteAccountConfirmBody": "This permanently deletes your account and everything stored online: profile, posts, marketplace listings, shared worlds and uploaded media. Your local data stays on this device — sign in as a guest afterwards to keep working with it. The account itself cannot be recovered.",
   "deleteAccountFailed": "Account deletion failed: {error}",

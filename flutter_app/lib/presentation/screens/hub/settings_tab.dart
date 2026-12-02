@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../application/providers/admin_provider.dart';
 import '../../../application/providers/auth_provider.dart';
 import '../../../application/providers/campaign_provider.dart';
 import '../../../application/providers/character_provider.dart';
@@ -351,6 +352,8 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                 const SizedBox(height: 40),
                 const Divider(),
                 const SizedBox(height: 12),
+                _newsletterSection(context, ref, l10n, palette),
+                const SizedBox(height: 24),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: OutlinedButton.icon(
@@ -369,6 +372,51 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _newsletterSection(BuildContext context, WidgetRef ref, L10n l10n, DmToolColors palette) {
+    final status = ref.watch(myNewsletterProvider);
+    final subscribed = status.value ?? false;
+    final onPressed = status.isLoading
+        ? null
+        : () async {
+            try {
+              await ref.read(adminUsersDataSourceProvider).setMyNewsletter(!subscribed);
+            } catch (e) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(SnackBar(content: Text(l10n.hubErrorGeneric('$e'))));
+              }
+            }
+            ref.invalidate(myNewsletterProvider);
+          };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.newsletterSettingTitle),
+          subtitle: Text(l10n.newsletterSettingBody),
+        ),
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (subscribed)
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.check_circle, size: 18, color: palette.successBtnBg),
+                const SizedBox(width: 6),
+                Text(l10n.newsletterSubscribed),
+              ]),
+            if (subscribed)
+              OutlinedButton(onPressed: onPressed, child: Text(l10n.newsletterUnsubscribe))
+            else
+              FilledButton(onPressed: onPressed, child: Text(l10n.newsletterSubscribe)),
+          ],
+        ),
+      ],
     );
   }
 

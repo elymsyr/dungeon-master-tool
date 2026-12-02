@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://elymsyr.github.io/"><b>Website</b></a> ·
+  <a href="https://dungeon-master-tool.com/"><b>Website</b></a> ·
   <a href="https://github.com/elymsyr/dungeon-master-tool/releases/latest"><b>Releases</b></a> ·
   <a href="https://github.com/elymsyr/dungeon-master-tool/issues"><b>Report a Bug</b></a>
 </p>

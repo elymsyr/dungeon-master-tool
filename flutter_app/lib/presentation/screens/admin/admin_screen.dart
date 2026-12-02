@@ -22,6 +22,7 @@ import '../../widgets/pill_tab_bar.dart';
 import 'audit_log_tab.dart';
 import 'bug_reports_tab.dart';
 import 'content_moderation_tab.dart';
+import 'newsletter_admin_tab.dart';
 import 'notifications_admin_tab.dart';
 import 'promoted_links_admin_tab.dart';
 import 'restricted_users_tab.dart';
@@ -74,6 +75,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
           PillTab(id: 'dashboard', icon: Icons.dashboard_outlined, label: L10n.of(context)!.adminTabDashboard),
           PillTab(id: 'users', icon: Icons.people_outline, label: L10n.of(context)!.adminTabUsers),
           PillTab(id: 'notifications', icon: Icons.campaign_outlined, label: L10n.of(context)!.notifAdminTab),
+          PillTab(id: 'newsletter', icon: Icons.mark_email_read_outlined, label: L10n.of(context)!.newsletterAdminTab),
           PillTab(id: 'promoted', icon: Icons.star_outline, label: L10n.of(context)!.supportPromoted),
           PillTab(id: 'content', icon: Icons.forum_outlined, label: L10n.of(context)!.adminTabContent),
           PillTab(id: 'reports', icon: Icons.bug_report_outlined, label: L10n.of(context)!.adminTabReports),
@@ -113,6 +115,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
             break;
           case 'restricted':
             content = const RestrictedUsersTab();
+            break;
+          case 'newsletter':
+            content = const NewsletterAdminTab();
             break;
           case 'audit':
             content = const AuditLogTab();

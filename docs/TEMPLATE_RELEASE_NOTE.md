@@ -49,7 +49,7 @@ Copy everything between the `<!-- BEGIN -->` and `<!-- END -->` markers into `RE
 ## Dungeon Master Tool v{{MAJOR.MINOR.PATCH}} — {{Theme / one-line subtitle}}
 
 **Release date:** {{Month YYYY}}
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v{{MAJOR.MINOR.PATCH}}) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v{{MAJOR.MINOR.PATCH}}) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 {{One short paragraph: what this release is about, who benefits, and what (if anything) the user needs to do to install it cleanly. 3–5 sentences max.}}
 

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../application/providers/admin_provider.dart';
+import '../../application/providers/auth_provider.dart';
 import '../../application/providers/promoted_links_provider.dart';
 import '../../data/datasources/remote/promoted_links_remote_ds.dart';
 import '../l10n/app_localizations.dart';
@@ -15,6 +17,7 @@ class SupportLink {
     required this.icon,
     required this.color,
     this.imageUrl,
+    this.beforeOpen,
   });
 
   /// Admin-managed promoted link; its image (if any) replaces [icon].
@@ -33,6 +36,7 @@ class SupportLink {
   final IconData icon;
   final Color color;
   final String? imageUrl;
+  final Future<void> Function()? beforeOpen;
 }
 
 class SupportDialog extends ConsumerWidget {
@@ -76,6 +80,7 @@ class SupportDialog extends ConsumerWidget {
     // Hidden while loading / offline / on error — the static links still work.
     final promoted = ref.watch(promotedLinksProvider).valueOrNull ?? const [];
     final accent = Theme.of(context).colorScheme.primary;
+    final email = ref.watch(authProvider)?.email;
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: palette.cbr),
       title: Text(l10n.profileMenuSupport),
@@ -90,6 +95,28 @@ class SupportDialog extends ConsumerWidget {
               style: TextStyle(color: palette.sidebarLabelSecondary, fontSize: 13),
             ),
             const SizedBox(height: 12),
+            SupportLinkTile(
+              link: SupportLink(
+                label: l10n.newsletterSettingTitle,
+                subtitle: l10n.newsletterSupportBody,
+                url: email == null || email.isEmpty
+                    ? 'https://dungeon-master-tool.com/#newsletter'
+                    : 'https://dungeon-master-tool.com/newsletter/#email=${Uri.encodeComponent(email)}',
+                icon: Icons.mail_outline,
+                color: accent,
+                // Oturum açıksa abonelik hesaba bağlanır (hesap silinince gider);
+                // sayfa aynı e-postayı tekrar dener, çakışma sessizce yok sayılır.
+                beforeOpen: email == null || email.isEmpty
+                    ? null
+                    : () async {
+                        try {
+                          await ref.read(adminUsersDataSourceProvider).setMyNewsletter(true);
+                        } catch (_) {}
+                        ref.invalidate(myNewsletterProvider);
+                      },
+              ),
+            ),
+            const SizedBox(height: 8),
             for (final link in _links) ...[
               SupportLinkTile(link: link),
               const SizedBox(height: 8),
@@ -129,6 +156,7 @@ class SupportLinkTile extends StatelessWidget {
   final SupportLink link;
 
   Future<void> _open(BuildContext context) async {
+    await link.beforeOpen?.call();
     final uri = Uri.parse(link.url);
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok && context.mounted) {
