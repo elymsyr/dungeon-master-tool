@@ -32,6 +32,11 @@
 import { JwtError, verifyJwt } from './jwt';
 import { presignR2, type R2Credentials } from './presign';
 import {
+  handleNewsletterSync,
+  handleResendWebhook,
+  type NewsletterEnv,
+} from './newsletter';
+import {
   checkAssetAccess,
   checkPubUploadAllowed,
   mediaSignGet,
@@ -46,7 +51,7 @@ interface RateLimiter {
   limit(o: { key: string }): Promise<{ success: boolean }>;
 }
 
-export interface Env {
+export interface Env extends NewsletterEnv {
   R2_BUCKET: R2Bucket;
   CATALOG_RL: RateLimiter; // public /catalog GET, IP başına
   DL_RL: RateLimiter; // /assets GET, kullanıcı başına
@@ -161,6 +166,13 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   }
   if (url.pathname === '/admin/purge-user') {
     return handleAdminPurgeUser(request, env);
+  }
+
+  if (url.pathname === '/newsletter/sync') {
+    return handleNewsletterSync(request, env);
+  }
+  if (url.pathname === '/newsletter/webhook') {
+    return handleResendWebhook(request, env);
   }
 
   if (url.pathname === '/world-media/sign') {
