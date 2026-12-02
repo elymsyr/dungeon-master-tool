@@ -296,6 +296,29 @@ class GuestPromotionService {
     return false;
   }
 
+  /// Whether the open guest database holds anything a person made. A cold
+  /// start with a saved session reads the database (SRD bootstrap in
+  /// `startup_sync_gate`) before `activate` points it at the account, so right
+  /// after a retirement a fresh, seed-only guest file reappears; [hasGuestData]
+  /// sees only the file, and every launch "promoted" that seed. Built-in
+  /// packages are the app's, not the user's.
+  Future<bool> guestHasUserContent(AppDatabase guestDb) async {
+    try {
+      final row = await guestDb.customSelect(
+        'SELECT (EXISTS(SELECT 1 FROM worlds) '
+        'OR EXISTS(SELECT 1 FROM world_characters) '
+        'OR EXISTS(SELECT 1 FROM user_templates) '
+        'OR EXISTS(SELECT 1 FROM packages WHERE name NOT IN ('
+        '${_sqlString(srdCorePackageName)}, '
+        '${_sqlString(srdFreePackageName)}))) AS has',
+      ).getSingle();
+      return row.read<int>('has') != 0;
+    } catch (_) {
+      // Unreadable: behave as before rather than strand a guest's work.
+      return true;
+    }
+  }
+
   /// Phase 1 — copy the guest tree into the account.
   ///
   /// **The caller must have closed the database before calling this.**
