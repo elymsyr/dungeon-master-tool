@@ -7,14 +7,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('badge art only for holders; tap shows the tier', (tester) async {
+  testWidgets('badge art only for holders, several per user; tap shows the name', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           supporterTiersProvider.overrideWith(
             (ref) async => {
-              'gold': SupporterTier.ultra,
-              'purple': SupporterTier.mystery,
+              'gold': [SupporterTier.ultra],
+              'purple': [SupporterTier.mystery],
+              'dev': [
+                SupporterTier.stargazer,
+                SupporterTier.pathfinder,
+                SupporterTier.contributor,
+              ],
             },
           ),
         ],
@@ -26,6 +31,7 @@ void main() {
               children: [
                 BadgedName('@gold', userId: 'gold'),
                 BadgedName('@purple', userId: 'purple'),
+                BadgedName('@dev', userId: 'dev'),
                 BadgedName('@nobody', userId: 'nobody'),
                 BadgedName('group', userId: null),
               ],
@@ -42,7 +48,20 @@ void main() {
       find.image(const AssetImage('assets/badges/mystery.webp')),
       findsOneWidget,
     );
-    expect(find.byType(Image), findsNWidgets(2));
+    // One user can hold several badges, shown side by side.
+    expect(
+      find.image(const AssetImage('assets/badges/stargazer.webp')),
+      findsOneWidget,
+    );
+    expect(
+      find.image(const AssetImage('assets/badges/contributor.webp')),
+      findsOneWidget,
+    );
+    expect(
+      find.image(const AssetImage('assets/badges/pathfinder.webp')),
+      findsOneWidget,
+    );
+    expect(find.byType(Image), findsNWidgets(5));
 
     await tester.tap(ultra);
     await tester.pump(const Duration(milliseconds: 100));

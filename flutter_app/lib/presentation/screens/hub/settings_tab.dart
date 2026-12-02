@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show OAuthProvider;
 
 import '../../../application/providers/admin_provider.dart';
 import '../../../application/providers/auth_provider.dart';
@@ -358,7 +359,28 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                 const SizedBox(height: 12),
                 _newsletterSection(context, ref, l10n, palette),
                 const SizedBox(height: 24),
-                _patreonSection(context, ref, l10n, palette),
+                _linkSection(
+                  context,
+                  ref,
+                  palette,
+                  key: patreonSectionKey,
+                  provider: AuthNotifier.patreon,
+                  title: l10n.patreonSettingTitle,
+                  body: l10n.patreonSettingBody,
+                  linkedText: l10n.patreonLinked,
+                  linkText: l10n.patreonLink,
+                ),
+                const SizedBox(height: 24),
+                _linkSection(
+                  context,
+                  ref,
+                  palette,
+                  provider: OAuthProvider.github,
+                  title: l10n.githubSettingTitle,
+                  body: l10n.githubSettingBody,
+                  linkedText: l10n.githubLinked,
+                  linkText: l10n.githubLink,
+                ),
                 const SizedBox(height: 24),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -381,9 +403,21 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     );
   }
 
-  Widget _patreonSection(BuildContext context, WidgetRef ref, L10n l10n, DmToolColors palette) {
+  /// Patreon / GitHub account link for the badge automations.
+  Widget _linkSection(
+    BuildContext context,
+    WidgetRef ref,
+    DmToolColors palette, {
+    Key? key,
+    required OAuthProvider provider,
+    required String title,
+    required String body,
+    required String linkedText,
+    required String linkText,
+  }) {
+    final l10n = L10n.of(context)!;
     final auth = ref.read(authProvider.notifier);
-    final linked = auth.patreonIdentity != null;
+    final linked = auth.linkedIdentity(provider) != null;
     Future<void> run(Future<String?> Function() action) async {
       final err = await action();
       ref.invalidate(supporterTiersProvider);
@@ -396,13 +430,13 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     }
 
     return Column(
-      key: patreonSectionKey,
+      key: key,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: Text(l10n.patreonSettingTitle),
-          subtitle: Text(l10n.patreonSettingBody),
+          title: Text(title),
+          subtitle: Text(body),
         ),
         Wrap(
           spacing: 12,
@@ -413,14 +447,17 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.check_circle, size: 18, color: palette.successBtnBg),
                 const SizedBox(width: 6),
-                Text(l10n.patreonLinked),
+                Text(linkedText),
               ]),
             if (linked)
-              OutlinedButton(onPressed: () => run(auth.unlinkPatreon), child: Text(l10n.patreonUnlink))
+              OutlinedButton(
+                onPressed: () => run(() => auth.unlinkProvider(provider)),
+                child: Text(l10n.patreonUnlink),
+              )
             else
               FilledButton(
-                onPressed: () => run(() => auth.signInWithOAuth(AuthNotifier.patreon, link: true)),
-                child: Text(l10n.patreonLink),
+                onPressed: () => run(() => auth.signInWithOAuth(provider, link: true)),
+                child: Text(linkText),
               ),
           ],
         ),

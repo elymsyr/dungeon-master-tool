@@ -1,34 +1,52 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Patreon supporter badge tiers (migration 119, member: 120). Free and Base Supporter get member.
-enum SupporterTier { member, mystery, ultra }
+/// Badge kinds (migration 119/120/122/123), in display order. member /
+/// mystery / ultra come from Patreon; stargazer (starred the repo),
+/// pathfinder (forked it) and contributor (2+ issues closed as completed)
+/// from GitHub. Any of them can also be manual.
+enum SupporterTier { member, mystery, ultra, stargazer, pathfinder, contributor }
 
 SupporterTier? supporterTierFromString(String? s) =>
     SupporterTier.values.where((t) => t.name == s).firstOrNull;
 
-/// A profile with its badge, if it has one.
+/// Where a badge came from: an admin, or one of the automations.
+enum BadgeSource { manual, patreon, github }
+
+/// One badge a user holds.
+typedef HeldBadge = ({SupporterTier tier, BadgeSource source});
+
+List<HeldBadge> _parseBadges(Iterable<dynamic> rows) => [
+  for (final b in rows.cast<Map>())
+    if (supporterTierFromString(b['tier']?.toString()) case final tier?)
+      (
+        tier: tier,
+        source: BadgeSource.values
+                .where((s) => s.name == b['source'])
+                .firstOrNull ??
+            BadgeSource.manual,
+      ),
+]..sort((a, b) => a.tier.index.compareTo(b.tier.index));
+
+/// A profile with the badges it holds (possibly none).
 class SupporterBadgeRow {
   final String userId;
   final String username;
   final String? displayName;
   final String? avatarUrl;
-  final SupporterTier? tier;
-
-  /// Badge came from the Patreon automation (migration 120), not an admin.
-  final bool fromPatreon;
+  final List<HeldBadge> badges;
 
   const SupporterBadgeRow({
     required this.userId,
     required this.username,
     this.displayName,
     this.avatarUrl,
-    this.tier,
-    this.fromPatreon = false,
+    this.badges = const [],
   });
 }
 
-/// `supporter_badges`: anyone reads, writes only via
-/// `admin_set_supporter_badge` (admin-only, audit-logged).
+/// `supporter_badges` (one row per user and badge): anyone reads, writes only
+/// via `admin_set_supporter_badge` (admin-only, audit-logged) and the
+/// Patreon / GitHub automations.
 class SupporterBadgesRemoteDataSource {
   SupabaseClient get _client => Supabase.instance.client;
 
@@ -45,43 +63,51 @@ class SupporterBadgesRemoteDataSource {
         .ilike('username', '%$q%')
         .order('username')
         .limit(30);
-    return rows.map((r) {
-      // One-to-one embed: PostgREST may return an object or a list.
-      final b = r['supporter_badges'];
-      final badge = b is List ? (b.isEmpty ? null : b.first) : b;
-      return SupporterBadgeRow(
-        userId: r['user_id'].toString(),
-        username: (r['username'] ?? '').toString(),
-        displayName: r['display_name']?.toString(),
-        avatarUrl: r['avatar_url']?.toString(),
-        tier: supporterTierFromString((badge as Map?)?['tier']?.toString()),
-        fromPatreon: badge?['source'] == 'patreon',
-      );
-    }).toList();
+    return rows
+        .map(
+          (r) => SupporterBadgeRow(
+            userId: r['user_id'].toString(),
+            username: (r['username'] ?? '').toString(),
+            displayName: r['display_name']?.toString(),
+            avatarUrl: r['avatar_url']?.toString(),
+            badges: _parseBadges((r['supporter_badges'] as List?) ?? const []),
+          ),
+        )
+        .toList();
   }
 
-  /// Everyone who currently holds a badge, newest grant first.
+  /// Everyone who holds a badge, most recent grant first.
   Future<List<SupporterBadgeRow>> listHolders() async {
     final rows = await _client
         .from('supporter_badges')
         .select('user_id, tier, source, profiles(username, display_name, avatar_url)')
         .order('granted_at', ascending: false);
-    return rows.map((r) {
-      final p = (r['profiles'] as Map?) ?? const {};
-      return SupporterBadgeRow(
-        userId: r['user_id'].toString(),
-        username: (p['username'] ?? '').toString(),
-        displayName: p['display_name']?.toString(),
-        avatarUrl: p['avatar_url']?.toString(),
-        tier: supporterTierFromString(r['tier']?.toString()),
-        fromPatreon: r['source'] == 'patreon',
-      );
-    }).toList();
+    final byUser = <String, List<Map<String, dynamic>>>{};
+    for (final r in rows) {
+      (byUser[r['user_id'].toString()] ??= []).add(r);
+    }
+    return [
+      for (final MapEntry(key: userId, value: held) in byUser.entries)
+        SupporterBadgeRow(
+          userId: userId,
+          username: ((held.first['profiles'] as Map?)?['username'] ?? '')
+              .toString(),
+          displayName: (held.first['profiles'] as Map?)?['display_name']
+              ?.toString(),
+          avatarUrl: (held.first['profiles'] as Map?)?['avatar_url']
+              ?.toString(),
+          badges: _parseBadges(held),
+        ),
+    ];
   }
 
-  /// [tier] null removes the badge.
-  Future<void> setBadge(String userId, SupporterTier? tier) => _client.rpc(
+  /// Gives ([grant]) or takes away one badge. A granted badge is manual.
+  Future<void> setBadge(
+    String userId,
+    SupporterTier tier, {
+    required bool grant,
+  }) => _client.rpc(
     'admin_set_supporter_badge',
-    params: {'p_target': userId, 'p_tier': tier?.name},
+    params: {'p_target': userId, 'p_tier': tier.name, 'p_grant': grant},
   );
 }

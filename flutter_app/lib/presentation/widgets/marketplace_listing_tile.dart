@@ -96,7 +96,7 @@ class _BannerTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context)!;
     // Null (not a shrunk badge) so non-supporters don't get the leading gap.
-    final hasBadge = watchSupporterTier(ref, listing.ownerId) != null;
+    final hasBadge = watchSupporterTiers(ref, listing.ownerId).isNotEmpty;
     return InkWell(
       borderRadius: palette.br,
       onTap: onTap,

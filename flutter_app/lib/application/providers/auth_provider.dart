@@ -233,16 +233,18 @@ class AuthNotifier extends StateNotifier<AuthState?> {
 
   static const patreon = OAuthProvider('custom:patreon');
 
-  /// Bağlı Patreon kimliği; rozet otomasyonu (migration 120/121) buna bakar.
-  UserIdentity? get patreonIdentity => Supabase.instance.client.auth.currentUser
-      ?.identities
-      ?.where((i) => i.provider == 'custom:patreon')
-      .firstOrNull;
+  /// Bağlı kimlik ([OAuthProvider.name] ile, ör. 'custom:patreon', 'github');
+  /// rozet otomasyonları (migration 120–122) buna bakar.
+  UserIdentity? linkedIdentity(OAuthProvider provider) =>
+      Supabase.instance.client.auth.currentUser?.identities
+          ?.where((i) => i.provider == provider.name)
+          .firstOrNull;
 
-  /// Patreon bağlantısını kaldırır; trigger patreon rozetini siler (email
-  /// eşleşiyorsa geri verir). Oturum yenilenir ki identities güncellensin.
-  Future<String?> unlinkPatreon() async {
-    final identity = patreonIdentity;
+  /// Sağlayıcı bağlantısını kaldırır; trigger o kaynaktan gelen rozetleri
+  /// siler (Patreon email eşleşiyorsa geri verir). Oturum yenilenir ki
+  /// identities güncellensin. Tek kimlik kaldırılamaz, Supabase hata döner.
+  Future<String?> unlinkProvider(OAuthProvider provider) async {
+    final identity = linkedIdentity(provider);
     if (identity == null) return null;
     try {
       final auth = Supabase.instance.client.auth;

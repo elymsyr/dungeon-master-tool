@@ -5,19 +5,29 @@ import '../../application/providers/supporter_badges_provider.dart';
 import '../../data/datasources/remote/supporter_badges_remote_ds.dart';
 import '../l10n/app_localizations.dart';
 
-/// Badge accent colours (admin list): Member = blue, Mystery = purple, Ultra = gold.
+/// Badge accent colours (admin list): Member = blue, Mystery = purple,
+/// Ultra = gold, Stargazer = night blue, Pathfinder = rune cyan,
+/// Contributor = crimson.
 Color supporterTierColor(SupporterTier t) => switch (t) {
   SupporterTier.member => const Color(0xFF5E9CCB),
   SupporterTier.mystery => const Color(0xFF9C6ADE),
   SupporterTier.ultra => const Color(0xFFE0A526),
+  SupporterTier.stargazer => const Color(0xFF6F82D8),
+  SupporterTier.pathfinder => const Color(0xFF3FC7E6),
+  SupporterTier.contributor => const Color(0xFFC0392B),
 };
 
 /// Transparent badge art: Member = a d20 (tool/badge_d20.py), Mystery = bard's
-/// lute (cut from the SRD Lute card), Ultra = the gold plaques.
+/// lute (cut from the SRD Lute card), Ultra = the gold plaques. GitHub
+/// (tool/badge_github.py): Stargazer = astrolabe medallion, Pathfinder =
+/// runestone with the fork glyph, Contributor = shield with the closed-issue seal.
 String supporterTierAsset(SupporterTier t) => switch (t) {
   SupporterTier.member => 'assets/badges/member.webp',
   SupporterTier.mystery => 'assets/badges/mystery.webp',
   SupporterTier.ultra => 'assets/badges/ultra.webp',
+  SupporterTier.stargazer => 'assets/badges/stargazer.webp',
+  SupporterTier.pathfinder => 'assets/badges/pathfinder.webp',
+  SupporterTier.contributor => 'assets/badges/contributor.webp',
 };
 
 /// Width / height of each art file, so the badge has its size before decode.
@@ -25,21 +35,28 @@ double _artAspect(SupporterTier t) => switch (t) {
   SupporterTier.member => 222 / 254,
   SupporterTier.mystery => 197 / 256,
   SupporterTier.ultra => 347 / 252,
+  SupporterTier.stargazer => 246 / 246,
+  SupporterTier.pathfinder => 198 / 252,
+  SupporterTier.contributor => 198 / 255,
 };
 
-String supporterTierLabel(L10n l10n, SupporterTier? t) => switch (t) {
+String supporterTierLabel(L10n l10n, SupporterTier t) => switch (t) {
   SupporterTier.member => l10n.badgeMember,
   SupporterTier.mystery => l10n.badgeMystery,
   SupporterTier.ultra => l10n.badgeUltra,
-  null => l10n.badgeNone,
+  SupporterTier.stargazer => l10n.badgeStargazer,
+  SupporterTier.pathfinder => l10n.badgePathfinder,
+  SupporterTier.contributor => l10n.badgeContributor,
 };
 
-/// [userId]'s tier, or null (no badge, offline, or still loading).
-SupporterTier? watchSupporterTier(WidgetRef ref, String? userId) =>
-    ref.watch(supporterTiersProvider.select((a) => a.valueOrNull?[userId]));
+/// [userId]'s badges; empty when none, offline, or still loading.
+List<SupporterTier> watchSupporterTiers(WidgetRef ref, String? userId) =>
+    ref.watch(
+      supporterTiersProvider.select((a) => a.valueOrNull?[userId] ?? const []),
+    );
 
-/// The tier art, [size] tall; tapping it shows the tier name. Nothing for
-/// non-supporters.
+/// Each badge's art, [size] tall, side by side; tapping one shows its name.
+/// Nothing for users without badges.
 class SupporterBadge extends ConsumerWidget {
   final String? userId;
   final double size;
@@ -54,19 +71,27 @@ class SupporterBadge extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tier = watchSupporterTier(ref, userId);
-    if (tier == null) return const SizedBox.shrink();
+    final tiers = watchSupporterTiers(ref, userId);
+    if (tiers.isEmpty) return const SizedBox.shrink();
+    final l10n = L10n.of(context)!;
     return Padding(
       padding: padding,
-      child: Tooltip(
-        message: supporterTierLabel(L10n.of(context)!, tier),
-        triggerMode: TooltipTriggerMode.tap,
-        child: Image.asset(
-          supporterTierAsset(tier),
-          height: size,
-          width: size * _artAspect(tier),
-          filterQuality: FilterQuality.medium,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: size / 4,
+        children: [
+          for (final tier in tiers)
+            Tooltip(
+              message: supporterTierLabel(l10n, tier),
+              triggerMode: TooltipTriggerMode.tap,
+              child: Image.asset(
+                supporterTierAsset(tier),
+                height: size,
+                width: size * _artAspect(tier),
+                filterQuality: FilterQuality.medium,
+              ),
+            ),
+        ],
       ),
     );
   }

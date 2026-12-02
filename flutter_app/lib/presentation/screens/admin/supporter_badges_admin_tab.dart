@@ -7,8 +7,9 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/supporter_badge.dart';
 
-/// Admin tab: find a user by username and give / change / remove their
-/// Patreon supporter badge. Empty search lists the current holders.
+/// Admin tab: find a user by username, see each badge they hold and where it
+/// came from (manual / Patreon / GitHub), give or remove badges one by one.
+/// Empty search lists the current holders.
 class SupporterBadgesAdminTab extends ConsumerStatefulWidget {
   const SupporterBadgesAdminTab({super.key});
 
@@ -111,6 +112,12 @@ class _SupporterBadgesAdminTabState
   }
 }
 
+String _sourceLabel(L10n l10n, BadgeSource s) => switch (s) {
+  BadgeSource.manual => l10n.badgeSourceManual,
+  BadgeSource.patreon => l10n.badgeSourcePatreon,
+  BadgeSource.github => l10n.badgeSourceGithub,
+};
+
 class _BadgeRow extends ConsumerWidget {
   final SupporterBadgeRow row;
   const _BadgeRow({required this.row});
@@ -118,15 +125,17 @@ class _BadgeRow extends ConsumerWidget {
   Future<void> _set(
     BuildContext context,
     WidgetRef ref,
-    SupporterTier? tier,
-  ) async {
+    SupporterTier tier, {
+    required bool grant,
+    BadgeSource? source,
+  }) async {
     final l10n = L10n.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
-    if (row.fromPatreon) {
+    if (!grant && source != null && source != BadgeSource.manual) {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          content: Text(l10n.badgePatreonChangeWarning),
+          content: Text(l10n.badgeAutoRemoveWarning(_sourceLabel(l10n, source))),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -144,14 +153,17 @@ class _BadgeRow extends ConsumerWidget {
     try {
       await ref
           .read(supporterBadgesDataSourceProvider)
-          .setBadge(row.userId, tier);
+          .setBadge(row.userId, tier, grant: grant);
       ref.invalidate(supporterBadgeHoldersProvider);
       ref.invalidate(supporterBadgeSearchProvider);
       ref.invalidate(supporterTiersProvider);
+      final label = supporterTierLabel(l10n, tier);
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            l10n.badgeUpdated(row.username, supporterTierLabel(l10n, tier)),
+            grant
+                ? l10n.badgeUpdated(row.username, label)
+                : l10n.badgeRemoved(row.username, label),
           ),
         ),
       );
@@ -166,17 +178,21 @@ class _BadgeRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final l10n = L10n.of(context)!;
-    final tier = row.tier;
-    final accent = tier == null
+    final first = row.badges.firstOrNull?.tier;
+    final accent = first == null
         ? palette.featureCardAccent
-        : supporterTierColor(tier);
+        : supporterTierColor(first);
+    final missing = [
+      for (final t in SupporterTier.values)
+        if (!row.badges.any((b) => b.tier == t)) t,
+    ];
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: palette.featureCardBg,
         border: Border.all(
-          color: tier == null ? palette.featureCardBorder : accent,
+          color: first == null ? palette.featureCardBorder : accent,
         ),
         borderRadius: palette.cbr,
       ),
@@ -188,9 +204,7 @@ class _BadgeRow extends ConsumerWidget {
             foregroundImage: row.avatarUrl == null
                 ? null
                 : NetworkImage(row.avatarUrl!),
-            child: tier == null
-                ? Icon(Icons.person_outline, size: 18, color: accent)
-                : Image.asset(supporterTierAsset(tier), height: 20),
+            child: Icon(Icons.person_outline, size: 18, color: accent),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -215,40 +229,65 @@ class _BadgeRow extends ConsumerWidget {
                       color: palette.sidebarLabelSecondary,
                     ),
                   ),
-                if (row.fromPatreon)
-                  Text(
-                    l10n.badgeSourcePatreon,
-                    style: TextStyle(fontSize: 11, color: accent),
+                if (row.badges.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final b in row.badges)
+                        InputChip(
+                          visualDensity: VisualDensity.compact,
+                          avatar: Image.asset(
+                            supporterTierAsset(b.tier),
+                            height: 16,
+                          ),
+                          label: Text(
+                            '${supporterTierLabel(l10n, b.tier)} · '
+                            '${_sourceLabel(l10n, b.source)}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: supporterTierColor(b.tier),
+                            ),
+                          ),
+                          side: BorderSide(color: supporterTierColor(b.tier)),
+                          onDeleted: () => _set(
+                            context,
+                            ref,
+                            b.tier,
+                            grant: false,
+                            source: b.source,
+                          ),
+                        ),
+                    ],
                   ),
+                ],
               ],
             ),
           ),
           const SizedBox(width: 8),
-          DropdownButton<SupporterTier?>(
-            value: tier,
-            isDense: true,
-            underline: const SizedBox.shrink(),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: palette.tabActiveText,
-            ),
-            items: [
-              for (final t in [null, ...SupporterTier.values])
-                DropdownMenuItem(
-                  value: t,
-                  child: Text(
-                    supporterTierLabel(l10n, t),
-                    style: t == null
-                        ? null
-                        : TextStyle(color: supporterTierColor(t)),
+          if (missing.isNotEmpty)
+            PopupMenuButton<SupporterTier>(
+              tooltip: l10n.badgeAdd,
+              icon: const Icon(Icons.add_circle_outline, size: 20),
+              onSelected: (t) => _set(context, ref, t, grant: true),
+              itemBuilder: (_) => [
+                for (final t in missing)
+                  PopupMenuItem(
+                    value: t,
+                    child: Row(
+                      children: [
+                        Image.asset(supporterTierAsset(t), height: 18),
+                        const SizedBox(width: 8),
+                        Text(
+                          supporterTierLabel(l10n, t),
+                          style: TextStyle(color: supporterTierColor(t)),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-            ],
-            onChanged: (t) {
-              if (t != tier) _set(context, ref, t);
-            },
-          ),
+              ],
+            ),
         ],
       ),
     );

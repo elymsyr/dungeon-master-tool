@@ -37,6 +37,7 @@ import {
   type NewsletterEnv,
 } from './newsletter';
 import { handlePatreonUserinfo, handlePatreonWebhook, type PatreonEnv } from './patreon';
+import { handleGithubWebhook, type GithubEnv } from './github';
 import {
   checkAssetAccess,
   checkPubUploadAllowed,
@@ -52,7 +53,7 @@ interface RateLimiter {
   limit(o: { key: string }): Promise<{ success: boolean }>;
 }
 
-export interface Env extends NewsletterEnv, PatreonEnv {
+export interface Env extends NewsletterEnv, PatreonEnv, GithubEnv {
   R2_BUCKET: R2Bucket;
   CATALOG_RL: RateLimiter; // public /catalog GET, IP başına
   DL_RL: RateLimiter; // /assets GET, kullanıcı başına
@@ -181,6 +182,9 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   }
   if (url.pathname === '/patreon/webhook') {
     return handlePatreonWebhook(request, env);
+  }
+  if (url.pathname === '/github/webhook') {
+    return handleGithubWebhook(request, env);
   }
 
   if (url.pathname === '/world-media/sign') {
