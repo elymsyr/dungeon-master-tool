@@ -11,6 +11,10 @@ class ProfilesRemoteDataSource {
   static const _countsView = 'profile_counts';
   static const _avatarBucket = 'avatars';
 
+  /// Public profile columns; moderation and presence columns are admin-only.
+  static const columns =
+      'user_id, username, display_name, bio, avatar_url, hidden_from_discover, created_at';
+
   SupabaseClient get _client => Supabase.instance.client;
 
   String? get _currentUserId => _client.auth.currentUser?.id;
@@ -26,7 +30,7 @@ class ProfilesRemoteDataSource {
   Future<UserProfile?> fetchById(String userId) async {
     final rows = await _client
         .from(_table)
-        .select()
+        .select(columns)
         .eq('user_id', userId)
         .limit(1);
     if (rows.isEmpty) return null;
@@ -75,7 +79,7 @@ class ProfilesRemoteDataSource {
     final inserted = await _client
         .from(_table)
         .upsert(row, onConflict: 'user_id')
-        .select()
+        .select(columns)
         .single();
     return _rowToProfile(inserted);
   }
@@ -104,7 +108,7 @@ class ProfilesRemoteDataSource {
         .from(_table)
         .update(patch)
         .eq('user_id', uid)
-        .select()
+        .select(columns)
         .single();
     return _rowToProfile(updated);
   }

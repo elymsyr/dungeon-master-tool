@@ -101,12 +101,13 @@ BEGIN
   PERFORM set_config('role', 'postgres', true);
 
   -- ══ 3 — profiles ═══════════════════════════════════════════════════════
-  UPDATE public.profiles SET online_restricted = true WHERE user_id = v_b;
+  -- 127'den beri kısıt profiles_private'ta
+  INSERT INTO public.profiles_private (user_id, online_restricted) VALUES (v_b, true);
   PERFORM set_config('request.jwt.claims',
     json_build_object('sub', v_b, 'role', 'authenticated')::text, true);
   PERFORM set_config('role', 'authenticated', true);
   BEGIN
-    UPDATE public.profiles SET online_restricted = false WHERE user_id = v_b;
+    UPDATE public.profiles_private SET online_restricted = false WHERE user_id = v_b;
     RAISE EXCEPTION '3.1 kısıtlı kullanıcı kısıtını kaldırabildi';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
@@ -128,7 +129,7 @@ BEGIN
         display_name = EXCLUDED.display_name, bio = EXCLUDED.bio,
         avatar_url = EXCLUDED.avatar_url, updated_at = EXCLUDED.updated_at;
   PERFORM set_config('role', 'postgres', true);
-  ASSERT (SELECT online_restricted FROM public.profiles WHERE user_id = v_b),
+  ASSERT (SELECT online_restricted FROM public.profiles_private WHERE user_id = v_b),
     '3.4 online_restricted değişti';
 
   -- ══ 4 — world_media ════════════════════════════════════════════════════

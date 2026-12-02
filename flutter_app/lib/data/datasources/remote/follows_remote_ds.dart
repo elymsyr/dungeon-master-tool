@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/parse_utils.dart';
 import '../../../domain/entities/user_profile.dart';
+import 'profiles_remote_ds.dart';
 
 /// `follows` tablosu üzerinde takip toggle ve listeleme.
 class FollowsRemoteDataSource {
@@ -55,7 +56,8 @@ class FollowsRemoteDataSource {
   Future<List<UserProfile>> followersOf(String userId) async {
     final rows = await _client
         .from(_table)
-        .select('follower_id, $_profilesTable!follows_follower_id_fkey(*)')
+        .select('follower_id, '
+            '$_profilesTable!follows_follower_id_fkey(${ProfilesRemoteDataSource.columns})')
         .eq('following_id', userId);
     return _flatten(rows, key: 'follower_id');
   }
@@ -64,7 +66,8 @@ class FollowsRemoteDataSource {
   Future<List<UserProfile>> followingOf(String userId) async {
     final rows = await _client
         .from(_table)
-        .select('following_id, $_profilesTable!follows_following_id_fkey(*)')
+        .select('following_id, '
+            '$_profilesTable!follows_following_id_fkey(${ProfilesRemoteDataSource.columns})')
         .eq('follower_id', userId);
     return _flatten(rows, key: 'following_id');
   }

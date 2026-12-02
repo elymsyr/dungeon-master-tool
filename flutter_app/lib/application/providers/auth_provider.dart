@@ -361,14 +361,19 @@ class AuthNotifier extends StateNotifier<AuthState?> {
 
       await launchUrl(Uri.parse(res.url), mode: LaunchMode.externalApplication);
 
-      final request = await server.first;
+      // Closing the browser tab never calls back; the timeout frees the buttons.
+      final request = await server.first.timeout(const Duration(minutes: 5));
       final code = request.uri.queryParameters['code'];
 
-      final iconBase64 = await _loadIconBase64();
-      request.response
-        ..statusCode = 200
-        ..headers.contentType = ContentType.html
-        ..write(_buildSuccessHtml(iconBase64));
+      if (code != null) {
+        final iconBase64 = await _loadIconBase64();
+        request.response
+          ..headers.contentType = ContentType.html
+          ..write(_buildSuccessHtml(iconBase64));
+      } else {
+        request.response.write(
+            'Sign-in was not completed. You can close this tab and return to the app.');
+      }
       await request.response.close();
       await server.close();
       server = null;

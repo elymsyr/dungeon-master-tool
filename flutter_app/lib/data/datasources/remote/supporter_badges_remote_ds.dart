@@ -45,7 +45,8 @@ class SupporterBadgeRow {
   });
 }
 
-/// `supporter_badges` (one row per user and badge): anyone reads, writes only
+/// `supporter_badges` (one row per user and badge): anyone reads shown badges
+/// (hidden ones only their owner and admins), writes only
 /// via `admin_set_supporter_badge` (admin-only, audit-logged) and the
 /// Patreon / GitHub automations.
 class SupporterBadgesRemoteDataSource {

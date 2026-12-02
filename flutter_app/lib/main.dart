@@ -227,7 +227,7 @@ class _BootstrapGateState extends State<_BootstrapGate> {
         url: SupabaseConfig.url,
         anonKey: SupabaseConfig.anonKey,
       ).timeout(const Duration(seconds: 3));
-      // Drives profiles.last_active_at / app_version / platform updates
+      // Drives profiles_private.last_active_at / app_version / platform updates
       // (migration 023). Fires now (existing session), on every signedIn /
       // tokenRefreshed event (handles late sign-in after boot), and on a
       // 15-min foreground timer (long sessions stay marked active).
