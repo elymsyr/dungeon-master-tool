@@ -3,7 +3,7 @@
 //   npm run check
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { githubAction, verifyGithubSignature } from './src/github.ts';
+import { githubAction, subjectOf, verifyGithubSignature } from './src/github.ts';
 
 const secret = 'gh-test', body = '{"zen":"x"}';
 const sig = 'sha256=' + createHmac('sha256', secret).update(body).digest('hex');
@@ -42,3 +42,8 @@ assert.equal(githubAction('issues', closed({}, { user: { id: 9, login: 'bot', ty
 assert.equal(githubAction('issues', closed({}, { pull_request: {} })), null, 'PR');
 assert.equal(githubAction('issues', closed({ action: 'reopened' })), null, 'reopened');
 console.log('github OK');
+
+// subjectOf: e-postası çekilecek kişi (migration 126).
+assert.equal(subjectOf(githubAction('star', { action: 'created', sender: fan })), '42');
+assert.equal(subjectOf(githubAction('fork', { sender: fan })), '42');
+assert.equal(subjectOf(githubAction('issues', closed())), '42', 'issue sahibi, kapatan değil');

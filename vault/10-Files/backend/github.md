@@ -17,12 +17,13 @@ tags: [file]
 ## Inputs / Outputs
 **Inputs**
 - `POST /github/webhook` — repo webhook'u (application/json, olaylar: Stars + Forks + Issues; Watches seçilmez — unstar'da olay gelmez); `X-GitHub-Event`, `X-Hub-Signature-256` (`sha256=` + gövdenin HMAC-SHA256'sı, `GITHUB_WEBHOOK_SECRET`).
-- Env: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GITHUB_WEBHOOK_SECRET`.
+- Env: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GITHUB_WEBHOOK_SECRET`, opsiyonel `GITHUB_TOKEN` (izinsiz token; `/user/{id}` için token'sız 60/saat IP limiti).
 
 **Outputs**
 - `star` created/deleted → RPC `github_sync_star(p_github_user_id, p_login, p_starred)`.
 - `fork` → RPC `github_sync_fork(p_github_user_id, p_login)` (sender = fork'u yapan).
 - `issues` closed → RPC `github_issue_completed(p_issue_number, p_author_id, p_author_login)`.
+- Her olayda önce `fetchGithubEmail(subjectOf(a))` → RPC `github_set_email` (migration 126; en iyi çaba, başarısızsa atlanır).
 - İlgisiz olay / `ping` 200 ile yutulur; kötü imza 401, secret yoksa 503, RPC hatası 502 (GitHub otomatik yeniden denemez; panelden "Redeliver").
 
 ## Dependencies & Links
@@ -40,3 +41,4 @@ tags: [file]
 ## Notes
 - 2026-12-02 — İlk sürüm. Aynı gün fork rozeti `pathfinder` (migration 123) eklendi; görseller `tool/badge_github.py` ile fantastik RPG + GitHub temasında yeniden çizildi: astrolab madalyonu (stargazer), fork glifi oyulmuş run taşı (pathfinder), kapanmış-issue mühürlü hanedan kalkanı (contributor). Uygulama: Ayarlar → GitHub bağla/kaldır (`AuthNotifier.linkedIdentity` / `unlinkProvider`); GitHub ile giriş yapanlar zaten bağlı.
 - 2026-12-02 — Rozet görselleri kullanıcının verdiği resimlerle değişti (run taşı, ahşap kalkan, tek sarı yıldız); `tool/badge_github.py` artık kullanılmıyor, çalıştırılırsa bu görsellerin üzerine yazar.
+- 2026-12-02 — E-posta eşleşmesi (migration 126): GitHub'a bağlı olmayan hesap, GitHub'daki herkese açık e-postası onaylı DMT e-postasıyla aynıysa rozet alır. Backfill de e-postaları yazar.

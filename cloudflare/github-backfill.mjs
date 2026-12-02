@@ -4,7 +4,7 @@
 //
 //   GITHUB_TOKEN=$(gh auth token) [eski gh: $(gh config get -h github.com oauth_token)] SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... \
 //     node --no-warnings --experimental-transform-types github-backfill.mjs [--apply]
-import { callGithubRpc, githubAction } from './src/github.ts';
+import { callGithubRpc, fetchGithubEmail, githubAction, subjectOf } from './src/github.ts';
 
 const REPO = 'elymsyr/dungeon-master-tool';
 const apply = process.argv.includes('--apply');
@@ -54,9 +54,18 @@ for (const c of closed.filter((i) => !i.pull_request && i.state_reason === 'comp
   if (a) actions.push(a);
 }
 
+// Herkese açık e-postalar (migration 126) olaylardan önce yazılır; olay RPC'si rozeti uygular.
+const emails = [];
+for (const id of new Set(actions.map(subjectOf))) {
+  const email = await fetchGithubEmail(id, token);
+  if (email === undefined) console.error(`e-posta okunamadı: ${id}`);
+  else if (email) emails.push({ rpc: 'github_set_email', args: { p_github_user_id: id, p_email: email } });
+}
+actions.unshift(...emails);
+
 for (const a of actions) console.log(a.rpc, JSON.stringify(a.args));
 const n = (rpc) => actions.filter((a) => a.rpc === rpc).length;
-console.log(`\n${n('github_sync_star')} yıldız, ${n('github_sync_fork')} fork, ${n('github_issue_completed')} completed issue`);
+console.log(`\n${n('github_set_email')} e-posta, ${n('github_sync_star')} yıldız, ${n('github_sync_fork')} fork, ${n('github_issue_completed')} completed issue`);
 if (!apply) {
   console.log('dry-run: hiçbir şey yazılmadı. Yazmak için --apply.');
   process.exit(0);

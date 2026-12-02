@@ -1,7 +1,7 @@
 ---
 type: file-note
 domain: backend
-path: supabase/migrations/072_security_hardening.sql, 073_revoke_anon_execute.sql, 074_lock_internal_helper.sql, 044_beta_exit_world_purge.sql, 063_beta_slot_cap_90.sql, 064_beta_full_reset.sql, 066_beta_access_requests.sql, 069_notifications.sql, 110_notification_images.sql, 111_guest_notifications.sql, 112_promoted_links.sql, 113_security_hardening_2.sql, 114_auth_level_ban.sql, 115_audit_followups.sql, 119_supporter_badges.sql, 120_patreon_badges.sql, 121_patreon_email_match.sql, 122_multi_badges_github.sql, 123_github_fork_badge.sql, 124_badge_visibility.sql
+path: supabase/migrations/072_security_hardening.sql, 073_revoke_anon_execute.sql, 074_lock_internal_helper.sql, 044_beta_exit_world_purge.sql, 063_beta_slot_cap_90.sql, 064_beta_full_reset.sql, 066_beta_access_requests.sql, 069_notifications.sql, 110_notification_images.sql, 111_guest_notifications.sql, 112_promoted_links.sql, 113_security_hardening_2.sql, 114_auth_level_ban.sql, 115_audit_followups.sql, 119_supporter_badges.sql, 120_patreon_badges.sql, 121_patreon_email_match.sql, 122_multi_badges_github.sql, 123_github_fork_badge.sql, 124_badge_visibility.sql, 126_github_email_match.sql
 layer: backend
 language: sql
 status: stable
@@ -50,6 +50,7 @@ tags: [file]
 - **122_multi_badges_github** — Bir kullanıcıda birden çok rozet: `supporter_badges` PK `(user_id, tier)`; tier'a `stargazer`, `contributor`, source'a `github` eklendi. `admin_set_supporter_badge(p_target, p_tier, p_grant)` rozeti tek tek verir/alır (verilen `manual` olur, otomatik olanı da elle'ye çevirir; 2 argümanlı imza DROP). `patreon_apply` yalnız kendi patreon satırını değiştirir. GitHub: `github_stargazers`, `github_completed_issues` (RLS açık, policy yok), `github_apply` bağlı `github` identity üzerinden yazar/siler; girişler `github_sync_star` / `github_issue_completed` yalnız `service_role`. Identity INSERT/DELETE ve profil INSERT trigger'ları. [[github]]. `verify_122.sql`; `verify_119` yeni imzaya uyarlandı.
 - **123_github_fork_badge** — tier `pathfinder` (repoyu fork'lamış, kalıcı). `github_forks (github_user_id PK, login, forked_at)` RLS açık, policy yok; `github_sync_fork(p_github_user_id, p_login)` yalnız `service_role`; `github_apply` üç GitHub rozetini birlikte yazar/siler. `verify_123.sql`.
 - **124_badge_visibility** — `supporter_badges.shown BOOLEAN DEFAULT true`: kullanıcı hangi rozetlerinin görüneceğini seçer; yeni verilen rozet (yeniden eklenen otomatik satır dahil) seçili başlar. Tek yazma yolu `set_my_badge_shown(p_tier, p_shown)` (SECURITY DEFINER, yalnız `auth.uid()` satırı, `authenticated`). `verify_124.sql`.
+- **126_github_email_match** — GitHub rozetleri e-postayla da eşleşir: `github_apply` önce `auth.identities` (github), yoksa `github_emails` (herkese açık GitHub e-postası, küçük harf) = onaylı, silinmemiş `auth.users.email`. `github_set_email(p_github_user_id, p_email)` yalnız saklar, yalnız `service_role`; null siler. Bağ kaldırılınca rozetler silinip e-postayla yeniden uygulanır; profil oluşunca e-posta eşleşmeleri de uygulanır. `verify_126.sql`.
 
 ## Notes
 - Related but not in this group: 067 (`_purge_beta_user` shared body + `admin_revoke_beta`), 068 (beta quota 100 MB), 070 (14-day inactivity sweep). See [[rpc-reference]].

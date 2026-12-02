@@ -8,6 +8,8 @@
 // kendisi ya da bot değilse sayılır. Webhook repo ayarlarından kurulur
 // (content type application/json, olaylar: Stars + Forks + Issues).
 // Watches seçilmez: yalnız yıldızlamada gelir, geri almada gelmez.
+// Her olayda kişinin herkese açık GitHub e-postası github_set_email'e yazılır
+// (migration 126): bağlı GitHub kimliği yoksa rozet onaylı e-postası aynı hesaba gider.
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
@@ -15,6 +17,7 @@ export interface GithubEnv {
   SUPABASE_URL: string;
   SUPABASE_SERVICE_ROLE_KEY: string;
   GITHUB_WEBHOOK_SECRET?: string; // repo → Settings → Webhooks'taki secret
+  GITHUB_TOKEN?: string; // opsiyonel, izinsiz token: /user/{id} için 60/saat IP limitini aşmak
 }
 
 /** X-Hub-Signature-256: `sha256=` + ham gövdenin HMAC-SHA256 hex'i. */
@@ -37,7 +40,8 @@ export type GithubEvent = {
 export type GithubAction =
   | { rpc: 'github_sync_star'; args: { p_github_user_id: string; p_login: string | null; p_starred: boolean } }
   | { rpc: 'github_sync_fork'; args: { p_github_user_id: string; p_login: string | null } }
-  | { rpc: 'github_issue_completed'; args: { p_issue_number: number; p_author_id: string; p_author_login: string | null } };
+  | { rpc: 'github_issue_completed'; args: { p_issue_number: number; p_author_id: string; p_author_login: string | null } }
+  | { rpc: 'github_set_email'; args: { p_github_user_id: string; p_email: string | null } };
 
 const idOf = (u?: GhUser) => (typeof u?.id === 'number' ? String(u.id) : null);
 const loginOf = (u?: GhUser) => (typeof u?.login === 'string' ? u.login : null);
@@ -76,6 +80,25 @@ export function githubAction(event: string, body: GithubEvent): GithubAction | n
   return null;
 }
 
+/** Rozeti alacak GitHub kullanıcısı. */
+export function subjectOf(a: GithubAction): string {
+  return a.rpc === 'github_issue_completed' ? a.args.p_author_id : a.args.p_github_user_id;
+}
+
+/** Herkese açık profil e-postası; yoksa null, istek başarısızsa undefined (kayıtlı değer korunur). */
+export async function fetchGithubEmail(id: string, token?: string): Promise<string | null | undefined> {
+  const headers: Record<string, string> = { Accept: 'application/vnd.github+json', 'User-Agent': 'dmt-assets-worker' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  try {
+    const res = await fetch(`https://api.github.com/user/${encodeURIComponent(id)}`, { headers });
+    if (!res.ok) return undefined;
+    const email = ((await res.json()) as { email?: unknown }).email;
+    return typeof email === 'string' && email.includes('@') ? email : null;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Service role ile RPC'yi çağırır; backfill de kullanır. */
 export async function callGithubRpc(sbUrl: string, sbKey: string, a: GithubAction): Promise<Response> {
   return fetch(`${sbUrl}/rest/v1/rpc/${a.rpc}`, {
@@ -105,6 +128,14 @@ export async function handleGithubWebhook(request: Request, env: GithubEnv): Pro
   // ping ve ilgisiz olaylar 200 ile yutulur.
   const a = githubAction(request.headers.get('X-GitHub-Event') ?? '', body);
   if (!a) return json(200, { ok: true, ignored: true });
+
+  // E-posta en iyi çabayla: başarısızsa rozet yine identity eşleşmesiyle uygulanır.
+  const email = await fetchGithubEmail(subjectOf(a), env.GITHUB_TOKEN);
+  if (email !== undefined) {
+    const e: GithubAction = { rpc: 'github_set_email', args: { p_github_user_id: subjectOf(a), p_email: email } };
+    const er = await callGithubRpc(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, e);
+    if (!er.ok) console.error('github_set_email_failed', er.status, await er.text());
+  }
 
   const res = await callGithubRpc(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, a);
   if (!res.ok) {
