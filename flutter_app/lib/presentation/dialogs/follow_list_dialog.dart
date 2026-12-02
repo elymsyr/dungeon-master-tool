@@ -8,6 +8,7 @@ import '../../domain/entities/user_profile.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import '../widgets/profile_avatar.dart';
+import '../widgets/supporter_badge.dart';
 
 /// Profile ekranındaki Followers / Following count'larına tıklanınca açılan
 /// dialog. İki mod: 'followers' (kullanıcının takipçileri) veya 'following'
@@ -100,8 +101,9 @@ class _UserRow extends StatelessWidget {
         profile.displayName ?? profile.username,
         style: TextStyle(fontSize: 13, color: palette.tabActiveText),
       ),
-      subtitle: Text(
+      subtitle: BadgedName(
         '@${profile.username}',
+        userId: profile.userId,
         style: TextStyle(fontSize: 11, color: palette.sidebarLabelSecondary),
       ),
       trailing: Icon(Icons.chevron_right, color: palette.sidebarLabelSecondary),

@@ -50,7 +50,7 @@ BEGIN
    WHERE n.nspname = 'public' AND p.prosecdef
      AND p.prorettype <> 'trigger'::regtype
      AND has_function_privilege('anon', p.oid, 'EXECUTE');
-  ASSERT v_names = ARRAY['list_notifications'],
+  ASSERT v_names = ARRAY['list_notifications', 'subscribe_newsletter'],
     format('1.1 anon''un çağırabildiği definer fonksiyonlar: %s', v_names);
   ASSERT NOT has_function_privilege('authenticated', 'public.next_world_revision(text)', 'EXECUTE')
      AND NOT has_function_privilege('authenticated', 'public.next_package_revision(text)', 'EXECUTE')

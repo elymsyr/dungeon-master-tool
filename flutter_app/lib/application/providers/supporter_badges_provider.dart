@@ -1,0 +1,43 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/config/supabase_config.dart';
+import '../../data/datasources/remote/supporter_badges_remote_ds.dart';
+import 'connectivity_provider.dart';
+
+final supporterBadgesDataSourceProvider =
+    Provider<SupporterBadgesRemoteDataSource>(
+      (ref) => SupporterBadgesRemoteDataSource(),
+    );
+
+/// userId → tier for every holder, read by the in-app badges. One query kept
+/// for the session; re-runs on reconnect and after an admin edit.
+// ponytail: whole holder set in memory; embed tier per profile query if
+// holders ever reach the thousands.
+final supporterTiersProvider = FutureProvider<Map<String, SupporterTier>>((
+  ref,
+) async {
+  if (!SupabaseConfig.isConfigured) return const {};
+  ref.watch(connectivityStreamProvider.select((v) => v.valueOrNull));
+  final rows = await guardedNetwork(
+    ref,
+    () => ref.read(supporterBadgesDataSourceProvider).listHolders(),
+  );
+  return {
+    for (final r in rows)
+      if (r.tier != null) r.userId: r.tier!,
+  };
+});
+
+/// Current badge holders (admin panel); empty in an offline build.
+final supporterBadgeHoldersProvider =
+    FutureProvider.autoDispose<List<SupporterBadgeRow>>((ref) async {
+      if (!SupabaseConfig.isConfigured) return const [];
+      return ref.watch(supporterBadgesDataSourceProvider).listHolders();
+    });
+
+/// Username search for the badges admin tab.
+final supporterBadgeSearchProvider = FutureProvider.autoDispose
+    .family<List<SupporterBadgeRow>, String>((ref, query) async {
+      if (!SupabaseConfig.isConfigured) return const [];
+      return ref.watch(supporterBadgesDataSourceProvider).searchUsers(query);
+    });

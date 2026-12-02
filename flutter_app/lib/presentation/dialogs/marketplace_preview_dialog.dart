@@ -9,6 +9,7 @@ import '../../core/utils/world_languages.dart';
 import '../../domain/entities/marketplace_listing.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
+import '../widgets/supporter_badge.dart';
 
 /// Marketplace'te bir snapshot'a tıklanınca açılan önizleme + indirme dialog'u.
 /// Listing immutable olduğu için "current" snapshot her zaman gösterilir.
@@ -63,8 +64,9 @@ class MarketplacePreviewDialog extends ConsumerWidget {
                   listing.title,
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
-                Text(
+                BadgedName(
                   '$typeLabel · @${listing.ownerUsername ?? '?'}',
+                  userId: listing.ownerId,
                   style: TextStyle(fontSize: 11, color: palette.sidebarLabelSecondary),
                 ),
               ],

@@ -19,6 +19,7 @@ import '../../widgets/connection_error_view.dart';
 import '../../widgets/marketplace_listing_tile.dart';
 import '../../widgets/official_packages_catalog_view.dart';
 import '../../widgets/profile_avatar.dart';
+import '../../widgets/supporter_badge.dart';
 import '../../widgets/soundpack_catalog_view.dart';
 import 'social_shell.dart';
 
@@ -588,14 +589,13 @@ class _PlayerTile extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  Text(
+                  BadgedName(
                     '@${profile.username}',
+                    userId: profile.userId,
                     style: TextStyle(
                       fontSize: 10,
                       color: palette.sidebarLabelSecondary,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),

@@ -10,6 +10,7 @@ import '../../domain/entities/game_listing.dart';
 import '../../domain/entities/marketplace_listing.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
+import 'supporter_badge.dart';
 import 'banner_metrics.dart';
 
 /// Hub `MetadataListTile.topBanner` desenine paralel — marketplace ve game
@@ -327,6 +328,7 @@ class _MarketplaceFullCard extends StatelessWidget {
                               ),
                             ),
                           ),
+                          SupporterBadge(userId: listing.ownerId),
                           Text(' · ',
                               style: TextStyle(
                                   fontSize: 11,
@@ -492,6 +494,7 @@ class _GameFullCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                    SupporterBadge(userId: listing.ownerId),
                     const SizedBox(width: 10),
                     if (listing.seatsTotal != null) ...[
                       Icon(Icons.event_seat_outlined,
