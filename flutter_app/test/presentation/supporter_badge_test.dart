@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+HeldBadge _held(SupporterTier tier, {bool shown = true}) =>
+    (tier: tier, source: BadgeSource.manual, shown: shown);
+
 void main() {
   testWidgets('badge art only for holders, several per user; tap shows the name', (tester) async {
     await tester.pumpWidget(
@@ -13,12 +16,14 @@ void main() {
         overrides: [
           supporterTiersProvider.overrideWith(
             (ref) async => {
-              'gold': [SupporterTier.ultra],
-              'purple': [SupporterTier.mystery],
+              'gold': [_held(SupporterTier.ultra)],
+              'purple': [_held(SupporterTier.mystery)],
               'dev': [
-                SupporterTier.stargazer,
-                SupporterTier.pathfinder,
-                SupporterTier.contributor,
+                _held(SupporterTier.stargazer),
+                _held(SupporterTier.pathfinder),
+                _held(SupporterTier.contributor),
+                // Hidden by its owner: never drawn.
+                _held(SupporterTier.member, shown: false),
               ],
             },
           ),
@@ -60,6 +65,10 @@ void main() {
     expect(
       find.image(const AssetImage('assets/badges/pathfinder.webp')),
       findsOneWidget,
+    );
+    expect(
+      find.image(const AssetImage('assets/badges/member.webp')),
+      findsNothing,
     );
     expect(find.byType(Image), findsNWidgets(5));
 

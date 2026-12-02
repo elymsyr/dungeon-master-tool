@@ -32,12 +32,12 @@ String supporterTierAsset(SupporterTier t) => switch (t) {
 
 /// Width / height of each art file, so the badge has its size before decode.
 double _artAspect(SupporterTier t) => switch (t) {
-  SupporterTier.member => 222 / 254,
+  SupporterTier.member => 225 / 256,
   SupporterTier.mystery => 197 / 256,
   SupporterTier.ultra => 347 / 252,
-  SupporterTier.stargazer => 246 / 246,
-  SupporterTier.pathfinder => 198 / 252,
-  SupporterTier.contributor => 198 / 255,
+  SupporterTier.stargazer => 168 / 256,
+  SupporterTier.pathfinder => 111 / 251,
+  SupporterTier.contributor => 255 / 256,
 };
 
 String supporterTierLabel(L10n l10n, SupporterTier t) => switch (t) {
@@ -49,10 +49,16 @@ String supporterTierLabel(L10n l10n, SupporterTier t) => switch (t) {
   SupporterTier.contributor => l10n.badgeContributor,
 };
 
-/// [userId]'s badges; empty when none, offline, or still loading.
+/// [userId]'s displayed badges; empty when none, all hidden, offline, or
+/// still loading.
 List<SupporterTier> watchSupporterTiers(WidgetRef ref, String? userId) =>
     ref.watch(
-      supporterTiersProvider.select((a) => a.valueOrNull?[userId] ?? const []),
+      supporterTiersProvider.select(
+        (a) => [
+          for (final b in a.valueOrNull?[userId] ?? const <HeldBadge>[])
+            if (b.shown) b.tier,
+        ],
+      ),
     );
 
 /// Each badge's art, [size] tall, side by side; tapping one shows its name.

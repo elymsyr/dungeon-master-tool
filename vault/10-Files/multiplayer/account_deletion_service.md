@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/account_deletion_service.dart
 layer: application
 language: dart
 status: stable
-updated: 2026-12-01
+updated: 2026-12-02
 tags: [file]
 ---
 
@@ -28,7 +28,7 @@ tags: [file]
 
 ## Dependencies & Links
 - Depends on: [[auth_provider]], [[user_session_provider]], [[worker]], [[rpc-reference]] (`delete_my_account`, migration **083** + **084** düzeltmesi).
-- Used by: [[delete_account_dialog]] ← `settings_tab.dart` (Settings sekmesinin **en altındaki** danger zone; oturum açıkken görünür).
+- Used by: [[delete_account_dialog]] ← `profile_settings_screen.dart` (Profil Ayarları ekranının **en altındaki** danger zone; profil menüsünden açılır).
 - Domain map: [[Multiplayer-and-Online]] · [[Backend-Infra]]
 
 ## Key Logic / Variables

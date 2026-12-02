@@ -33,8 +33,7 @@ import '../../widgets/supporter_badge.dart';
 /// Başka bir kullanıcının profiliyse Follow / Message butonları gösterilir.
 class ProfileScreen extends ConsumerStatefulWidget {
   final String userId;
-  final bool openEditOnLoad;
-  const ProfileScreen({super.key, required this.userId, this.openEditOnLoad = false});
+  const ProfileScreen({super.key, required this.userId});
 
   @override
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
@@ -105,13 +104,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ],
               ),
             );
-          }
-          // Auto-trigger edit if requested via query string
-          if (isMe && widget.openEditOnLoad && !_editTriggered) {
-            _editTriggered = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) ProfileEditDialog.show(context, existing: profile);
-            });
           }
           return _ProfileBody(profile: profile, isMe: isMe);
         },

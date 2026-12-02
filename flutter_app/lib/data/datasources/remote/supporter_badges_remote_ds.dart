@@ -12,8 +12,8 @@ SupporterTier? supporterTierFromString(String? s) =>
 /// Where a badge came from: an admin, or one of the automations.
 enum BadgeSource { manual, patreon, github }
 
-/// One badge a user holds.
-typedef HeldBadge = ({SupporterTier tier, BadgeSource source});
+/// One badge a user holds; [shown] = the user chose to display it (migration 124).
+typedef HeldBadge = ({SupporterTier tier, BadgeSource source, bool shown});
 
 List<HeldBadge> _parseBadges(Iterable<dynamic> rows) => [
   for (final b in rows.cast<Map>())
@@ -24,6 +24,7 @@ List<HeldBadge> _parseBadges(Iterable<dynamic> rows) => [
                 .where((s) => s.name == b['source'])
                 .firstOrNull ??
             BadgeSource.manual,
+        shown: b['shown'] != false,
       ),
 ]..sort((a, b) => a.tier.index.compareTo(b.tier.index));
 
@@ -58,7 +59,7 @@ class SupporterBadgesRemoteDataSource {
         .from('profiles')
         .select(
           'user_id, username, display_name, avatar_url, '
-          'supporter_badges(tier, source)',
+          'supporter_badges(tier, source, shown)',
         )
         .ilike('username', '%$q%')
         .order('username')
@@ -80,7 +81,10 @@ class SupporterBadgesRemoteDataSource {
   Future<List<SupporterBadgeRow>> listHolders() async {
     final rows = await _client
         .from('supporter_badges')
-        .select('user_id, tier, source, profiles(username, display_name, avatar_url)')
+        .select(
+          'user_id, tier, source, shown, '
+          'profiles(username, display_name, avatar_url)',
+        )
         .order('granted_at', ascending: false);
     final byUser = <String, List<Map<String, dynamic>>>{};
     for (final r in rows) {
@@ -109,5 +113,11 @@ class SupporterBadgesRemoteDataSource {
   }) => _client.rpc(
     'admin_set_supporter_badge',
     params: {'p_target': userId, 'p_tier': tier.name, 'p_grant': grant},
+  );
+
+  /// Shows or hides one of the signed-in user's own badges.
+  Future<void> setMyBadgeShown(SupporterTier tier, bool shown) => _client.rpc(
+    'set_my_badge_shown',
+    params: {'p_tier': tier.name, 'p_shown': shown},
   );
 }

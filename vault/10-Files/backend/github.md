@@ -39,3 +39,4 @@ tags: [file]
 
 ## Notes
 - 2026-12-02 — İlk sürüm. Aynı gün fork rozeti `pathfinder` (migration 123) eklendi; görseller `tool/badge_github.py` ile fantastik RPG + GitHub temasında yeniden çizildi: astrolab madalyonu (stargazer), fork glifi oyulmuş run taşı (pathfinder), kapanmış-issue mühürlü hanedan kalkanı (contributor). Uygulama: Ayarlar → GitHub bağla/kaldır (`AuthNotifier.linkedIdentity` / `unlinkProvider`); GitHub ile giriş yapanlar zaten bağlı.
+- 2026-12-02 — Rozet görselleri kullanıcının verdiği resimlerle değişti (run taşı, ahşap kalkan, tek sarı yıldız); `tool/badge_github.py` artık kullanılmıyor, çalıştırılırsa bu görsellerin üzerine yazar.

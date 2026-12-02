@@ -9,12 +9,13 @@ final supporterBadgesDataSourceProvider =
       (ref) => SupporterBadgesRemoteDataSource(),
     );
 
-/// userId → badges (display order) for every holder, read by the in-app badges. One query kept
+/// userId → badges (display order, hidden ones included) for every holder,
+/// read by the in-app badges and the settings badge picker. One query kept
 /// for the session; re-runs on reconnect and after an admin edit.
 // ponytail: whole holder set in memory; embed tier per profile query if
 // holders ever reach the thousands.
 final supporterTiersProvider =
-    FutureProvider<Map<String, List<SupporterTier>>>((
+    FutureProvider<Map<String, List<HeldBadge>>>((
   ref,
 ) async {
   if (!SupabaseConfig.isConfigured) return const {};
@@ -23,9 +24,7 @@ final supporterTiersProvider =
     ref,
     () => ref.read(supporterBadgesDataSourceProvider).listHolders(),
   );
-  return {
-    for (final r in rows) r.userId: [for (final b in r.badges) b.tier],
-  };
+  return {for (final r in rows) r.userId: r.badges};
 });
 
 /// Current badge holders (admin panel); empty in an offline build.

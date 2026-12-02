@@ -6,31 +6,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show OAuthProvider;
 
-import '../../../application/providers/admin_provider.dart';
-import '../../../application/providers/auth_provider.dart';
 import '../../../application/providers/campaign_provider.dart';
 import '../../../application/providers/character_provider.dart';
 import '../../../application/providers/content_translator_provider.dart';
 import '../../../application/providers/locale_provider.dart';
 import '../../../application/providers/package_provider.dart';
 import '../../../application/providers/soundpad_provider.dart';
-import '../../../application/providers/supporter_badges_provider.dart';
 import '../../../application/providers/theme_provider.dart';
 import '../../../application/providers/ui_state_provider.dart';
 import '../../../core/config/app_paths.dart';
 import '../../../core/utils/screen_type.dart';
 import '../../../domain/entities/audio/audio_models.dart';
-import '../../dialogs/delete_account_dialog.dart';
 import '../../dialogs/theme_builder_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../theme/palettes.dart';
 import '../../widgets/dice/dice_roll_view.dart';
-
-/// Patreon section, scrolled into view from the Support dialog.
-final patreonSectionKey = GlobalKey();
 
 class SettingsTab extends ConsumerStatefulWidget {
   const SettingsTab({super.key, this.appearanceOnly = false});
@@ -350,163 +342,11 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                 loading: () => const LinearProgressIndicator(),
                 error: (e, _) => Text(L10n.of(context)!.hubErrorGeneric('$e')),
               ),
-
-              // --- DANGER ZONE --- (yalnız oturum açıkken; en altta, kazara
-              // dokunuşun en uzak olduğu yer)
-              if (ref.watch(authProvider) != null) ...[
-                const SizedBox(height: 40),
-                const Divider(),
-                const SizedBox(height: 12),
-                _newsletterSection(context, ref, l10n, palette),
-                const SizedBox(height: 24),
-                _linkSection(
-                  context,
-                  ref,
-                  palette,
-                  key: patreonSectionKey,
-                  provider: AuthNotifier.patreon,
-                  title: l10n.patreonSettingTitle,
-                  body: l10n.patreonSettingBody,
-                  linkedText: l10n.patreonLinked,
-                  linkText: l10n.patreonLink,
-                ),
-                const SizedBox(height: 24),
-                _linkSection(
-                  context,
-                  ref,
-                  palette,
-                  provider: OAuthProvider.github,
-                  title: l10n.githubSettingTitle,
-                  body: l10n.githubSettingBody,
-                  linkedText: l10n.githubLinked,
-                  linkText: l10n.githubLink,
-                ),
-                const SizedBox(height: 24),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.delete_forever, size: 18),
-                    label: Text(l10n.deleteAccount),
-                    onPressed: () => confirmAndDeleteAccount(context, ref),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: palette.dangerBtnBg,
-                      side: BorderSide(color: palette.dangerBtnBg),
-                    ),
-                  ),
-                ),
-              ],
               ],
             ],
           ),
         ),
       ),
-    );
-  }
-
-  /// Patreon / GitHub account link for the badge automations.
-  Widget _linkSection(
-    BuildContext context,
-    WidgetRef ref,
-    DmToolColors palette, {
-    Key? key,
-    required OAuthProvider provider,
-    required String title,
-    required String body,
-    required String linkedText,
-    required String linkText,
-  }) {
-    final l10n = L10n.of(context)!;
-    final auth = ref.read(authProvider.notifier);
-    final linked = auth.linkedIdentity(provider) != null;
-    Future<void> run(Future<String?> Function() action) async {
-      final err = await action();
-      ref.invalidate(supporterTiersProvider);
-      if (!context.mounted) return;
-      setState(() {});
-      if (err != null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.hubErrorGeneric(err))));
-      }
-    }
-
-    return Column(
-      key: key,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(title),
-          subtitle: Text(body),
-        ),
-        Wrap(
-          spacing: 12,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (linked)
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.check_circle, size: 18, color: palette.successBtnBg),
-                const SizedBox(width: 6),
-                Text(linkedText),
-              ]),
-            if (linked)
-              OutlinedButton(
-                onPressed: () => run(() => auth.unlinkProvider(provider)),
-                child: Text(l10n.patreonUnlink),
-              )
-            else
-              FilledButton(
-                onPressed: () => run(() => auth.signInWithOAuth(provider, link: true)),
-                child: Text(linkText),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _newsletterSection(BuildContext context, WidgetRef ref, L10n l10n, DmToolColors palette) {
-    final status = ref.watch(myNewsletterProvider);
-    final subscribed = status.value ?? false;
-    final onPressed = status.isLoading
-        ? null
-        : () async {
-            try {
-              await ref.read(adminUsersDataSourceProvider).setMyNewsletter(!subscribed);
-            } catch (e) {
-              if (context.mounted) {
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(SnackBar(content: Text(l10n.hubErrorGeneric('$e'))));
-              }
-            }
-            ref.invalidate(myNewsletterProvider);
-          };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(l10n.newsletterSettingTitle),
-          subtitle: Text(l10n.newsletterSettingBody),
-        ),
-        Wrap(
-          spacing: 12,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (subscribed)
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.check_circle, size: 18, color: palette.successBtnBg),
-                const SizedBox(width: 6),
-                Text(l10n.newsletterSubscribed),
-              ]),
-            if (subscribed)
-              OutlinedButton(onPressed: onPressed, child: Text(l10n.newsletterUnsubscribe))
-            else
-              FilledButton(onPressed: onPressed, child: Text(l10n.newsletterSubscribe)),
-          ],
-        ),
-      ],
     );
   }
 

@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../application/providers/admin_provider.dart';
 import '../../application/providers/auth_provider.dart';
-import '../../application/providers/hub_tab_provider.dart';
+import '../../application/providers/account_gate.dart';
 import '../../application/providers/promoted_links_provider.dart';
 import '../../data/datasources/remote/promoted_links_remote_ds.dart';
 import '../../data/datasources/remote/supporter_badges_remote_ds.dart';
 import '../l10n/app_localizations.dart';
-import '../screens/hub/settings_tab.dart';
+import '../screens/profile/profile_settings_screen.dart';
 import '../theme/dm_tool_colors.dart';
 import '../widgets/supporter_badge.dart';
 import 'welcome_dialog.dart';
@@ -94,18 +95,36 @@ class SupportDialog extends ConsumerWidget {
               style: TextStyle(color: palette.sidebarLabelSecondary, fontSize: 13),
             ),
             const SizedBox(height: 12),
-            const _PatreonCard(),
-            const SizedBox(height: 12),
-            const SupportLinkTile(
-              link: SupportLink(
-                label: 'GitHub',
-                subtitle: 'github.com/elymsyr/dungeon-master-tool',
-                url: WelcomeDialog.githubUrl,
-                icon: Icons.code,
-                color: Color(0xFF8B949E),
-              ),
+            _BadgeSourceCard(
+              name: 'Patreon',
+              icon: Icons.favorite,
+              color: _patreonColor,
+              url: _patreonUrl,
+              body: l10n.supportPatreonBody,
+              tiers: [
+                (SupporterTier.member, l10n.supportPatreonTierMember),
+                (SupporterTier.mystery, l10n.supportPatreonTierMystery),
+                (SupporterTier.ultra, l10n.supportPatreonTierUltra),
+              ],
+              openLabel: l10n.supportPatreonOpen,
+              linkLabel: l10n.supportPatreonLinkInApp,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
+            _BadgeSourceCard(
+              name: 'GitHub',
+              icon: Icons.code,
+              color: const Color(0xFF8B949E),
+              url: WelcomeDialog.githubUrl,
+              body: l10n.supportGithubBody,
+              tiers: [
+                (SupporterTier.stargazer, l10n.supportGithubTierStargazer),
+                (SupporterTier.pathfinder, l10n.supportGithubTierPathfinder),
+                (SupporterTier.contributor, l10n.supportGithubTierContributor),
+              ],
+              openLabel: l10n.supportGithubOpen,
+              linkLabel: l10n.supportGithubLinkInApp,
+            ),
+            const SizedBox(height: 12),
             SupportLinkTile(
               link: SupportLink(
                 label: l10n.newsletterSettingTitle,
@@ -183,19 +202,33 @@ class SupportDialog extends ConsumerWidget {
 const _patreonColor = Color(0xFFF96854);
 const _patreonUrl = 'https://www.patreon.com/elymsyr';
 
-/// Patreon, on top: what each tier earns (badge art) + open / link buttons.
-class _PatreonCard extends ConsumerWidget {
-  const _PatreonCard();
+/// A badge source (Patreon, GitHub): what each badge takes (badge art) +
+/// open / link-in-app buttons.
+class _BadgeSourceCard extends ConsumerWidget {
+  const _BadgeSourceCard({
+    required this.name,
+    required this.icon,
+    required this.color,
+    required this.url,
+    required this.body,
+    required this.tiers,
+    required this.openLabel,
+    required this.linkLabel,
+  });
+
+  final String name;
+  final IconData icon;
+  final Color color;
+  final String url;
+  final String body;
+  final List<(SupporterTier, String)> tiers;
+  final String openLabel;
+  final String linkLabel;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context)!;
     final palette = Theme.of(context).extension<DmToolColors>()!;
-    final tiers = [
-      (SupporterTier.member, l10n.supportPatreonTierMember),
-      (SupporterTier.mystery, l10n.supportPatreonTierMystery),
-      (SupporterTier.ultra, l10n.supportPatreonTierUltra),
-    ];
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -206,10 +239,10 @@ class _PatreonCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(children: [
-            const Icon(Icons.favorite, color: _patreonColor, size: 24),
+            Icon(icon, color: color, size: 24),
             const SizedBox(width: 10),
             Text(
-              'Patreon',
+              name,
               style: TextStyle(
                 color: palette.tabActiveText,
                 fontWeight: FontWeight.w700,
@@ -219,7 +252,7 @@ class _PatreonCard extends ConsumerWidget {
           ]),
           const SizedBox(height: 8),
           Text(
-            l10n.supportPatreonBody,
+            body,
             style: TextStyle(color: palette.sidebarLabelSecondary, fontSize: 13),
           ),
           const SizedBox(height: 12),
@@ -260,33 +293,32 @@ class _PatreonCard extends ConsumerWidget {
             runSpacing: 8,
             children: [
               FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: _patreonColor),
+                style: FilledButton.styleFrom(backgroundColor: color),
                 icon: const Icon(Icons.open_in_new, size: 16),
-                label: Text(l10n.supportPatreonOpen),
+                label: Text(openLabel),
                 onPressed: () async {
-                  final ok = await launchUrl(Uri.parse(_patreonUrl),
+                  final ok = await launchUrl(Uri.parse(url),
                       mode: LaunchMode.externalApplication);
                   if (!ok && context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: Text(l10n.couldNotOpen(_patreonUrl))));
+                        content: Text(l10n.couldNotOpen(url))));
                   }
                 },
               ),
               OutlinedButton.icon(
                 icon: const Icon(Icons.link, size: 16),
-                label: Text(l10n.supportPatreonLinkInApp),
+                label: Text(linkLabel),
                 onPressed: () {
                   Navigator.of(context).pop();
-                  ref.read(hubTabIndexProvider.notifier).state = settingsTabIndex;
-                  // Settings builds on the next frame; then scroll to Patreon
-                  // (absent when signed out — the tab just opens).
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    final ctx = patreonSectionKey.currentContext;
-                    if (ctx != null) {
-                      Scrollable.ensureVisible(ctx,
-                          duration: const Duration(milliseconds: 300));
-                    }
-                  });
+                  // Connections need an account; a guest is sent to sign in.
+                  switch (ref.read(accountGateProvider)) {
+                    case AccountAccess.signedIn:
+                      ProfileSettingsScreen.open(context, connections: true);
+                    case AccountAccess.guest:
+                      context.go('/');
+                    case AccountAccess.offlineBuild:
+                      break;
+                  }
                 },
               ),
             ],
