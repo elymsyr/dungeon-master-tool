@@ -4,10 +4,15 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../application/providers/admin_provider.dart';
 import '../../application/providers/auth_provider.dart';
+import '../../application/providers/hub_tab_provider.dart';
 import '../../application/providers/promoted_links_provider.dart';
 import '../../data/datasources/remote/promoted_links_remote_ds.dart';
+import '../../data/datasources/remote/supporter_badges_remote_ds.dart';
 import '../l10n/app_localizations.dart';
+import '../screens/hub/settings_tab.dart';
 import '../theme/dm_tool_colors.dart';
+import '../widgets/supporter_badge.dart';
+import 'welcome_dialog.dart';
 
 class SupportLink {
   const SupportLink({
@@ -36,7 +41,8 @@ class SupportLink {
   final IconData icon;
   final Color color;
   final String? imageUrl;
-  final Future<void> Function()? beforeOpen;
+  /// Runs before the URL opens; returning false cancels the open.
+  final Future<bool> Function()? beforeOpen;
 }
 
 class SupportDialog extends ConsumerWidget {
@@ -50,13 +56,6 @@ class SupportDialog extends ConsumerWidget {
   }
 
   static const _links = <SupportLink>[
-    SupportLink(
-      label: 'Patreon',
-      subtitle: 'patreon.com/elymsyr',
-      url: 'https://www.patreon.com/elymsyr',
-      icon: Icons.favorite,
-      color: Color(0xFFF96854),
-    ),
     SupportLink(
       label: 'thanks.dev',
       subtitle: 'thanks.dev/u/gh/elymsyr',
@@ -95,6 +94,18 @@ class SupportDialog extends ConsumerWidget {
               style: TextStyle(color: palette.sidebarLabelSecondary, fontSize: 13),
             ),
             const SizedBox(height: 12),
+            const _PatreonCard(),
+            const SizedBox(height: 12),
+            const SupportLinkTile(
+              link: SupportLink(
+                label: 'GitHub',
+                subtitle: 'github.com/elymsyr/dungeon-master-tool',
+                url: WelcomeDialog.githubUrl,
+                icon: Icons.code,
+                color: Color(0xFF8B949E),
+              ),
+            ),
+            const SizedBox(height: 8),
             SupportLinkTile(
               link: SupportLink(
                 label: l10n.newsletterSettingTitle,
@@ -109,10 +120,29 @@ class SupportDialog extends ConsumerWidget {
                 beforeOpen: email == null || email.isEmpty
                     ? null
                     : () async {
+                        final ok = await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            title: Text(l10n.newsletterConfirmTitle),
+                            content: Text(l10n.newsletterConfirmBody(email)),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.of(ctx).pop(false),
+                                child: Text(l10n.btnCancel),
+                              ),
+                              FilledButton(
+                                onPressed: () => Navigator.of(ctx).pop(true),
+                                child: Text(l10n.newsletterSubscribe),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (ok != true) return false;
                         try {
                           await ref.read(adminUsersDataSourceProvider).setMyNewsletter(true);
                         } catch (_) {}
                         ref.invalidate(myNewsletterProvider);
+                        return true;
                       },
               ),
             ),
@@ -150,13 +180,130 @@ class SupportDialog extends ConsumerWidget {
   }
 }
 
+const _patreonColor = Color(0xFFF96854);
+const _patreonUrl = 'https://www.patreon.com/elymsyr';
+
+/// Patreon, on top: what each tier earns (badge art) + open / link buttons.
+class _PatreonCard extends ConsumerWidget {
+  const _PatreonCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = L10n.of(context)!;
+    final palette = Theme.of(context).extension<DmToolColors>()!;
+    final tiers = [
+      (SupporterTier.member, l10n.supportPatreonTierMember),
+      (SupporterTier.mystery, l10n.supportPatreonTierMystery),
+      (SupporterTier.ultra, l10n.supportPatreonTierUltra),
+    ];
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: palette.featureCardBg,
+        borderRadius: palette.cbr,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            const Icon(Icons.favorite, color: _patreonColor, size: 24),
+            const SizedBox(width: 10),
+            Text(
+              'Patreon',
+              style: TextStyle(
+                color: palette.tabActiveText,
+                fontWeight: FontWeight.w700,
+                fontSize: 18,
+              ),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          Text(
+            l10n.supportPatreonBody,
+            style: TextStyle(color: palette.sidebarLabelSecondary, fontSize: 13),
+          ),
+          const SizedBox(height: 12),
+          for (final (tier, detail) in tiers)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(children: [
+                SizedBox(
+                  width: 48,
+                  child: Image.asset(supporterTierAsset(tier), height: 32),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        supporterTierLabel(l10n, tier),
+                        style: TextStyle(
+                          color: supporterTierColor(tier),
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                      Text(
+                        detail,
+                        style: TextStyle(
+                            color: palette.sidebarLabelSecondary, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ]),
+            ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: _patreonColor),
+                icon: const Icon(Icons.open_in_new, size: 16),
+                label: Text(l10n.supportPatreonOpen),
+                onPressed: () async {
+                  final ok = await launchUrl(Uri.parse(_patreonUrl),
+                      mode: LaunchMode.externalApplication);
+                  if (!ok && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(l10n.couldNotOpen(_patreonUrl))));
+                  }
+                },
+              ),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.link, size: 16),
+                label: Text(l10n.supportPatreonLinkInApp),
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  ref.read(hubTabIndexProvider.notifier).state = settingsTabIndex;
+                  // Settings builds on the next frame; then scroll to Patreon
+                  // (absent when signed out — the tab just opens).
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    final ctx = patreonSectionKey.currentContext;
+                    if (ctx != null) {
+                      Scrollable.ensureVisible(ctx,
+                          duration: const Duration(milliseconds: 300));
+                    }
+                  });
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class SupportLinkTile extends StatelessWidget {
   const SupportLinkTile({super.key, required this.link});
 
   final SupportLink link;
 
   Future<void> _open(BuildContext context) async {
-    await link.beforeOpen?.call();
+    if (link.beforeOpen != null && !await link.beforeOpen!()) return;
     final uri = Uri.parse(link.url);
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok && context.mounted) {

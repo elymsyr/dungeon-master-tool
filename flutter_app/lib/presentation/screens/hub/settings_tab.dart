@@ -28,6 +28,9 @@ import '../../theme/dm_tool_colors.dart';
 import '../../theme/palettes.dart';
 import '../../widgets/dice/dice_roll_view.dart';
 
+/// Patreon section, scrolled into view from the Support dialog.
+final patreonSectionKey = GlobalKey();
+
 class SettingsTab extends ConsumerStatefulWidget {
   const SettingsTab({super.key, this.appearanceOnly = false});
 
@@ -393,6 +396,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     }
 
     return Column(
+      key: patreonSectionKey,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ListTile(

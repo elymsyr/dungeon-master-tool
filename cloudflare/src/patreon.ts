@@ -57,8 +57,8 @@ export async function handlePatreonUserinfo(request: Request): Promise<Response>
 // Campaign 15615504'ün tier id'leri. Sıra önemli: ilk eşleşen (en yüksek) kazanır.
 // Free ve Base Supporter ($3) aynı `member` rozetini alır.
 const TIER_RANK: [string, string][] = [
-  ['30195100', 'ultra'], // Ultra Mega Supporter $25
-  ['30195091', 'mystery'], // Mystery Supporter $15
+  ['30195100', 'ultra'], // Ultra Mega Supporter $10
+  ['30195091', 'mystery'], // Mystery Supporter $5
   ['28675997', 'member'], // Base Supporter $3
   ['28007928', 'member'], // Free
 ];
