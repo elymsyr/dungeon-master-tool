@@ -2,7 +2,7 @@ Dungeon Master Tool — free & open-source DM companion (Beta)
 
 Links
 - https://github.com/elymsyr/dungeon-master-tool
-- https://elymsyr.github.io/
+- https://dungeon-master-tool.com/
 
 Hi :) I've been building an offline-first DM tool for D&D 5e and just opened limited beta slots for the online side. Sharing in case it helps your table.
 

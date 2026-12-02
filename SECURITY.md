@@ -17,7 +17,7 @@ Security fixes go into the latest release only. Server-side fixes (Supabase, the
 
 If you discover a security issue, please report it privately:
 
-- **Email:** orhun868@gmail.com
+- **Email:** support@dungeon-master-tool.com
 - **Subject line:** [SECURITY] Dungeon Master Tool
 
 Please include:

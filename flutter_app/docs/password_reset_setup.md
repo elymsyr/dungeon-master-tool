@@ -11,7 +11,7 @@ page can verify the token *and* set the new password. Works on all five
 platforms with zero deep-link work.
 
 UX: user taps **Forgot password?** → mail arrives → link opens
-`https://elymsyr.github.io/reset/` → new password entered there → user returns
+`https://dungeon-master-tool.com/reset/` → new password entered there → user returns
 to the app and signs in.
 
 Three surfaces change. Only the first lives in this repo.
@@ -104,7 +104,7 @@ existing `landing*` keys (`app_en.arb` around line 208).
 
 ## 2. Hosted reset page (`elymsyr.github.io` repo)
 
-Lives at `reset/index.html` → served at `https://elymsyr.github.io/reset/`.
+Lives at `reset/index.html` → served at `https://dungeon-master-tool.com/reset/`.
 Not part of this repo; it has its own git remote.
 
 Replace the two placeholders with the same public values the app is built with
@@ -136,7 +136,7 @@ Replace the two placeholders with the same public values the app is built with
   const SUPABASE_URL = '__SUPABASE_URL__';
   const SUPABASE_ANON_KEY = '__SUPABASE_ANON_KEY__';
 
-  // persistSession:false — bu sayfanın origin'i (elymsyr.github.io) tüm
+  // persistSession:false — bu sayfanın origin'i (dungeon-master-tool.com) tüm
   // user-pages projeleriyle paylaşılıyor. Session localStorage'a yazılırsa
   // aynı domaindeki herhangi bir sayfadaki XSS refresh token'ı çalabilir.
   // Session'a yalnızca updateUser çağrısı boyunca ihtiyaç var.
@@ -238,7 +238,7 @@ masaüstü OAuth başarı sayfasıyla aynı dili konuşuyor: `#16110b` zemin, al
 üst kenarlı kart, altın buton, elmas ayraç, seyrek harf aralıklı marka satırı.
 Mail istemcileri webfont ve `transform` desteklemediği için Marcellus yerine
 Georgia, döndürülmüş elmas yerine `&#9670;` karakteri kullanılıyor; her stil
-inline, tek layout aracı `<table>`. İkon `https://elymsyr.github.io/media/icon.png`
+inline, tek layout aracı `<table>`. İkon `https://dungeon-master-tool.com/media/icon.png`
 üzerinden geliyor — görseller engellendiğinde de kart doğru görünür.
 
 ```html
@@ -251,7 +251,7 @@ inline, tek layout aracı `<table>`. İkon `https://elymsyr.github.io/media/icon
           <table role="presentation" width="460" cellpadding="0" cellspacing="0" border="0" style="max-width:460px;width:100%;background:#1e1710;border:1px solid #34281b;border-top:2px solid #d9a96b;">
             <tr>
               <td align="center" style="padding:40px 40px 0;">
-                <img src="https://elymsyr.github.io/media/icon.png" width="84" height="84" alt="" style="display:block;width:84px;height:84px;border:0;" />
+                <img src="https://dungeon-master-tool.com/media/icon.png" width="84" height="84" alt="" style="display:block;width:84px;height:84px;border:0;" />
               </td>
             </tr>
             <tr>
@@ -321,7 +321,7 @@ Aynı gövde **Confirm signup** şablonu için de kullanılabilir: link satırı
 Email", buton "Confirm Email".
 
 No new Redirect URL entry is needed — Site URL is already
-`https://elymsyr.github.io`.
+`https://dungeon-master-tool.com`.
 
 ### 3c. Password policy — server side, not client side
 
@@ -347,7 +347,7 @@ enough for a recovery link and shrinks the window if the mailbox is exposed.
 Items 4a and 4b also apply to the **existing** `confirm/index.html`.
 
 **4a. Never persist the session in the browser.** `verifyOtp` returns a real
-access + refresh token. `elymsyr.github.io` is a shared origin across every
+access + refresh token. `dungeon-master-tool.com` is a shared origin across every
 GitHub user-pages project, so localStorage there is readable by any XSS on that
 domain. `persistSession:false` + `signOut()` after the update — both in the
 snippet above.
@@ -402,7 +402,7 @@ Accepted, tracked, not fixed here:
 5. Unknown address → same UI message, no mail, no error revealing anything.
 6. Below-minimum password → rejected by the server policy, not just the page.
 7. After a successful reset, browser devtools → Application → Local Storage on
-   `elymsyr.github.io` holds **no** `sb-*-auth-token` entry.
+   `dungeon-master-tool.com` holds **no** `sb-*-auth-token` entry.
 8. Offline / Supabase not configured → the button is inert, no crash
    (`SupabaseConfig.isConfigured` guard path).
 

@@ -173,7 +173,7 @@ Before publishing, walk this list top to bottom:
 
 A few additions baked into the template above that the v5.0 release note didn't have:
 
-1. **Explicit `Downloads & source` line** right under the date, with both the GitHub release and the elymsyr.github.io links — previously the reader had to go hunt for the download.
+1. **Explicit `Downloads & source` line** right under the date, with both the GitHub release and the dungeon-master-tool.com links — previously the reader had to go hunt for the download.
 2. **A dedicated `Bug fixes` section** separate from "Smaller improvements". v5.0 mixed polish and fixes into one bucket; splitting them makes it obvious at a glance what's new capability vs. what's a repair.
 3. **A pre-publish checklist** at the bottom of this guide — catches the "migration file referenced in notes but not committed" class of mistake.
 4. ~~**`(Beta)` baked into the title line**~~ — dropped at v20.0.0, the first stable release. Beta *features* (free templates) are marked in their own section instead.
