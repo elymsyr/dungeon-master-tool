@@ -57,17 +57,30 @@ jobs:
           keyPassword=$ANDROID_KEY_PASSWORD
           EOF
 
-      - name: Build APK
+      # Play rejects a reused versionCode; run_number only ever grows.
+      - name: Build APK and AAB
         working-directory: ${{ env.WORKING_DIR }}
         run: |
-          flutter build apk --release \
-            --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
-            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+          for target in apk appbundle; do
+            flutter build $target --release \
+              --build-number=${{ github.run_number }} \
+              --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
+              --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+          done
 
       - name: Rename artifact
         run: |
           cp ${{ env.WORKING_DIR }}/build/app/outputs/flutter-apk/app-release.apk \
              DungeonMasterTool-Android.apk
+          cp ${{ env.WORKING_DIR }}/build/app/outputs/bundle/release/app-release.aab \
+             DungeonMasterTool-Android.aab
+
+      # The AAB is for the Play Console upload, not for users, so it is not attached to the release.
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DungeonMasterTool-Android-AAB
+          path: DungeonMasterTool-Android.aab
 
       - name: Upload to Release
         if: github.event_name == 'release'

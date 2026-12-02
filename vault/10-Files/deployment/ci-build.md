@@ -5,7 +5,7 @@ path: .github/workflows/build.yml
 layer: backend
 language: yaml
 status: stable
-updated: 2026-12-01
+updated: 2026-12-02
 tags: [file]
 ---
 
@@ -36,7 +36,7 @@ tags: [file]
 - Five parallel jobs, each with the same prelude: checkout → `subosito/flutter-action` (commit SHA'sına sabit, `# v2.23.0`; 3.47.6, stable, cached) → `flutter pub get` → `dart run build_runner build --delete-conflicting-outputs`.
 - All `flutter build` invocations append the three `--dart-define` flags (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `DMT_WORKER_URL`) — these compile-time consts are how the app gets its backend config (see [[dart-define-reference]]).
 - Per-platform specifics:
-  - **build-android** (`ubuntu-22.04`): `setup-java@v4` zulu 17; restores keystore by base64-decoding `ANDROID_KEYSTORE_BASE64` into `android/upload.jks` and writing `android/key.properties`. HARD-FAILS (`exit 1`) if `ANDROID_KEYSTORE_BASE64` is empty, to prevent shipping a debug-signed release. `flutter build apk --release`.
+  - **build-android** (`ubuntu-22.04`): `setup-java@v4` zulu 17; restores keystore by base64-decoding `ANDROID_KEYSTORE_BASE64` into `android/upload.jks` and writing `android/key.properties`. HARD-FAILS (`exit 1`) if `ANDROID_KEYSTORE_BASE64` is empty, to prevent shipping a debug-signed release. Builds both `flutter build apk` and `appbundle --release` with `--build-number=${{ github.run_number }}` (Play rejects a reused versionCode; pubspec carries no `+N`). The AAB (`DungeonMasterTool-Android.aab`) is always uploaded as the CI artifact `DungeonMasterTool-Android-AAB` for the Play Console, never attached to the release.
   - **build-windows** (`windows-2022`): `flutter build windows --release`; `Compress-Archive` the `Release/` runner dir.
   - **build-linux** (`ubuntu-22.04`): apt installs `clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev libasound2-dev` (the last is for `flutter_soloud` audio). `flutter build linux --release`; zips the `bundle` dir.
   - **build-ios** (`macos-14`): `flutter build ios --release --no-codesign`; manually packages `Runner.app` into a `Payload/` and zips to a `.ipa` (unsigned).
