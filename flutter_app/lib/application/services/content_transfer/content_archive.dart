@@ -34,6 +34,11 @@ const String kContentArchiveExtension = 'dmtz';
 /// [ContentArchiveError.unsupportedFormat] ile reddedilir.
 const int kContentArchiveFormat = 1;
 
+/// Bir `.dmtz`'nin diske açılacak medyasının toplam tavanı. Medya girdisi
+/// manifestin bildirdiği boyutla sınırlı ([_CappedFileStream]); bildirilen
+/// toplam bunu geçen arşiv açılmaz — sıkıştırma bombası diski doldurmasın.
+const int kMaxArchiveMediaBytes = 8 * 1024 * 1024 * 1024;
+
 enum ContentArchiveError {
   /// Zip açılamadı ya da içinde manifest/payload yok.
   unreadable,
@@ -211,6 +216,11 @@ class ContentArchive {
   /// yapıyor (silme yaymıyor), yani import yıkıcı değil. Aynı isimde **başka**
   /// bir içerik varsa isme `(2)` ekleniyor.
   Future<ContentArchiveImportResult> applyTo(ContentCodec codec) async {
+    final declared = item.media.fold<int>(0, (a, m) => a + (m.size > 0 ? m.size : 0));
+    if (declared > kMaxArchiveMediaBytes) {
+      throw ContentArchiveException(
+          ContentArchiveError.unreadable, 'medya toplamı $declared bayt');
+    }
     var written = 0;
     var skipped = 0;
     for (final m in item.media) {
@@ -256,11 +266,21 @@ class ContentArchive {
       return false;
     }
     await dst.parent.create(recursive: true);
-    final out = OutputFileStream(dst.path);
+    // Manifest boyutu bildiriyor ve sha zaten tutmalı: fazlası bombadır,
+    // yazmayı orada kes (sha kontrolü ancak dosya bitince çalışıyordu).
+    final out = _CappedFileStream(dst.path, m.size);
+    var overflow = false;
     try {
       entry.writeContent(out);
+    } on InflateLimitException {
+      overflow = true;
     } finally {
       await out.close();
+    }
+    if (overflow) {
+      debugPrint('[ContentArchive] bildirilen boyutu aştı, atıldı: ${m.path}');
+      await dst.delete();
+      return false;
     }
     if (await ContentCodec.fileSha256(dst) != m.sha256) {
       debugPrint('[ContentArchive] sha tutmadı, atıldı: ${m.path}');
@@ -271,6 +291,37 @@ class ContentArchive {
   }
 
   Future<void> close() => _archive.clear();
+}
+
+/// [maxBytes]'tan fazlası yazılmak istenince [InflateLimitException] fırlatan
+/// dosya çıktısı — [CappedOutputStream]'in diske yazan eşi.
+class _CappedFileStream extends OutputFileStream {
+  _CappedFileStream(String path, this.maxBytes)
+      : super.withFileHandle(FileHandle(path, mode: FileAccess.write));
+
+  final int maxBytes;
+
+  void _check(int n) {
+    if (length + n > maxBytes) throw InflateLimitException(maxBytes);
+  }
+
+  @override
+  void writeByte(int value) {
+    _check(1);
+    super.writeByte(value);
+  }
+
+  @override
+  void writeBytes(List<int> bytes, {int? length}) {
+    _check(length ?? bytes.length);
+    super.writeBytes(bytes, length: length);
+  }
+
+  @override
+  void writeStream(InputStream stream) {
+    _check(stream.length);
+    super.writeStream(stream);
+  }
 }
 
 /// `<isim>.dmtz` — kaydetme diyaloğuna önerilecek dosya adı.

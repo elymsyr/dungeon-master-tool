@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/world_mirror_applier.dart
 layer: application
 language: dart
 status: stable
-updated: 2026-10-02
+updated: 2026-12-03
 tags: [file]
 ---
 
@@ -42,6 +42,7 @@ tags: [file]
 ## Key Logic / Variables
 - **`_EventBatcher`** (window `_kBatchWindow = 16ms`): coalesces idempotent last-writer-wins rows by PK into a `LinkedHashMap` (recency-ordered) — keys: `world_entities/world_sessions/world_characters` by `id`, `world_map_data/world_settings` by `worldId`, `world_packages` by `package_id`. `world_members`/`worlds`/`entity_shares` are NOT coalesced (order matters) → `_ordered` list. On `_fire`, drains coalesced-then-ordered, calls `onFlush`; re-arms a new window if events arrived mid-flush.
 - **`_flushBatch`:** applies events sequentially (shared `data` Map — parallel would corrupt), suppresses per-event `_bumpRevision` (`_suppressRevisionBump`), emits one `_doBumpRevision` at window end if `_revisionDirty`.
+- **Kimliksiz `world_members` DELETE** (RAPOR-4 #7, 2026-12-03): `oldRecord['user_id']` yoksa (sunucu vekil anahtara geçince) roster `bootstrap(force: true)` ile yeniden çekilir ve `SelfLeaveDetector` (`self_leave_detector.dart`) dünya başına 500 ms birleştirip `fetchOwnWorldRole` ([[role_provider]]; hata fırlatır) ile kendi üyeliğini sunucudan okur. Rol yoksa `_handleSelfLeft` (unpublish echo / DM trash / oyuncu purge — `user_id`'li yoldaki akışın aynısı) dünya başına bir kez; okuma hatası asla "çıkarıldın" sayılmaz. `stop()` dedektörü kapatır.
 - **Dispatch `_onEvent`:** first `if (mirror.isEchoOf(e)) return` (self-echo skip), then switch on `e.table` → 12 cases: `world_entities`, `world_characters`, `worlds`, `entity_shares`, `world_members`, `world_map_data`, `world_sessions`, `world_settings`, `world_packages`, `world_projection`, `world_mind_map_nodes`, `world_mind_map_edges`.
 - **CDC race guard:** every applier checks `_buffer.isPending(key)` (`entity:$worldId:$id`, `character:$id`, `settings:$worldId:map_data`, `settings:$worldId:$subkey`) and bails if the user has an un-flushed local edit.
 - **Entity events:** maintain `data['entities']` map via `_entityRowToBlob` (decodes images/tags/pdfs/attributes columns back to blob). Delete → `referenceIndexer.scheduleRemove` + `evictionSweeper.requestSweep` (30s debounce). Upsert → reindex + `fetchQueue.scheduleAll(refs)` prefetch.

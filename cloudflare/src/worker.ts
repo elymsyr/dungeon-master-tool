@@ -43,9 +43,12 @@ import {
   checkPubUploadAllowed,
   mediaSignGet,
   mediaSignPut,
+  mediaVerifyApply,
+  mediaVerifyBatch,
   popEvictQueue,
   type MediaScope,
 } from './rls';
+import { planMediaVerify } from './media_verify';
 
 /// Platform rate limiter binding'i. Sayaç edge'de tutulur — KV write
 /// harcamaz, kota dolunca kaybolmaz. Limitler wrangler.toml'da.
@@ -145,12 +148,18 @@ export default {
 
   // Cron (wrangler.toml [triggers]) — kuyruğu kimse boşaltmazsa R2'da yetim
   // obje birikir ve havuz sayacı gerçeği göstermez. Manuel tetik hâlâ duruyor.
+  // Doğrulama ayrı try'da: biri düşerse öteki yine çalışsın.
   async scheduled(_event: ScheduledController, env: Env): Promise<void> {
     try {
       const res = await sweepEvictQueue(env, 500);
       console.log('evict_sweep_cron', res.popped, res.deleted);
     } catch (err) {
       console.error('evict_sweep_cron_failed', err);
+    }
+    try {
+      await sweepMediaVerify(env, 200);
+    } catch (err) {
+      console.error('media_verify_cron_failed', err);
     }
   },
 };
@@ -564,6 +573,31 @@ async function sweepEvictQueue(
     }
   }
   return { popped: popped.length, deleted };
+}
+
+// Onaylanmış ama doğrulanmamış medyayı R2'de HEAD'le (129). Tutan satır
+// verified_at alır, nesnesi olmayan silinir (tahliye kuyruğu trigger'la
+// beslenir). Kanarya yoksa ya da ilk turda her şey "yok" ise hiçbir şey yazılmaz.
+async function sweepMediaVerify(env: Env, limit: number): Promise<void> {
+  const rows = await mediaVerifyBatch(
+    env.SUPABASE_URL,
+    env.SUPABASE_SERVICE_ROLE_KEY,
+    limit,
+  );
+  if (!rows.some((r) => !r.canary)) return;
+  const plan = await planMediaVerify(rows, (key) => env.R2_BUCKET.head(key));
+  if (plan.abort) {
+    console.error('media_verify_aborted', plan.abort);
+    return;
+  }
+  if (plan.ok.length === 0 && plan.bad.length === 0) return;
+  const res = await mediaVerifyApply(
+    env.SUPABASE_URL,
+    env.SUPABASE_SERVICE_ROLE_KEY,
+    plan.ok,
+    plan.bad,
+  );
+  console.log('media_verify_cron', res.verified, res.removed);
 }
 
 // /admin/purge-user — kullanıcının kullanıcı-prefix'li R2 objelerini siler.

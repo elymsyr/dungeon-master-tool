@@ -25,9 +25,10 @@ bucket_name = "dmt-assets"
 # ── Cron ─────────────────────────────────────────────────────────────────────
 # r2_evict_queue'yu boşaltır. Kuyruğa refcount'u sıfırlanan `pub/` objeleri ve
 # satırı silinen dünya medyası (`worlds/`) düşer; kimse boşaltmazsa R2'da yetim
-# obje birikir. Saatte bir yeterli — kota satırdan sayılıyor, objeden değil.
+# obje birikir. Aynı cron onaylanan medyayı R2'de doğruluyor (129): sahte onay
+# en geç 5 dk havuzda / imzada kalır.
 [triggers]
-crons = ["0 * * * *"]
+crons = ["*/5 * * * *"]
 
 # ── Rate limiting binding'leri ───────────────────────────────────────────────
 # Hiçbiri KV sayacı kullanmaz: tek paket kurulumu ~1000 görsel çekiyor, her

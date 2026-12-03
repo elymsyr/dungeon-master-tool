@@ -4,6 +4,8 @@
 // yetkilendirme SQL fonksiyonunun gövdesinde yapılır.
 // ============================================================================
 
+import type { VerifyRow } from './media_verify';
+
 export async function checkAssetAccess(
   supabaseUrl: string,
   serviceRoleKey: string,
@@ -39,6 +41,33 @@ export async function checkAssetAccess(
 export interface EvictRow {
   id: number;
   r2_key: string;
+}
+
+// Medya onayının R2 doğrulaması (129) — service_role only.
+export async function mediaVerifyBatch(
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  limit: number,
+): Promise<VerifyRow[]> {
+  const body = await serviceRpc<VerifyRow[] | null>(
+    supabaseUrl,
+    serviceRoleKey,
+    'media_verify_batch',
+    { _limit: limit },
+  );
+  return Array.isArray(body) ? body : [];
+}
+
+export async function mediaVerifyApply(
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  ok: string[],
+  bad: string[],
+): Promise<{ verified: number; removed: number }> {
+  return serviceRpc(supabaseUrl, serviceRoleKey, 'media_verify_apply', {
+    _ok: ok,
+    _bad: bad,
+  });
 }
 
 export async function popEvictQueue(

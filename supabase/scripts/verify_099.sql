@@ -202,7 +202,9 @@ BEGIN
 
   -- Toplam tavan pub/ tarafını da bağlıyor.
   PERFORM set_config('role', 'postgres', true);
-  UPDATE public.world_media SET bytes = public.media_total_cap_bytes() - 50
+  -- 129: havuz yalnız R2'de doğrulanmış baytı sayıyor.
+  UPDATE public.world_media SET bytes = public.media_total_cap_bytes() - 50,
+         verified_at = now()
    WHERE world_id = 'w099c';
   PERFORM set_config('role', 'authenticated', true);
   v_ok := FALSE;

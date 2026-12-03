@@ -78,22 +78,29 @@ final worldRoleProvider =
   final auth = ref.watch(authProvider);
   if (auth == null) return WorldRole.none;
   try {
-    final row = await Supabase.instance.client
-        .from('world_members')
-        .select('role')
-        .eq('world_id', worldId)
-        .eq('user_id', auth.uid)
-        .maybeSingle();
-    if (row == null) return WorldRole.none;
-    return switch (row['role'] as String?) {
-      'dm' => WorldRole.dm,
-      'player' => WorldRole.player,
-      _ => WorldRole.none,
-    };
+    return await fetchOwnWorldRole(worldId, auth.uid);
   } catch (_) {
     return WorldRole.none;
   }
 });
+
+/// [userId]'nin [worldId]'deki rolü, sunucudan taze. [worldRoleProvider]'dan
+/// farkı: ağ / izin hatasında FIRLATIR — "üye değil" ile "bilinmiyor"u ayırmak
+/// gereken yer (kimliksiz `world_members` DELETE'i, `SelfLeaveDetector`) için.
+Future<WorldRole> fetchOwnWorldRole(String worldId, String userId) async {
+  final row = await Supabase.instance.client
+      .from('world_members')
+      .select('role')
+      .eq('world_id', worldId)
+      .eq('user_id', userId)
+      .maybeSingle();
+  if (row == null) return WorldRole.none;
+  return switch (row['role'] as String?) {
+    'dm' => WorldRole.dm,
+    'player' => WorldRole.player,
+    _ => WorldRole.none,
+  };
+}
 
 /// Oyuncu görünümü mü? Kart render'ının dmOnly alanları ve DM Notes'u
 /// kesmesi için tek kapı.

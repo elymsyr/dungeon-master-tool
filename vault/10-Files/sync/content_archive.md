@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/content_transfer/content_archive.dart
 layer: application
 language: dart
 status: active
-updated: 2026-12-01
+updated: 2026-12-03
 tags: [file]
 ---
 
@@ -38,6 +38,7 @@ media/<yol>     baytlar; manifest.data_root'a göreli
 - System flow: [[Sync-and-Realtime]]
 
 ## Key Logic / Variables
+- **Medya tavanı** (2026-12-03): girdi diske `_CappedFileStream` ile manifestin bildirdiği `size` kadar açılır, fazlası (zip bombası) `InflateLimitException` → dosya silinir, `mediaSkipped`. Bildirilen toplam `kMaxArchiveMediaBytes` (8 GiB) üstündeyse `applyTo` `unreadable` fırlatır. `size` `.dmtz`'nin ilk sürümünden (2026-09-21) beri yazılıyor.
 - **Yol taşınabilirliği için yeni kod yok.** Manifest export eden makinenin `dataRoot`'unu yazıyor, import `LocalMediaLocalizer.rebase` ile kendi köküne çeviriyor.
 - Export medyayı **diskten akıtır** (`ZipFileEncoder.addFile`), belleğe almaz. Manifest yalnız gerçekten pakete giren dosyaları listeler; kaybolmuş bir dosya import tarafında "eksik" sayılmasın.
 - `manifest.format` bilinmiyorsa **sessiz kabul yok** — `unsupportedFormat` atar. `kContentArchiveFormat = 1`.
