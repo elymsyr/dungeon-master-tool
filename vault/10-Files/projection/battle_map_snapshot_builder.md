@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/battle_map_snapshot_builder.dart
 layer: application
 language: dart
 status: stable
-updated: 2026-06-09
+updated: 2026-12-03
 tags: [file]
 ---
 
@@ -32,13 +32,14 @@ tags: [file]
 - Spec / reference: [[Combat-and-VTT]]
 
 ## Key Logic / Variables
-- **Hidden-token filter**: `if (encounter.hiddenTokenIds.contains(c.id)) continue;` — hidden combatants never enter `tokens`, so position/HP/name never leave the DM.
+- **Hidden-token filter**: `if (encounter.hiddenTokenIds.contains(c.id)) continue;` — hidden combatants never enter `tokens` or `tokenSizeMultipliers`, so position/HP/name never leave the DM. `battle_map_notifier.dart`'s own `fullMultipliers` loop skips them the same way (it used to leak hidden ids and their count).
 - Token position: from `encounter.tokenPositions[c.id]` (Map `{x,y}`); fallback auto-grid layout `(col+1.5)*gs, (row+1.5)*gs`, wrapping after 4 columns.
 - Entity resolution: `entities[c.entityId]` with a local `charEntities` fallback (PCs not yet injected into the entity provider still resolve → correct image, `isPlayer=true`, HP). `isPlayer = kPlayerCategorySlugs.contains(entity.categorySlug)`.
 - **Token size**: manual `tokenSizeMultipliers[c.id]` wins; else 5e creature size drives a grid-anchored footprint `cells * gridSize / tokenSize` (via `tokenCellSpan`) so the player renders the same whole-cell footprint without leaking size data (just a number).
 - `_resolveColor`: per-entity field override (`color`/`token_color`/`tokenColor`) > world-schema category color > neutral `#808080`. Mirrors the DM-side `_categoryColor`.
 - Conditions → `ConditionSnapshot(name, turns=duration, imagePath=condition entity's first image)`.
-- `_parseShapes(sceneVectorJson)`: decodes `{shapes:[...]}`, skips `ShapeLayer.gm` (GM-only, never projected), flattens points to `[x0,y0,...]`, maps to `ShapeSnapshot`.
+- **Monster/NPC HP is DM-only** unless `showAllHp`: `hp`/`maxHp` go out as `0` for non-player tokens (`showHp = isPlayer || encounter.showAllHp`). The player view draws no bar at `maxHp == 0` and `???` otherwise, so nothing visible changes; the point is that the numbers never sit in `world_projection` (RAPOR-3 #1, 2026-12-03).
+- `_parseShapes(sceneVectorJson)`: decodes `{shapes:[...]}`, skips `ShapeLayer.gm` (GM-only, never projected), flattens points to `[x0,y0,...]`, maps to `ShapeSnapshot`. The raw `sceneVectorJson` itself is **not** copied into the snapshot (it carries the GM layer); only the filtered `shapes` go out. `projection_provider.dart` stopped forwarding it in the merged copy and the online patch too.
 - `measureCanvas(mapPath)`: reads the file, `ui.instantiateImageCodec`, returns pixel `(w,h)`; falls back to `(2048,2048)` on null/empty/error. Call once per map change for accurate canvas dims before `build`.
 
 ## Notes

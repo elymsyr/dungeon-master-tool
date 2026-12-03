@@ -237,8 +237,15 @@ async function handleDownload(
       // Marketplace medyası herkese açık içeriktir — listing'ler zaten anon
       // taranabiliyor (079). Kapı JWT'nin kendisi; per-obje RLS'i yok.
       allowed = true;
-    } else if (r2Key.startsWith('worlds/') || r2Key.startsWith('packages/')) {
-      // Dünya ve paket medyası bu yoldan hiç servis edilmez — imzalı URL'le R2'den.
+    } else if (
+      r2Key.startsWith('worlds/') ||
+      r2Key.startsWith('packages/') ||
+      r2Key.startsWith('characters/')
+    ) {
+      // Dünya, paket ve karakter medyası bu yoldan hiç servis edilmez — imzalı
+      // URL'le R2'den. Karakterinki de: `get_asset_access` yalnız
+      // `community_assets`'e bakıyor, oraya herkes istediği anahtarla kendi
+      // adına satır ekleyebiliyor.
       allowed = false;
     } else {
       allowed = await checkAssetAccess(

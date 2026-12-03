@@ -5,7 +5,7 @@ path: flutter_app/lib/application/providers/cloud_push_provider.dart
 layer: application
 language: dart
 status: active
-updated: 2026-10-02
+updated: 2026-12-03
 tags: [file]
 ---
 
@@ -26,7 +26,7 @@ tags: [file]
 - `activeCampaignProvider` — "açık içeriğin anahtarı"; pakette paket adı tutar, o durumda dünya turu satır bulamaz ve atlanır.
 - `activePackageProvider` — açık paketin **adı**; id tablodan bulunur (`packagesDao.getByName`).
 - `currentWorldRoleProvider` — DM değilse tur atlanır (ayna tabloları RLS'te DM-only).
-- `worldSchemaProvider` — `dmOnly` / `private_` alan anahtarları.
+- Sır listesi (`dmOnly` / `private_` alan anahtarları) **gönderilen dünyanın kendi şemasından** (`_dmOnlyKeysOf`): dünya açık **ve yüklenmişse** `worldSchemaProvider`, değilse `campaignRepository.loadSchema(id)` ([[world_repository_impl]]).
 - `connectivityStreamProvider` (Faz 5f) — çevrimdışı → çevrimiçi geçişi.
 
 **Outputs**
@@ -47,6 +47,7 @@ tags: [file]
 - Spec / reference: `docs/online-sync-redesign.md` §4.6 (Faz 4a), §4.7 (Faz 4b), §4.8 (Faz 5a), §4.8.1 (Faz 5b), §4.8.3 (Faz 5d), §4.8.4 (Faz 5f).
 
 ## Key Logic / Variables
+- **Sır listesi dünyanın kendi şemasından (RAPOR-2 #1, 2026-12-03).** `worldSchemaProvider` yalnız açık ve yüklenmiş dünyayı anlatır; dünya açık değilse ya da `beginLoad` ile `completeLoad` arasındaysa (`_data == null`) v1 varsayılanına düşer ve onda DM'e özel alan yok. Hub'dan "multiplayer aç", `reconcileAll` ve yeniden deneme bu yüzden NPC/mekân/görev `secrets`'ını ve karşılaşma `tactics`'ini `dm_only_keys = []` ile gönderiyor, `get_shared_entities` de oyuncuya veriyordu. Şimdi `_dmOnlyKeysOf(id)` şeridin içinde çözülür; şema okunamazsa (`WorldSchema.fromJson` patlar) tur **hata** döner, `pushWorld` hiç çağrılmaz, damga ilerlemez — yanlış listeyle tek satır gitmez, `catchUp` yine pull'a geçer (pull `world_settings`'i onarabilir). Test: `test/application/providers/cloud_push_pump_world_schema_test.dart`.
 - **İki katmanlı debounce:** tampon zaten 750–2000 ms bekliyor; buradaki 3 sn onun üstüne biniyor — kart düzenlerken her tuşta değil, eli çektikten sonra tek tur.
 - **Keep-alive kalıbı:** `MainScreen` `ref.watch(cloudPushPumpProvider)` ile pompayı dünya açıkken hayatta tutuyor; aynı kalıp [[world_mirror_applier]] için de kullanılıyor.
 - **`CloudSync:` tanı satırları** (debugPrint): rol çözümü ([[world_sync_service]] aboneliği öncesi, `role_provider`'ın yuttuğu ağ hatası dahil), `catchUp`, debounce sonrası sinyal (`rev` / `yerel`), her push (`↑` yazılan, `✕` silinen) ve pull (`+` uygulanan, `-` silinen) — rol kapısında atlanan tur da. Faz 5f'den beri push, pull ve medya satırları süreyi (ms), medya baytı da taşıyor; el testinin ölçümü bu satırlar. Başarılı tur önceden hiç iz bırakmıyordu; iki cihazlı testte zincirin nerede koptuğu `grep CloudSync` ile görünüyor.

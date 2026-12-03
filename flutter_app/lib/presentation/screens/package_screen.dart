@@ -186,6 +186,12 @@ class _PackageAsCampaignRepo implements CampaignRepository {
   }
 
   @override
+  Future<Map<String, dynamic>?> loadSchema(String name) async {
+    final schema = _packageNotifier.data?['world_schema'];
+    return schema is Map ? Map<String, dynamic>.from(schema) : null;
+  }
+
+  @override
   Future<List<Map<String, String>>> installedPackages(String name) async =>
       const [];
 

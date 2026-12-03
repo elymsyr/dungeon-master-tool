@@ -81,6 +81,21 @@ class WorldRepositoryImpl implements CampaignRepository {
   }
 
   @override
+  Future<Map<String, dynamic>?> loadSchema(String worldId) async {
+    final world = await _db.worldsDao.getById(worldId);
+    if (world == null) return null;
+    // [loadMetadata] gibi yalnız settings blob'u: kart satırı ve synth yok.
+    Object? snapshot;
+    try {
+      final decoded = jsonDecode(
+          (await _db.worldSettingsDao.get(worldId))?.settingsJson ?? '{}');
+      if (decoded is Map) snapshot = decoded[_schemaSettingsKey];
+    } catch (_) {}
+    return _worldSchemaMap(world.templateId ?? 'builtin-dnd5e-default',
+        snapshot is Map ? Map<String, dynamic>.from(snapshot) : null);
+  }
+
+  @override
   Future<List<Map<String, String>>> installedPackages(String worldId) async {
     final existing = await _db.worldsDao.getById(worldId);
     if (existing == null) return const [];
@@ -596,36 +611,10 @@ class WorldRepositoryImpl implements CampaignRepository {
     // exists in `entitiesMap` at this point. No-op on converted worlds.
     invertAutoGrants(entitiesMap);
 
-    // Reconstruct WorldSchema map. Legacy world_schemas table is gone —
-    // schema content rides in world_settings.settings_json under
-    // `_world_schema`. Falls back to `'builtin-dnd5e-default'` when missing.
-    Map<String, dynamic> worldSchemaMap;
     final templateId = world.templateId ?? 'builtin-dnd5e-default';
     final templateHash = world.templateHash;
     final templateOriginalHash = world.templateOriginalHash;
-    if (schemaSnapshot != null) {
-      worldSchemaMap = Map<String, dynamic>.from(schemaSnapshot);
-      // Self-heal: a built-in world's stored schema snapshot predates newer
-      // built-in categories (e.g. the `subspecies` category added 2026-06).
-      // Overlay any built-in category missing from the snapshot so existing
-      // worlds surface it without a per-world migration; user/custom (Tier-2)
-      // categories in the snapshot are preserved. Snapshot stays untouched on
-      // disk — refreshed naturally next time the schema is saved.
-      if (templateId == builtinDnd5eV2SchemaId) {
-        worldSchemaMap = _overlayMissingBuiltinCategories(worldSchemaMap);
-      }
-    } else {
-      // No snapshot at all = the world was joined, not created (`create`
-      // always writes one, and the schema is not a mirrored table, so nothing
-      // else fills the gap). Without a schema here the reader falls back to
-      // the legacy v1 default, whose 18 categories miss every Tier-1 slug a
-      // shared card uses (`weapon`, `species`, `subclass`, `creature-action`,
-      // …); an unknown slug means no category, so the card body is skipped
-      // and only name/description/image render.
-      worldSchemaMap =
-          deepCopyJson(generateBuiltinDnd5eV2Schema().schema.toJson())
-              as Map<String, dynamic>;
-    }
+    final worldSchemaMap = _worldSchemaMap(templateId, schemaSnapshot);
 
     // Granular `world_map_data` Drift row — source-of-truth for map_data.
     // Settings_json may still carry a legacy `map_data` key (DM dual-write);
@@ -711,6 +700,34 @@ class WorldRepositoryImpl implements CampaignRepository {
 
   /// Append any built-in category absent (by slug) from [snapshot]'s category
   /// list, preserving existing/custom categories and their order.
+  /// The `world_schema` of [load] and [loadSchema]. Legacy world_schemas
+  /// table is gone — schema content rides in world_settings.settings_json
+  /// under `_world_schema` ([snapshot]).
+  Map<String, dynamic> _worldSchemaMap(
+      String templateId, Map<String, dynamic>? snapshot) {
+    if (snapshot == null) {
+      // No snapshot at all = the world was joined, not created (`create`
+      // always writes one, and the schema is not a mirrored table, so nothing
+      // else fills the gap). Without a schema here the reader falls back to
+      // the legacy v1 default, whose 18 categories miss every Tier-1 slug a
+      // shared card uses (`weapon`, `species`, `subclass`, `creature-action`,
+      // …); an unknown slug means no category, so the card body is skipped
+      // and only name/description/image render.
+      return deepCopyJson(generateBuiltinDnd5eV2Schema().schema.toJson())
+          as Map<String, dynamic>;
+    }
+    final map = Map<String, dynamic>.from(snapshot);
+    // Self-heal: a built-in world's stored schema snapshot predates newer
+    // built-in categories (e.g. the `subspecies` category added 2026-06).
+    // Overlay any built-in category missing from the snapshot so existing
+    // worlds surface it without a per-world migration; user/custom (Tier-2)
+    // categories in the snapshot are preserved. Snapshot stays untouched on
+    // disk — refreshed naturally next time the schema is saved.
+    return templateId == builtinDnd5eV2SchemaId
+        ? _overlayMissingBuiltinCategories(map)
+        : map;
+  }
+
   Map<String, dynamic> _overlayMissingBuiltinCategories(
       Map<String, dynamic> snapshot) {
     final cats = snapshot['categories'];

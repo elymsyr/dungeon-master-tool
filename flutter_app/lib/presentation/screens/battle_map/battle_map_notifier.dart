@@ -689,6 +689,8 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     final fullMultipliers = <String, double>{};
     if (encounter != null) {
       for (final c in encounter.combatants) {
+        // A hidden token is DM-only: not even its id / size goes out.
+        if (encounter.hiddenTokenIds.contains(c.id)) continue;
         final manualMult = encounter.tokenSizeMultipliers[c.id];
         final entity = c.entityId != null
             ? (entityMap[c.entityId!] ?? charEntityMap[c.entityId!])

@@ -5,7 +5,7 @@ path: .github/workflows/analyze-test.yml
 layer: backend
 language: yaml
 status: stable
-updated: 2026-12-01
+updated: 2026-12-03
 tags: [file]
 ---
 
@@ -18,7 +18,7 @@ tags: [file]
 **Inputs**
 - Triggers: `workflow_dispatch` only (manual). Inputs `run_analyze` (default true), `run_tests` (default true), both `boolean`.
 - Env: `FLUTTER_VERSION: "3.47.6"`, `WORKING_DIR: flutter_app`.
-- Reads: the `flutter_app` package source and `cloudflare/` (checked out via `actions/checkout@v4`).
+- Reads: the `flutter_app` package source and `cloudflare/` (checked out via `actions/checkout`, SHA'ya sabit `# v4.4.0`, `persist-credentials: false`; `upload-artifact` `# v4.6.2` ve `setup-node` `# v4.4.0` da SHA'da — 2026-12-03).
 
 **Outputs**
 - Artifact `analyze-log` → `flutter_app/analyze.log` (30-day retention).

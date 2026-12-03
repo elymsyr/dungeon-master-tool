@@ -86,7 +86,7 @@ DO $$ BEGIN
 END $$;
 RESET ROLE;
 DO $$ BEGIN
-  ASSERT NOT public.is_online_restricted('00000000-0000-0000-0000-0000000127b2'), 'b2 unrestricted';
+  ASSERT NOT EXISTS (SELECT 1 FROM public.profiles_private WHERE user_id='00000000-0000-0000-0000-0000000127b2' AND online_restricted), 'b2 unrestricted';
 END $$;
 
 -- ban: d4'ün kısıtı temizlenir, profil anonimleşir
@@ -96,7 +96,7 @@ SELECT public.ban_user('00000000-0000-0000-0000-0000000127d4', 'bye');
 RESET ROLE;
 DO $$ BEGIN
   ASSERT (SELECT display_name='[banned user]' FROM public.profiles WHERE user_id='00000000-0000-0000-0000-0000000127d4'), 'ban profile';
-  ASSERT NOT public.is_online_restricted('00000000-0000-0000-0000-0000000127d4'), 'ban clears restriction';
+  ASSERT NOT EXISTS (SELECT 1 FROM public.profiles_private WHERE user_id='00000000-0000-0000-0000-0000000127d4' AND online_restricted), 'ban clears restriction';
 END $$;
 
 -- profil silinince özel satır da gider

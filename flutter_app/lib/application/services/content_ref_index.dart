@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/config/app_paths.dart';
 import '../../data/database/app_database.dart';
 import '../../data/database/database_provider.dart';
 import '../../domain/value_objects/asset_ref.dart';
@@ -28,14 +29,43 @@ import '../../domain/value_objects/asset_ref.dart';
 /// alır; silinen bir yol false-orphan üretirdi). Orada yerel dosya diye bir
 /// satır hiç yok.
 class ContentRefIndex {
-  ContentRefIndex(this._db);
+  ContentRefIndex(this._db, {Iterable<String> Function()? roots})
+      : _roots = roots ?? mediaRoots;
 
   /// Tembel erişim: provider gövdesinde DB açmak, veritabanı hiç kurulmayan
   /// alt-izolatlarda (player sub-window) çözücüyü patlatırdı.
   final AppDatabase Function() _db;
 
+  /// Baytları buluta çıkabilecek dosyaların klasörleri (RAPOR-2 #4). Gövdedeki
+  /// yol güvenilmez: bir `.dmtz` kartın görseline `~/.ssh/id_rsa` yazabiliyor;
+  /// içe aktarma gönderenin kökünü bizimkine çevirdiği için `db/dmt.sqlite`'ı
+  /// — veri kökünün İÇİNDE — de gösterebiliyor. Uygulamanın seçtiği her dosya
+  /// bu klasörlere kopyalanıyor (`LocalMediaLocalizer`).
+  final Iterable<String> Function() _roots;
+
+  /// İçeriğin kendi klasörleri, şablon kapakları
+  /// (`LocalMediaLocalizer.templateDir`) ve önbellek (bulut medyası,
+  /// first-party art). Her çağrıda okunur: oturum açılınca `AppPaths.setUser`
+  /// yolları taşıyor.
+  static Iterable<String> mediaRoots() => [
+        AppPaths.worldsDir,
+        AppPaths.packagesDir,
+        AppPaths.charactersDir,
+        AppPaths.cacheDir,
+        p.join(p.dirname(AppPaths.worldsDir), 'templates'),
+      ];
+
+  bool _allowed(String path) {
+    try {
+      final target = p.normalize(p.absolute(path));
+      return _roots().any((r) => p.isWithin(p.normalize(r), target));
+    } catch (_) {
+      return false; // AppPaths kurulmamış (alt-izolat).
+    }
+  }
+
   /// [localPath] için `dmt-content://{sha}{ext}` üretir ve eşlemeyi kaydeder.
-  /// Dosya okunamıyorsa null.
+  /// Dosya okunamıyorsa ya da medya klasörlerinde değilse null.
   Future<String?> refFor(String localPath) async {
     final sha = await shaFor(localPath);
     if (sha == null) return null;
@@ -46,8 +76,10 @@ class ContentRefIndex {
   }
 
   /// [localPath]'in sha256'sı. Tabloda size+mtime'ı tutan bir satır varsa
-  /// dosya yeniden hash'lenmez. Okunamıyorsa null.
+  /// dosya yeniden hash'lenmez. Okunamıyorsa ya da medya klasörlerinde
+  /// değilse null.
   Future<String?> shaFor(String localPath) async {
+    if (!_allowed(localPath)) return null;
     final stat = await _statOf(localPath);
     if (stat == null) return null;
 
@@ -73,6 +105,9 @@ class ContentRefIndex {
     if (sha.length != 64) return null;
     final rows = await _rowsWhere('sha = ?', [sha.toLowerCase()]);
     for (final row in rows) {
+      // Düzeltmeden önce kaydedilmiş dışarıdaki yol: oyuncunun "eksik"
+      // bildirimi onu yeniden yükletmesin.
+      if (!_allowed(row.path)) continue;
       final stat = await _statOf(row.path);
       if (stat != null && row.matches(stat)) return File(row.path);
       await _forget('sha = ? AND path = ?', [row.sha, row.path]);

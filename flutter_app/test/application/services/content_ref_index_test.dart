@@ -30,7 +30,7 @@ void main() {
   setUp(() async {
     tmp = await Directory.systemTemp.createTemp('content_ref_index');
     db = openTestDatabase();
-    index = ContentRefIndex(() => db);
+    index = ContentRefIndex(() => db, roots: () => [tmp.path]);
   });
 
   tearDown(() async {
@@ -130,5 +130,29 @@ void main() {
     expect(await index.refFor(p.join(tmp.path, 'yok.png')), isNull);
     expect(await index.fileForSha('f' * 64), isNull);
     expect(await index.fileForSha('kisa'), isNull);
+  });
+
+  // RAPOR-2 #4 — gövdedeki yol bir `.dmtz`'den gelebilir: medya klasörlerinin
+  // dışındaki dosya (anahtar, veritabanı) ref'e çevrilmez, buluta çıkmaz.
+  test('medya klasörü dışındaki dosya ref almaz, eski satırı da çözülmez',
+      () async {
+    final outside = await Directory.systemTemp.createTemp('content_ref_dis');
+    addTearDown(() => outside.delete(recursive: true));
+    final key = File(p.join(outside.path, 'id_rsa'))
+      ..writeAsStringSync('gizli-anahtar');
+    final inside = await write('kapak.png', 'kapak');
+
+    expect(await index.refFor(key.path), isNull);
+    // `..` ile köke tırmanan yol da dışarıda sayılır.
+    expect(
+        await index.refFor(p.join(tmp.path, '..',
+            p.basename(outside.path), 'id_rsa')),
+        isNull);
+    expect(await index.refFor(inside), isNotNull);
+
+    // Düzeltmeden önce kaydedilmiş satır: "eksik" bildirimi onu yükletmesin.
+    final sha = (await shaOfFile(key.path))!;
+    await index.remember(sha, key.path);
+    expect(await index.fileForSha(sha), isNull);
   });
 }
