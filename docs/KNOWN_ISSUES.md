@@ -6,7 +6,7 @@ in [RELEASE_NOTES.md](RELEASE_NOTES.md) is filled in from here at release time (
 items that are still open on the release date; do not edit past releases afterwards).
 Anything fixed in an earlier release lives in that release's notes, not here.
 
-**Last reviewed:** 9 October 2026 (v19.1.1: *Copying a world empties the original* resolved, *Copying a package leaves its mentions pointing at the source package* added; v19.1.0, no changes; v19.0.0: *Map pin labels and the combat log are not translated* added; *3D dice roller is slow on phones* added in v18.1.0). The
+**Last reviewed:** December 2026 (v20.0.0: worker JWT now checks `aud`, a missing `iss` still passes; no other change; v19.1.1: *Copying a world empties the original* resolved, *Copying a package leaves its mentions pointing at the source package* added; v19.1.0, no changes; v19.0.0: *Map pin labels and the combat log are not translated* added; *3D dice roller is slow on phones* added in v18.1.0). The
 v17.0.0 baseline (14 September 2026): `flutter test` 1509 passing / 0 failing, `flutter analyze`
 0 errors / 0 warnings, worker `npm run typecheck` clean.
 
@@ -30,7 +30,7 @@ change, but a user's templates, worlds and packages are carried over by a conver
 ## Open
 
 - **Worker JWT check accepts a token with no `iss`** — [jwt.ts](../cloudflare/src/jwt.ts)
-  rejects a wrong issuer but lets a missing one through, and never checks `aud` or `role`.
+  rejects a wrong issuer but lets a missing one through (`aud` is checked since v20.0.0; `role` is not).
   Low risk: the signature is still verified against Supabase's JWKS and a token without
   `sub` is refused, so forging one needs Supabase's signing key. The fix is one line —
   `if (payload.iss !== expectedIss)`. (September 2026 audit §6.)

@@ -1,5 +1,137 @@
 # Release Notes
 
+## Dungeon Master Tool v20.0.0 — Your Own Rules
+
+**Release date:** December 2026
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/stable-v20.0.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
+
+This is the first stable release of Dungeon Master Tool. You can now build your own game system and run a world on it, with character sheets, level up and rests that follow your rules. Players who join an online world are approved by the DM, the help is now a wiki inside the app, and supporters get badges next to their names. Your data is not changed, so this version installs over v19.1.1 and over the v20.0.0 release candidates.
+
+---
+
+### Highlights
+
+- **Your own templates (beta)** — define your own categories, fields, layouts, tables and level tables, and build worlds and packages on them.
+- **Character sheets for your system** — grants, a resource pool, level up, rest buttons and a step-by-step creation guide, all from your template.
+- **SRD 5.2.1 as a free template** — a ready-made template and package you can copy and change.
+- **Join requests** — the DM approves each player who joins with an invite code.
+- **Help wiki** — the in-app help is now a wiki with a contents tree and linked pages.
+- **Supporter badges** — a badge next to your name for starring the project on GitHub or supporting it on Patreon.
+
+---
+
+### Your own rules (beta)
+
+#### Templates
+Open **Templates**, then copy the SRD free template or start from an empty one. Worlds and packages built on your template follow its categories and fields. Rules are not applied automatically: the app moves cards and numbers the way the template says, and you read the rest.
+
+#### Characters and combat
+The character sheet, level up, rests and encounter columns come from your template. Each class-like category can level on its own or together with the character. Dice fields on a card roll with the 3D dice when you tap them.
+
+#### SRD 5.2.1 free template
+The ready-made template and package carry the SRD 5.2.1 content. Copy them and change anything, or play them as they are. No account or network needed.
+
+#### Beta limits
+Worlds and packages on your own template stay on your device: no multiplayer, and the packages cannot go to the marketplace. The format may still change; your templates, worlds and packages will be carried over, never dropped.
+
+---
+
+### Online play and the second screen
+
+#### Join requests
+Entering an invite code now sends a request. The player joins after the DM accepts it.
+
+#### Casting and projection
+Battle maps now show on a cast screen, and the projection window on Linux no longer stays black.
+
+---
+
+### Help and notifications
+
+#### Help wiki
+The help dialogs are replaced by one wiki with a contents tree and linked pages. It is in English and Turkish; German and French show the English pages.
+
+#### Notifications
+You can read notifications without an account, and they can show banners and images.
+
+---
+
+### Supporters and badges
+
+- **GitHub badges** — *Stargazer* for starring the repository, *Pathfinder* for forking it, *Contributor* for two of your issues closed as completed. You can hold several. Link your GitHub account in the app (signing in with GitHub links it already); if you have no linked account, a public email that matches works too.
+- **Patreon badge** — every tier, Free included, earns one. Link your Patreon account, or use the same email, and the badge is added automatically. Tiers unlock no features.
+- **Profile** — choose which badges show next to your name in **Profile settings**.
+
+---
+
+### Smaller improvements
+
+- **Copy a card** — a new **Copy** button in edit mode makes your own copy of a card.
+- **SRD and package cards** — editing one in a world now changes that card instead of making a copy. Package updates no longer reach an edited card.
+- **Support screen** — a section for promoted links, and the Patreon tiers and badge steps in one place.
+- **Mind map** — node text now picks a readable color for its background.
+- **Android** — a Play-ready `.aab` is built alongside the `.apk`.
+- **Website** — the site is now at dungeon-master-tool.com.
+- **l10n** — new keys in English, Turkish, German and French.
+
+---
+
+### Bug fixes
+
+- **Scrolling** — character sheets, cards and the marketplace no longer jump or change speed while scrolling.
+- **Casting** — battle maps not showing on a cast screen is fixed.
+- **Linux** — a black screen in the projection window is fixed.
+- **Privacy** — moderation and presence details are no longer visible on public profiles.
+- **Security** — fixes from a security audit: stricter checks on the asset server's sign-in tokens and size limits on imported files.
+- **Guest accounts** — signing in no longer takes over a guest database that only holds the starting data.
+
+---
+
+### Deprecations & removals
+
+- **Help dialogs** — replaced by the help wiki.
+
+---
+
+### Upgrade notes
+
+- **App version bump:** `19.1.1` → `20.0.0`. The app is stable from this version on; it no longer says Beta.
+- **Release candidates:** the app did not offer v20.0.0 to the release candidate builds. If you run one, download v20.0.0 manually.
+- **Back up first:** export your worlds as `.dmtz` before you install, as you would before any big update.
+- **iOS and macOS:** iOS builds are still not signed with an Apple developer account and macOS builds still need the `xattr` command; the steps are on the website.
+
+---
+
+### Known issues
+
+The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Open at the time of this release:
+
+- **Free templates (beta)** — no multiplayer or marketplace; the character creation guide is not translated; item charges are not a pool resource.
+- **Map pin labels and the combat log are not translated**: a map pin keeps the name it had when it was placed, and combat log lines stay in English.
+- **The 3D dice can be slow on some phones**: the dice use a lighter look on phones, but this has not been checked on a real device yet. The first roll from the character sheet, without opening the dice menu first, can pause briefly.
+- **Links inside a copied package point to the original**: in a copy of a package, a link to another card written inside text still opens the card in the source package.
+- **A player's mind map does not reach their second device**: a player's own mind map in a world stays on the device where it was made.
+- **Battle map display toggles are inconsistent**: helpers such as *Show all HP* and *Clean tokens* each behave in their own way. They will be moved to a single standard.
+- **Banning is not possible**: you cannot hide SRD content from players ("there is no Fireball in this world"). Sharing marks only add content. They cannot take it away.
+
+---
+
+### Support the project
+
+Dungeon Master Tool is free and open source, and it stays that way. If it saves you prep time:
+
+- **Star it on GitHub** — stars help other DMs find it. Link your GitHub account in the app and you get the *Stargazer* badge.
+- **Help put it on the App Store** — Patreon pledges go first to the $99 a year Apple developer account, so the app can be installed from the App Store on iPhone, iPad and Mac. Tiers unlock no features; the only extra is a badge.
+- **Also:** [thanks.dev](https://thanks.dev/u/gh/elymsyr) · [GroupFinder library](https://groupfinder.eu/library/dungeon-master-tool)
+
+[Star on GitHub](https://github.com/elymsyr/dungeon-master-tool) · [Patreon](https://www.patreon.com/elymsyr)
+
+---
+
+*Thanks for playing. Roll well.*
+
+---
+
 ## Dungeon Master Tool v19.1.1 — Copies That Keep the Original (Beta)
 
 **Release date:** October 2026
