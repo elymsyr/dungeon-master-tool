@@ -7,6 +7,7 @@ import '../../application/providers/admin_provider.dart';
 import '../../application/providers/auth_provider.dart';
 import '../../application/providers/account_gate.dart';
 import '../../application/providers/promoted_links_provider.dart';
+import '../../application/providers/supporter_badges_provider.dart';
 import '../../data/datasources/remote/promoted_links_remote_ds.dart';
 import '../../data/datasources/remote/supporter_badges_remote_ds.dart';
 import '../l10n/app_localizations.dart';
@@ -96,21 +97,6 @@ class SupportDialog extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             _BadgeSourceCard(
-              name: 'Patreon',
-              icon: Icons.favorite,
-              color: _patreonColor,
-              url: _patreonUrl,
-              body: l10n.supportPatreonBody,
-              tiers: [
-                (SupporterTier.member, l10n.supportPatreonTierMember),
-                (SupporterTier.mystery, l10n.supportPatreonTierMystery),
-                (SupporterTier.ultra, l10n.supportPatreonTierUltra),
-              ],
-              openLabel: l10n.supportPatreonOpen,
-              linkLabel: l10n.supportPatreonLinkInApp,
-            ),
-            const SizedBox(height: 12),
-            _BadgeSourceCard(
               name: 'GitHub',
               icon: Icons.code,
               color: const Color(0xFF8B949E),
@@ -124,46 +110,63 @@ class SupportDialog extends ConsumerWidget {
               openLabel: l10n.supportGithubOpen,
               linkLabel: l10n.supportGithubLinkInApp,
             ),
-            const SizedBox(height: 12),
-            SupportLinkTile(
-              link: SupportLink(
-                label: l10n.newsletterSettingTitle,
-                subtitle: l10n.newsletterSupportBody,
-                url: email == null || email.isEmpty
-                    ? 'https://dungeon-master-tool.com/#newsletter'
-                    : 'https://dungeon-master-tool.com/newsletter/#email=${Uri.encodeComponent(email)}',
-                icon: Icons.mail_outline,
-                color: accent,
-                // Oturum açıksa abonelik hesaba bağlanır (hesap silinince gider);
-                // sayfa aynı e-postayı tekrar dener, çakışma sessizce yok sayılır.
-                beforeOpen: email == null || email.isEmpty
-                    ? null
-                    : () async {
-                        final ok = await showDialog<bool>(
-                          context: context,
-                          builder: (ctx) => AlertDialog(
-                            title: Text(l10n.newsletterConfirmTitle),
-                            content: Text(l10n.newsletterConfirmBody(email)),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.of(ctx).pop(false),
-                                child: Text(l10n.btnCancel),
-                              ),
-                              FilledButton(
-                                onPressed: () => Navigator.of(ctx).pop(true),
-                                child: Text(l10n.newsletterSubscribe),
-                              ),
-                            ],
-                          ),
-                        );
-                        if (ok != true) return false;
-                        try {
-                          await ref.read(adminUsersDataSourceProvider).setMyNewsletter(true);
-                        } catch (_) {}
-                        ref.invalidate(myNewsletterProvider);
-                        return true;
-                      },
-              ),
+            const SizedBox(height: 8),
+            _BadgeSourceCard(
+              name: 'Patreon',
+              icon: Icons.favorite,
+              color: _patreonColor,
+              url: _patreonUrl,
+              body: l10n.supportPatreonBody,
+              tiers: [
+                (SupporterTier.member, l10n.supportPatreonTierMember),
+                (SupporterTier.mystery, l10n.supportPatreonTierMystery),
+                (SupporterTier.ultra, l10n.supportPatreonTierUltra),
+              ],
+              openLabel: l10n.supportPatreonOpen,
+              linkLabel: l10n.supportPatreonLinkInApp,
+            ),
+            const SizedBox(height: 8),
+            _BadgeSourceCard(
+              name: l10n.newsletterSettingTitle,
+              icon: Icons.mail_outline,
+              color: accent,
+              url: email == null || email.isEmpty
+                  ? 'https://dungeon-master-tool.com/#newsletter'
+                  : 'https://dungeon-master-tool.com/newsletter/#email=${Uri.encodeComponent(email)}',
+              body: l10n.supportNewsletterBody,
+              tiers: [(SupporterTier.herald, l10n.supportNewsletterTierHerald)],
+              openLabel: l10n.newsletterSubscribe,
+              // Oturum açıksa abonelik hesaba bağlanır (hesap silinince gider)
+              // ve Haberci rozeti gelir; sayfa aynı e-postayı tekrar dener,
+              // çakışma sessizce yok sayılır.
+              beforeOpen: email == null || email.isEmpty
+                  ? null
+                  : () async {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: Text(l10n.newsletterConfirmTitle),
+                          content: Text(l10n.newsletterConfirmBody(email)),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(ctx).pop(false),
+                              child: Text(l10n.btnCancel),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.of(ctx).pop(true),
+                              child: Text(l10n.newsletterSubscribe),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (ok != true) return false;
+                      try {
+                        await ref.read(adminUsersDataSourceProvider).setMyNewsletter(true);
+                      } catch (_) {}
+                      ref.invalidate(myNewsletterProvider);
+                      ref.invalidate(supporterTiersProvider);
+                      return true;
+                    },
             ),
             const SizedBox(height: 8),
             for (final link in _links) ...[
@@ -202,8 +205,8 @@ class SupportDialog extends ConsumerWidget {
 const _patreonColor = Color(0xFFF96854);
 const _patreonUrl = 'https://www.patreon.com/elymsyr';
 
-/// A badge source (Patreon, GitHub): what each badge takes (badge art) +
-/// open / link-in-app buttons.
+/// A badge source (GitHub, Patreon, newsletter). Collapsed: name + badge art
+/// + "earn badges"; expanded: what each badge takes and open / link buttons.
 class _BadgeSourceCard extends ConsumerWidget {
   const _BadgeSourceCard({
     required this.name,
@@ -213,7 +216,8 @@ class _BadgeSourceCard extends ConsumerWidget {
     required this.body,
     required this.tiers,
     required this.openLabel,
-    required this.linkLabel,
+    this.linkLabel,
+    this.beforeOpen,
   });
 
   final String name;
@@ -223,38 +227,46 @@ class _BadgeSourceCard extends ConsumerWidget {
   final String body;
   final List<(SupporterTier, String)> tiers;
   final String openLabel;
-  final String linkLabel;
+  /// Null hides the link-in-app button (the newsletter needs no account link).
+  final String? linkLabel;
+  /// Runs before the URL opens; returning false cancels the open.
+  final Future<bool> Function()? beforeOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context)!;
     final palette = Theme.of(context).extension<DmToolColors>()!;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: palette.featureCardBg,
-        borderRadius: palette.cbr,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(children: [
-            Icon(icon, color: color, size: 24),
-            const SizedBox(width: 10),
-            Text(
-              name,
-              style: TextStyle(
-                color: palette.tabActiveText,
-                fontWeight: FontWeight.w700,
-                fontSize: 18,
-              ),
-            ),
-          ]),
-          const SizedBox(height: 8),
+    final secondary = TextStyle(color: palette.sidebarLabelSecondary, fontSize: 12);
+    return Material(
+      color: palette.featureCardBg,
+      borderRadius: palette.cbr,
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        shape: const Border(),
+        collapsedShape: const Border(),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        leading: Icon(icon, color: color, size: 22),
+        title: Row(children: [
           Text(
-            body,
-            style: TextStyle(color: palette.sidebarLabelSecondary, fontSize: 13),
+            name,
+            style: TextStyle(
+              color: palette.tabActiveText,
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+            ),
           ),
+          const SizedBox(width: 8),
+          for (final (tier, _) in tiers)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Image.asset(supporterTierAsset(tier), height: 20),
+            ),
+        ]),
+        subtitle: Text(l10n.supportEarnBadges(tiers.length), style: secondary),
+        children: [
+          Text(body, style: secondary.copyWith(fontSize: 13)),
           const SizedBox(height: 12),
           for (final (tier, detail) in tiers)
             Padding(
@@ -277,11 +289,7 @@ class _BadgeSourceCard extends ConsumerWidget {
                           fontSize: 14,
                         ),
                       ),
-                      Text(
-                        detail,
-                        style: TextStyle(
-                            color: palette.sidebarLabelSecondary, fontSize: 12),
-                      ),
+                      Text(detail, style: secondary),
                     ],
                   ),
                 ),
@@ -297,6 +305,7 @@ class _BadgeSourceCard extends ConsumerWidget {
                 icon: const Icon(Icons.open_in_new, size: 16),
                 label: Text(openLabel),
                 onPressed: () async {
+                  if (beforeOpen != null && !await beforeOpen!()) return;
                   final ok = await launchUrl(Uri.parse(url),
                       mode: LaunchMode.externalApplication);
                   if (!ok && context.mounted) {
@@ -305,22 +314,23 @@ class _BadgeSourceCard extends ConsumerWidget {
                   }
                 },
               ),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.link, size: 16),
-                label: Text(linkLabel),
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  // Connections need an account; a guest is sent to sign in.
-                  switch (ref.read(accountGateProvider)) {
-                    case AccountAccess.signedIn:
-                      ProfileSettingsScreen.open(context, connections: true);
-                    case AccountAccess.guest:
-                      context.go('/');
-                    case AccountAccess.offlineBuild:
-                      break;
-                  }
-                },
-              ),
+              if (linkLabel != null)
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.link, size: 16),
+                  label: Text(linkLabel!),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    // Connections need an account; a guest is sent to sign in.
+                    switch (ref.read(accountGateProvider)) {
+                      case AccountAccess.signedIn:
+                        ProfileSettingsScreen.open(context, connections: true);
+                      case AccountAccess.guest:
+                        context.go('/');
+                      case AccountAccess.offlineBuild:
+                        break;
+                    }
+                  },
+                ),
             ],
           ),
         ],

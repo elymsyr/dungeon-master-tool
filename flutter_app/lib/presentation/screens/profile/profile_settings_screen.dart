@@ -252,6 +252,7 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
               }
             }
             ref.invalidate(myNewsletterProvider);
+            ref.invalidate(supporterTiersProvider); // Haberci rozeti
           };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -22,6 +22,7 @@ void main() {
                 _held(SupporterTier.stargazer),
                 _held(SupporterTier.pathfinder),
                 _held(SupporterTier.contributor),
+                _held(SupporterTier.herald),
                 // Hidden by its owner: never drawn.
                 _held(SupporterTier.member, shown: false),
               ],
@@ -67,10 +68,14 @@ void main() {
       findsOneWidget,
     );
     expect(
+      find.image(const AssetImage('assets/badges/herald.webp')),
+      findsOneWidget,
+    );
+    expect(
       find.image(const AssetImage('assets/badges/member.webp')),
       findsNothing,
     );
-    expect(find.byType(Image), findsNWidgets(5));
+    expect(find.byType(Image), findsNWidgets(6));
 
     await tester.tap(ultra);
     await tester.pump(const Duration(milliseconds: 100));

@@ -4,13 +4,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// mystery / ultra come from Patreon; stargazer (starred the repo),
 /// pathfinder (forked it) and contributor (2+ issues closed as completed)
 /// from GitHub. Any of them can also be manual.
-enum SupporterTier { member, mystery, ultra, stargazer, pathfinder, contributor }
+enum SupporterTier { member, mystery, ultra, stargazer, pathfinder, contributor, herald }
 
 SupporterTier? supporterTierFromString(String? s) =>
     SupporterTier.values.where((t) => t.name == s).firstOrNull;
 
 /// Where a badge came from: an admin, or one of the automations.
-enum BadgeSource { manual, patreon, github }
+enum BadgeSource { manual, patreon, github, newsletter }
 
 /// One badge a user holds; [shown] = the user chose to display it (migration 124).
 typedef HeldBadge = ({SupporterTier tier, BadgeSource source, bool shown});

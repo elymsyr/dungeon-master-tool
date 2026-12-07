@@ -116,6 +116,7 @@ String _sourceLabel(L10n l10n, BadgeSource s) => switch (s) {
   BadgeSource.manual => l10n.badgeSourceManual,
   BadgeSource.patreon => l10n.badgeSourcePatreon,
   BadgeSource.github => l10n.badgeSourceGithub,
+  BadgeSource.newsletter => l10n.badgeSourceNewsletter,
 };
 
 class _BadgeRow extends ConsumerWidget {

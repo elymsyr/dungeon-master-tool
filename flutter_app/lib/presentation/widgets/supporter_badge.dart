@@ -7,7 +7,7 @@ import '../l10n/app_localizations.dart';
 
 /// Badge accent colours (admin list): Member = blue, Mystery = purple,
 /// Ultra = gold, Stargazer = night blue, Pathfinder = rune cyan,
-/// Contributor = crimson.
+/// Contributor = crimson, Herald = wax red.
 Color supporterTierColor(SupporterTier t) => switch (t) {
   SupporterTier.member => const Color(0xFF5E9CCB),
   SupporterTier.mystery => const Color(0xFF9C6ADE),
@@ -15,12 +15,14 @@ Color supporterTierColor(SupporterTier t) => switch (t) {
   SupporterTier.stargazer => const Color(0xFF6F82D8),
   SupporterTier.pathfinder => const Color(0xFF3FC7E6),
   SupporterTier.contributor => const Color(0xFFC0392B),
+  SupporterTier.herald => const Color(0xFFD9534F),
 };
 
 /// Transparent badge art: Member = a d20 (tool/badge_d20.py), Mystery = bard's
 /// lute (cut from the SRD Lute card), Ultra = the gold plaques. GitHub
 /// (tool/badge_github.py): Stargazer = astrolabe medallion, Pathfinder =
 /// runestone with the fork glyph, Contributor = shield with the closed-issue seal.
+/// Herald (tool/badge_newsletter.py) = sealed scroll.
 String supporterTierAsset(SupporterTier t) => switch (t) {
   SupporterTier.member => 'assets/badges/member.webp',
   SupporterTier.mystery => 'assets/badges/mystery.webp',
@@ -28,6 +30,7 @@ String supporterTierAsset(SupporterTier t) => switch (t) {
   SupporterTier.stargazer => 'assets/badges/stargazer.webp',
   SupporterTier.pathfinder => 'assets/badges/pathfinder.webp',
   SupporterTier.contributor => 'assets/badges/contributor.webp',
+  SupporterTier.herald => 'assets/badges/herald.webp',
 };
 
 /// Width / height of each art file, so the badge has its size before decode.
@@ -38,6 +41,7 @@ double _artAspect(SupporterTier t) => switch (t) {
   SupporterTier.stargazer => 168 / 256,
   SupporterTier.pathfinder => 111 / 251,
   SupporterTier.contributor => 255 / 256,
+  SupporterTier.herald => 218 / 224,
 };
 
 String supporterTierLabel(L10n l10n, SupporterTier t) => switch (t) {
@@ -47,6 +51,7 @@ String supporterTierLabel(L10n l10n, SupporterTier t) => switch (t) {
   SupporterTier.stargazer => l10n.badgeStargazer,
   SupporterTier.pathfinder => l10n.badgePathfinder,
   SupporterTier.contributor => l10n.badgeContributor,
+  SupporterTier.herald => l10n.badgeHerald,
 };
 
 /// [userId]'s displayed badges; empty when none, all hidden, offline, or
