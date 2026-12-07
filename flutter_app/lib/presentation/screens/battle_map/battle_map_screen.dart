@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../application/providers/character_provider.dart';
 import '../../../application/providers/combat_provider.dart';
 import '../../../application/providers/entity_provider.dart';
+import '../../../core/utils/hex_color.dart';
 import '../../../domain/entities/entity.dart';
 import '../../../domain/entities/session.dart';
 import '../../../domain/services/free_template.dart' show isFreeTemplate;
@@ -302,11 +303,7 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
     final schema = ref.read(worldSchemaProvider);
     for (final cat in schema.categories) {
       if (cat.slug == entity.categorySlug) {
-        final hex = cat.color;
-        if (hex.startsWith('#') && hex.length == 7) {
-          return Color(int.parse('FF${hex.substring(1)}', radix: 16));
-        }
-        break;
+        return parseHexColor(cat.color, fallback: palette.tokenBorderNeutral);
       }
     }
     return palette.tokenBorderNeutral;

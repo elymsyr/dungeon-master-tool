@@ -6,6 +6,7 @@ import '../../../application/providers/entity_provider.dart';
 import '../../../application/providers/role_provider.dart';
 import '../../../application/providers/ui_state_provider.dart';
 import '../../../application/providers/visible_entity_provider.dart';
+import '../../../core/utils/hex_color.dart';
 import '../../../core/utils/screen_type.dart';
 import '../../../domain/entities/online/world_role.dart';
 import '../../theme/dm_tool_colors.dart';
@@ -608,16 +609,6 @@ class _DragDropZone extends StatelessWidget {
         );
       },
     );
-  }
-}
-
-/// `#RRGGBB` → Color. Kart geçmişi sheet'i de kullanıyor.
-Color parseHexColor(String hex) {
-  try {
-    final clean = hex.replaceFirst('#', '');
-    return Color(int.parse('FF$clean', radix: 16));
-  } catch (_) {
-    return const Color(0xFF808080);
   }
 }
 

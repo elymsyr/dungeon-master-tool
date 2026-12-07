@@ -187,6 +187,37 @@ void main() {
     expect(await entityRow('e1'), isNull);
   });
 
+  // RAPOR-2 #2: katalog dünyasının id'leri herkeste aynı; aynı id bu cihazda
+  // başka bir dünyada durabilir (iki ayrı kurulum). PK yalnız `id`.
+  test('başka dünyadaki aynı id\'li kart ne taşınır ne silinir', () async {
+    await db.worldEntitiesDao.upsert(WorldEntitiesCompanion.insert(
+      id: 'e1',
+      worldId: 'w2',
+      categorySlug: 'npc',
+      name: 'Benim',
+      updatedAt: Value(DateTime.utc(2026, 1, 1)),
+    ));
+
+    final res = await svc.apply(
+        'w1',
+        delta(tables: {
+          'world_entities': [cloudEntity('e1', DateTime.utc(2026, 6, 1))],
+        }, tombstones: [
+          {
+            'table_name': 'world_entities',
+            'row_id': 'e1',
+            'deleted_at': iso(DateTime.utc(2026, 6, 1)),
+            'revision': 7,
+          }
+        ]));
+
+    expect(res.applied, 0);
+    expect(res.removed, 0);
+    final row = (await entityRow('e1'))!;
+    expect(row['world_id'], 'w2');
+    expect(row['name'], 'Benim');
+  });
+
   test('tombstone: yerel düzenleme daha yeniyse satır yaşar (§2.8)', () async {
     await db.worldEntitiesDao.upsert(WorldEntitiesCompanion.insert(
       id: 'e1',

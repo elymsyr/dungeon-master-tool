@@ -15,6 +15,7 @@ import '../../application/providers/package_provider.dart';
 import '../../application/providers/projection_output_provider.dart';
 import '../../application/providers/projection_provider.dart';
 import '../../application/providers/turn_control_provider.dart';
+import '../../core/utils/hex_color.dart';
 import '../../domain/entities/projection/projection_output_mode.dart';
 import '../dialogs/screencast_display_picker.dart';
 import '../../application/providers/ui_state_provider.dart';

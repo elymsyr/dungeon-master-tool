@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/hex_color.dart';
 import '../../../core/utils/screen_type.dart';
 import '../../../domain/entities/entity.dart';
 import '../../../domain/entities/schema/entity_category_schema.dart';
@@ -9,7 +10,6 @@ import '../../../domain/services/template_edit.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/field_widgets/field_widget_factory.dart';
-import '../database/database_screen.dart' show parseHexColor;
 import '../database/entity_card.dart'
     show EntityCardCollapsibleGroupCard, EntityCardSectionHeading;
 

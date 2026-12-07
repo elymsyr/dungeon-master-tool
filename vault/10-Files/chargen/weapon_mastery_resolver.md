@@ -5,7 +5,7 @@ path: flutter_app/lib/application/character_creation/weapon_mastery_resolver.dar
 layer: application
 language: dart
 status: stable
-updated: 2026-07-28
+updated: 2026-12-07
 tags: [file]
 ---
 
@@ -32,6 +32,7 @@ tags: [file]
 
 ## Key Logic / Variables
 - Identical structure to [[extra_attack_resolver]]: call the shared [[auto_granted_feats]] `autoGrantedFeatsAt(...)` for the class/subclass level table, then keep `best = max` of the returned feats' `weapon_mastery_count` values.
+- The Barbarian L4/L10 and Fighter L4/L10/L16 bump feats are now in the SRD data (`Weapon Mastery (II–IV)` card rows). The sheet reader (CharacterResolver) also takes the max (RAPOR-5 #7).
 
 ## Notes
 - Initial creation weapon-mastery picks (CharacterDraft `weaponMasteryChoiceIds`, cap Barb 2 / Fighter 3 / Paladin/Ranger/Rogue 2) are stored on the draft separately; this resolver computes the running cap for level-up deltas.

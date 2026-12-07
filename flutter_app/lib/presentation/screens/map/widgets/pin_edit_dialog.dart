@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/utils/hex_color.dart';
 import '../../../../domain/entities/map_data.dart';
 import '../../../theme/dm_tool_colors.dart';
 import '../../../l10n/app_localizations.dart';
@@ -199,9 +200,7 @@ class _PinEditDialogState extends State<PinEditDialog> {
                 spacing: 8,
                 runSpacing: 8,
                 children: kPinColorChoices.map((hex) {
-                  final c = Color(
-                    int.parse(hex.replaceAll('#', 'FF'), radix: 16),
-                  );
+                  final c = parseHexColor(hex);
                   final active = _color == hex;
                   return GestureDetector(
                     onTap: () => setState(() => _color = hex),

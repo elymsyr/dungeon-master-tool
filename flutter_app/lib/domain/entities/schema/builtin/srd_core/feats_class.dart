@@ -141,7 +141,7 @@ List<Map<String, dynamic>> srdClassFeats() => [
             '**Rage Damage.** When you make a Strength-based melee weapon attack, gain a damage bonus that scales with your Barbarian level (+2 at L1, +3 at L9, +4 at L16).\n\n'
             '**No Spells.** While raging you can\'t cast spells or maintain Concentration.\n\n'
             '**Duration.** Lasts up to 10 minutes; ends if you don\'t attack or take damage on your turn, you fall Unconscious, or you don Heavy armor.\n\n'
-            '**Uses.** Per Long Rest: 2 (L1), 3 (L3), 4 (L6), 5 (L12), 6 (L17), unlimited (L20).',
+            '**Uses.** Per Long Rest: 2 (L1), 3 (L3), 4 (L6), 5 (L12), 6 (L17).',
         grants: {
           'active_while_state_ref': _state('state:raging'),
           'granted_damage_resistances': [
@@ -150,9 +150,9 @@ List<Map<String, dynamic>> srdClassFeats() => [
           'resource_pool_grants': [
             {
               'pool_ref': _pool('pool:rage_uses'),
-              'recharge': 'long_rest',
+              'recharge': 'short_rest_one',
               'class_ref': ref('class', 'Barbarian'),
-              'count_by_level': {'1': 2, '3': 3, '6': 4, '12': 5, '17': 6, '20': 99},
+              'count_by_level': {'1': 2, '3': 3, '6': 4, '12': 5, '17': 6},
             },
           ],
           'mechanical_notes':
@@ -182,6 +182,22 @@ List<Map<String, dynamic>> srdClassFeats() => [
         description:
             'You can use the mastery property of two kinds of Simple or Martial Melee weapons; swap one on each Long Rest.',
         grants: {'weapon_mastery_count': 2},
+      ),
+      _cf(
+        name: 'Weapon Mastery (Barbarian 4)',
+        className: 'Barbarian',
+        atLevel: 4,
+        featureName: 'Weapon Mastery (II)',
+        description: 'You can use the mastery property of three kinds of weapons.',
+        grants: {'weapon_mastery_count': 3},
+      ),
+      _cf(
+        name: 'Weapon Mastery (Barbarian 10)',
+        className: 'Barbarian',
+        atLevel: 10,
+        featureName: 'Weapon Mastery (III)',
+        description: 'You can use the mastery property of four kinds of weapons.',
+        grants: {'weapon_mastery_count': 4},
       ),
       _cf(
         name: 'Danger Sense',
@@ -370,6 +386,17 @@ List<Map<String, dynamic>> srdClassFeats() => [
         atLevel: 5,
         description:
             'Your Bardic Inspiration die is now a d8. You also regain expended uses on a Short Rest.',
+        grants: {
+          // Same pool as Bardic Inspiration: the resolver merges the rows and
+          // keeps this Short Rest refill (RAPOR-5 #9).
+          'resource_pool_grants': [
+            {
+              'pool_ref': _pool('pool:bardic_inspiration'),
+              'recharge': 'short_rest',
+              'count_formula': 'cha_mod_min_1',
+            },
+          ],
+        },
       ),
       _cf(
         name: 'Countercharm',
@@ -396,26 +423,26 @@ List<Map<String, dynamic>> srdClassFeats() => [
       _cf(
         name: 'Bardic Inspiration (d10)',
         className: 'Bard',
-        atLevel: 13,
+        atLevel: 10,
         description: 'Your Bardic Inspiration die is now a d10.',
       ),
       _cf(
         name: 'Words of Creation',
         className: 'Bard',
-        atLevel: 15,
+        atLevel: 20,
         description:
             'You always have Power Word Heal and Power Word Kill prepared, and they can target two creatures rather than one.',
       ),
       _cf(
         name: 'Bardic Inspiration (d12)',
         className: 'Bard',
-        atLevel: 17,
+        atLevel: 15,
         description: 'Your Bardic Inspiration die is now a d12.',
       ),
       _cf(
         name: 'Superior Bardic Inspiration',
         className: 'Bard',
-        atLevel: 20,
+        atLevel: 18,
         description:
             'When you roll Initiative, you regain 2 expended Bardic Inspiration uses.',
       ),
@@ -475,7 +502,7 @@ List<Map<String, dynamic>> srdClassFeats() => [
           'resource_pool_grants': [
             {
               'pool_ref': _pool('pool:channel_divinity'),
-              'recharge': 'short_rest',
+              'recharge': 'short_rest_one',
               'class_ref': ref('class', 'Cleric'),
               'count_by_level': {'2': 2, '6': 3, '18': 4},
             },
@@ -591,8 +618,9 @@ List<Map<String, dynamic>> srdClassFeats() => [
           'resource_pool_grants': [
             {
               'pool_ref': _pool('pool:wild_shape'),
-              'recharge': 'short_rest',
-              'count': 2,
+              'recharge': 'short_rest_one',
+              'class_ref': ref('class', 'Druid'),
+              'count_by_level': {'2': 2, '6': 3, '17': 4},
             },
           ],
         },
@@ -643,7 +671,7 @@ List<Map<String, dynamic>> srdClassFeats() => [
           'resource_pool_grants': [
             {
               'pool_ref': _pool('pool:second_wind'),
-              'recharge': 'short_rest',
+              'recharge': 'short_rest_one',
               'class_ref': ref('class', 'Fighter'),
               'count_by_level': {'1': 2, '4': 3, '10': 4},
             },
@@ -658,6 +686,30 @@ List<Map<String, dynamic>> srdClassFeats() => [
         description:
             'You can use the mastery property of three kinds of weapons. You can swap one on each Long Rest. Additional masteries unlock at higher levels.',
         grants: {'weapon_mastery_count': 3},
+      ),
+      _cf(
+        name: 'Weapon Mastery (Fighter 4)',
+        className: 'Fighter',
+        atLevel: 4,
+        featureName: 'Weapon Mastery (II)',
+        description: 'You can use the mastery property of four kinds of weapons.',
+        grants: {'weapon_mastery_count': 4},
+      ),
+      _cf(
+        name: 'Weapon Mastery (Fighter 10)',
+        className: 'Fighter',
+        atLevel: 10,
+        featureName: 'Weapon Mastery (III)',
+        description: 'You can use the mastery property of five kinds of weapons.',
+        grants: {'weapon_mastery_count': 5},
+      ),
+      _cf(
+        name: 'Weapon Mastery (Fighter 16)',
+        className: 'Fighter',
+        atLevel: 16,
+        featureName: 'Weapon Mastery (IV)',
+        description: 'You can use the mastery property of six kinds of weapons.',
+        grants: {'weapon_mastery_count': 6},
       ),
       _cf(
         name: 'Action Surge',
@@ -695,7 +747,7 @@ List<Map<String, dynamic>> srdClassFeats() => [
       _cf(
         name: 'Tactical Shift',
         className: 'Fighter',
-        atLevel: 9,
+        atLevel: 5,
         description:
             'When you Second Wind you can move up to half your Speed without provoking Opportunity Attacks.',
       ),
@@ -873,6 +925,26 @@ List<Map<String, dynamic>> srdClassFeats() => [
         },
       ),
       _cf(
+        name: 'Self-Restoration',
+        className: 'Monk',
+        atLevel: 10,
+        description:
+            'At the end of each of your turns, you can remove one of the following conditions from yourself: Charmed, Frightened, or Poisoned. Forgoing food and drink doesn\'t give you Exhaustion levels.',
+      ),
+      _cf(
+        name: 'Disciplined Survivor',
+        className: 'Monk',
+        atLevel: 14,
+        description:
+            'You gain proficiency in all saving throws. When you fail a saving throw, you can expend 1 Focus Point to reroll it, and you must use the new roll.',
+        grants: {
+          'granted_save_proficiencies': [
+            _ability('Strength'), _ability('Dexterity'), _ability('Constitution'),
+            _ability('Intelligence'), _ability('Wisdom'), _ability('Charisma'), //
+          ],
+        },
+      ),
+      _cf(
         name: 'Deflect Energy',
         className: 'Monk',
         atLevel: 13,
@@ -956,7 +1028,7 @@ List<Map<String, dynamic>> srdClassFeats() => [
           'resource_pool_grants': [
             {
               'pool_ref': _pool('pool:paladin_channel_divinity'),
-              'recharge': 'short_rest',
+              'recharge': 'short_rest_one',
               'class_ref': ref('class', 'Paladin'),
               'count_by_level': {'3': 2, '11': 3},
             },
@@ -992,16 +1064,7 @@ List<Map<String, dynamic>> srdClassFeats() => [
         className: 'Paladin',
         atLevel: 9,
         description:
-            'As a Magic action, force creatures of your choice within 60 feet to make a Wisdom save or be Frightened of you until the end of your next turn (1/Long Rest).',
-        grants: {
-          'resource_pool_grants': [
-            {
-              'pool_ref': _pool('pool:abjure_foes'),
-              'recharge': 'long_rest',
-              'count': 1,
-            },
-          ],
-        },
+            'As a Magic action, expend one use of Channel Divinity: up to your Charisma modifier (min 1) creatures of your choice within 60 feet make a Wisdom save or have the Frightened condition until the end of your next turn.',
       ),
       _cf(
         name: 'Radiant Strikes',
@@ -1034,14 +1097,15 @@ List<Map<String, dynamic>> srdClassFeats() => [
         className: 'Ranger',
         atLevel: 1,
         description:
-            'You always have Hunter\'s Mark prepared. You can cast it without a spell slot a number of times equal to your Wisdom modifier (min 1) per Long Rest.',
+            'You always have Hunter\'s Mark prepared. You can cast it without a spell slot twice per Long Rest (3 at L5, 4 at L9, 5 at L13, 6 at L17).',
         grants: {
           'always_prepared_spell_refs': [ref('spell', "Hunter's Mark")],
           'resource_pool_grants': [
             {
               'pool_ref': _pool('pool:hunters_mark_no_slot_uses'),
               'recharge': 'long_rest',
-              'count_formula': 'wis_mod_min_1',
+              'class_ref': ref('class', 'Ranger'),
+              'count_by_level': {'1': 2, '5': 3, '9': 4, '13': 5, '17': 6},
             },
           ],
         },
@@ -1077,11 +1141,11 @@ List<Map<String, dynamic>> srdClassFeats() => [
       _cf(
         name: 'Roving',
         className: 'Ranger',
-        atLevel: 3,
+        atLevel: 6,
         description:
-            'Your Speed increases by 5 feet, and you gain Climb and Swim Speeds equal to your Speed.',
+            'Your Speed increases by 10 feet, and you gain Climb and Swim Speeds equal to your Speed.',
         grants: {
-          'speed_bonus_ft': 5,
+          'speed_bonus_ft': 10,
           'speed_climb_ft': -1,
           'speed_swim_ft': -1,
         },
@@ -1300,13 +1364,13 @@ List<Map<String, dynamic>> srdClassFeats() => [
         className: 'Sorcerer',
         atLevel: 1,
         description:
-            'As a Bonus Action you trigger Innate Sorcery for 1 minute: Advantage on Sorcerer spell attack rolls and +1 to your spell save DC. Uses equal to your Charisma modifier (min 1) per Long Rest.',
+            'As a Bonus Action you trigger Innate Sorcery for 1 minute: Advantage on Sorcerer spell attack rolls and +1 to your spell save DC. Two uses per Long Rest.',
         grants: {
           'resource_pool_grants': [
             {
               'pool_ref': _pool('pool:innate_sorcery_uses'),
               'recharge': 'long_rest',
-              'count_formula': 'cha_mod_min_1',
+              'count': 2,
             },
           ],
         },
@@ -1332,12 +1396,12 @@ List<Map<String, dynamic>> srdClassFeats() => [
         className: 'Sorcerer',
         atLevel: 5,
         description:
-            'When you finish a Short Rest, you regain 4 expended Sorcery Points. 1/Short Rest.',
+            'When you finish a Short Rest, you can regain expended Sorcery Points, no more than half your Sorcerer level (round down). Once per Long Rest.',
         grants: {
           'resource_pool_grants': [
             {
               'pool_ref': _pool('pool:sorcerous_restoration_per_short_rest'),
-              'recharge': 'short_rest',
+              'recharge': 'long_rest',
               'count': 1,
             },
           ],
@@ -1456,25 +1520,9 @@ List<Map<String, dynamic>> srdClassFeats() => [
       _cf(
         name: 'Eldritch Master',
         className: 'Warlock',
-        atLevel: 13,
-        description:
-            'You can take 1 minute to plead with your patron and regain all expended Pact Magic spell slots. 1/Long Rest.',
-        grants: {
-          'resource_pool_grants': [
-            {
-              'pool_ref': _pool('pool:eldritch_master'),
-              'recharge': 'long_rest',
-              'count': 1,
-            },
-          ],
-        },
-      ),
-      _cf(
-        name: 'Eldritch Resilience',
-        className: 'Warlock',
         atLevel: 20,
         description:
-            'You gain bonus uses of Magical Cunning, and you can resist your patron sundering your bond.',
+            'When you use Magical Cunning, you regain all your expended Pact Magic spell slots.',
       ),
 
       // ─── WIZARD ──────────────────────────────────────────────────────────
@@ -1681,14 +1729,14 @@ List<Map<String, dynamic>> srdSubclassFeats() => [
       _sf(
         name: 'Remarkable Athlete',
         subclassName: 'Champion',
-        atLevel: 7,
+        atLevel: 3,
         description:
             'You can add half your Proficiency Bonus (rounded up) to any Strength, Dexterity, or Constitution check you make that doesn\'t already use your PB.',
       ),
       _sf(
         name: 'Additional Fighting Style',
         subclassName: 'Champion',
-        atLevel: 10,
+        atLevel: 7,
         description: 'You gain another Fighting Style option of your choice.',
       ),
       _sf(
@@ -1792,35 +1840,28 @@ List<Map<String, dynamic>> srdSubclassFeats() => [
         subclassName: 'Hunter',
         atLevel: 3,
         description:
-            'Choose one of: Colossus Slayer (+1d8 once/turn vs. damaged target), Horde Breaker (extra attack vs. nearby creature), or Hunter\'s Lore.',
+            'Choose one of: Colossus Slayer (+1d8 once/turn vs. damaged target) or Horde Breaker (extra attack vs. nearby creature). You can change the choice when you finish a Short or Long Rest.',
       ),
       _sf(
         name: 'Defensive Tactics',
         subclassName: 'Hunter',
         atLevel: 7,
         description:
-            'Choose one of: Escape the Horde, Multiattack Defense, or Steel Will.',
+            'Choose one of: Escape the Horde or Multiattack Defense. You can change the choice when you finish a Short or Long Rest.',
+      ),
+      _sf(
+        name: 'Superior Hunter\'s Prey',
+        subclassName: 'Hunter',
+        atLevel: 11,
+        description:
+            'Once per turn when you deal damage to a creature marked by your Hunter\'s Mark, you can also deal that spell\'s extra damage to a different creature you can see within 30 feet of the first creature.',
       ),
       _sf(
         name: 'Superior Hunter\'s Defense',
         subclassName: 'Hunter',
-        atLevel: 11,
-        description:
-            'Choose one of: Evasion, Stand Against the Tide, or Uncanny Dodge.',
-      ),
-      _sf(
-        name: 'Multiattack',
-        subclassName: 'Hunter',
-        atLevel: 11,
-        description:
-            'Choose Volley (ranged AoE) or Whirlwind Attack (melee AoE).',
-      ),
-      _sf(
-        name: 'Hunter\'s Strategy',
-        subclassName: 'Hunter',
         atLevel: 15,
         description:
-            'Each Hunter\'s Prey, Defensive Tactics, and Multiattack option is now available to you (no choice required).',
+            'When you take damage, you can take a Reaction to give yourself Resistance to that damage and any other damage of the same type until the end of the current turn.',
       ),
       // ── Hunter Ranger feature-option picks ──
       // Each option is a pickable feat under category `Feature Option:
@@ -1857,20 +1898,6 @@ List<Map<String, dynamic>> srdSubclassFeats() => [
       ),
       packEntity(
         slug: 'feat',
-        name: "Hunter's Lore Option",
-        description:
-            "Whenever you finish a Short or Long Rest, choose one creature you've seen in the past 24 hours; you learn whether it has any damage immunities, resistances, or vulnerabilities (and which ones).",
-        attributes: {
-          'category_ref': lookup('feat-category', "Feature Option: Hunter's Prey"),
-          'prerequisite': 'Hunter Ranger — Hunter\'s Prey',
-          'chooseable': false,
-          'repeatable': false,
-          'benefits':
-              'Pick a creature on Short/Long Rest; learn its damage immunities, resistances, vulnerabilities.',
-        },
-      ),
-      packEntity(
-        slug: 'feat',
         name: 'Escape the Horde',
         description:
             'Opportunity Attacks against you are made with Disadvantage.',
@@ -1897,95 +1924,6 @@ List<Map<String, dynamic>> srdSubclassFeats() => [
           'repeatable': false,
           'benefits':
               'After being hit, the attacker has Disadvantage on the rest of its attacks against you that turn.',
-        },
-      ),
-      packEntity(
-        slug: 'feat',
-        name: 'Steel Will',
-        description:
-            'You have Advantage on saving throws against being Frightened.',
-        attributes: {
-          'category_ref':
-              lookup('feat-category', 'Feature Option: Defensive Tactics'),
-          'prerequisite': 'Hunter Ranger — Defensive Tactics',
-          'chooseable': false,
-          'repeatable': false,
-          'benefits': 'Advantage on saves vs. Frightened.',
-        },
-      ),
-      packEntity(
-        slug: 'feat',
-        name: 'Volley',
-        description:
-            'As a Magic-style ranged attack action, choose a 10-foot-radius area within range of your ranged weapon and make a ranged weapon attack against each creature within it.',
-        attributes: {
-          'category_ref':
-              lookup('feat-category', 'Feature Option: Multiattack'),
-          'prerequisite': 'Hunter Ranger — Multiattack',
-          'chooseable': false,
-          'repeatable': false,
-          'benefits':
-              'Ranged AoE — attack each creature in a 10-ft. radius within ranged-weapon range.',
-        },
-      ),
-      packEntity(
-        slug: 'feat',
-        name: 'Whirlwind Attack',
-        description:
-            'As an Attack action, you can make a melee attack against any number of creatures within 5 feet of you, each attack roll made separately.',
-        attributes: {
-          'category_ref':
-              lookup('feat-category', 'Feature Option: Multiattack'),
-          'prerequisite': 'Hunter Ranger — Multiattack',
-          'chooseable': false,
-          'repeatable': false,
-          'benefits':
-              'Melee AoE — attack any number of creatures within 5 ft.',
-        },
-      ),
-      packEntity(
-        slug: 'feat',
-        name: 'Evasion',
-        description:
-            "When you're subjected to an effect that allows you to make a Dexterity saving throw to take half damage, you instead take no damage if you succeed and only half damage if you fail.",
-        attributes: {
-          'category_ref': lookup(
-              'feat-category', "Feature Option: Superior Hunter's Defense"),
-          'prerequisite': "Hunter Ranger — Superior Hunter's Defense",
-          'chooseable': false,
-          'repeatable': false,
-          'benefits':
-              'Dex saves vs. half-damage effects: no damage on success, half on fail.',
-        },
-      ),
-      packEntity(
-        slug: 'feat',
-        name: 'Stand Against the Tide',
-        description:
-            'As a Reaction when a hostile creature misses you with a melee attack, you can force that creature to repeat the attack against another creature (other than itself) of your choice within the attack\'s range.',
-        attributes: {
-          'category_ref': lookup(
-              'feat-category', "Feature Option: Superior Hunter's Defense"),
-          'prerequisite': "Hunter Ranger — Superior Hunter's Defense",
-          'chooseable': false,
-          'repeatable': false,
-          'benefits':
-              "Reaction: redirect an enemy's missed melee attack to another creature.",
-        },
-      ),
-      packEntity(
-        slug: 'feat',
-        name: 'Uncanny Dodge',
-        description:
-            'As a Reaction when an attacker you can see hits you with an attack roll, you halve the attack\'s damage.',
-        attributes: {
-          'category_ref': lookup(
-              'feat-category', "Feature Option: Superior Hunter's Defense"),
-          'prerequisite': "Hunter Ranger — Superior Hunter's Defense",
-          'chooseable': false,
-          'repeatable': false,
-          'benefits':
-              'Reaction: halve the damage of an attack that hits you.',
         },
       ),
 
@@ -2038,7 +1976,9 @@ List<Map<String, dynamic>> srdSubclassFeats() => [
         description:
             'Your HP maximum increases by 3, and increases by 1 each time you gain a Sorcerer level. While not wearing armor, your AC = 13 + your Dexterity modifier.',
         grants: {
-          'hp_bonus_flat': 3,
+          // +3 at Sorcerer 3, +1 each level after = 1 per level (shortcut:
+          // counts character levels, so a multiclass Sorcerer gets too much;
+          // needs a per-class HP grant to fix).
           'hp_bonus_per_level': 1,
           'unarmored_ac_base': 13,
           'unarmored_ac_abilities': [_ability('Dexterity')],
@@ -2095,13 +2035,6 @@ List<Map<String, dynamic>> srdSubclassFeats() => [
           ],
         },
       ),
-      _sf(
-        name: 'Draconic Presence',
-        subclassName: 'Draconic Sorcery',
-        atLevel: 18,
-        description:
-            'As a Magic action, spend 5 Sorcery Points to project a 60-foot Emanation that imposes Charmed or Frightened on creatures of your choice (Wis save).',
-      ),
 
       // ─── Fiend Patron (Warlock) ──────────────────────────────────────────
       _sf(
@@ -2114,18 +2047,6 @@ List<Map<String, dynamic>> srdSubclassFeats() => [
           'mechanical_notes':
               'When you reduce a creature to 0 HP, gain Temporary HP equal to '
               'CHA modifier + Warlock level (min 1)',
-        },
-      ),
-      // Suffixed for the same reason as `Uncanny Dodge (Rogue)` — the
-      // Warlock Eldritch Invocation of this name is a separate option feat.
-      _sf(
-        name: 'Fiendish Vigor (Fiend Patron)',
-        subclassName: 'Fiend Patron',
-        atLevel: 3,
-        featureName: 'Fiendish Vigor',
-        description: 'You always have False Life prepared.',
-        grants: {
-          'always_prepared_spell_refs': [ref('spell', 'False Life')],
         },
       ),
       _sf(
@@ -2356,25 +2277,27 @@ List<Map<String, dynamic>> srdSubclassFeats() => [
             'When you hit a Large or smaller creature with Eldritch Blast, push it up to 10 ft.',
       ),
 
-      // ─── Pact Boon (Warlock) ─────────────────────────────────────────────
+      // ─── Pact invocations (Warlock) ──────────────────────────────────────
+      // SRD 5.2.1 has no Pact Boon feature: the pacts are Eldritch
+      // Invocations (RAPOR-5 #8). Names unchanged, so the ids stay.
       _opt(
         name: 'Pact of the Blade',
-        featureName: 'Pact Boon',
-        prerequisite: 'Warlock 3',
+        featureName: 'Eldritch Invocations',
+        prerequisite: 'Warlock',
         description:
             'Conjure a pact weapon (Bonus Action). Use CHA for attack and damage rolls; the weapon counts as Magical.',
       ),
       _opt(
         name: 'Pact of the Chain',
-        featureName: 'Pact Boon',
-        prerequisite: 'Warlock 3',
+        featureName: 'Eldritch Invocations',
+        prerequisite: 'Warlock',
         description:
             'Learn Find Familiar; cast as a Magic action without expending a slot. Familiar can take an Imp/Pseudodragon/Quasit/Sprite form.',
       ),
       _opt(
         name: 'Pact of the Tome',
-        featureName: 'Pact Boon',
-        prerequisite: 'Warlock 3',
+        featureName: 'Eldritch Invocations',
+        prerequisite: 'Warlock',
         description:
             'Gain a Book of Shadows — add three cantrips from any spell list to your spells known.',
       ),

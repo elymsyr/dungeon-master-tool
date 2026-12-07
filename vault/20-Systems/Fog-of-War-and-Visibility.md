@@ -1,7 +1,7 @@
 ---
 type: system
 domain: projection
-updated: 2026-10-08
+updated: 2026-12-05
 tags: [system]
 ---
 
@@ -27,6 +27,7 @@ tags: [system]
 - Filtering happens **before** transport — the player window/screencast/online stream only ever receives the filtered snapshot.
 - Hidden flag is end-to-end (DM + player) per the VTT upgrade.
 - The player view feathers the fog once per fog change (`blurFog` in `battle_map_projection_view.dart`), never per frame.
+- **Deliberate limit — fog hides by drawing, not by withholding** (RAPOR-3 small finding, recorded 2026-12-05). The whole map image and the positions of tokens that are merely under fog (not *hidden*) still reach the player, and the map sits unfogged in the player's media cache; only the painter covers them. Most VTTs work this way and there is no cheap fix (it would mean cutting the map per reveal). Anything that must not reach a player has to be *hidden*, not fogged.
 
 ## Related
 - MoCs: [[Projection-Second-Screen]], [[Combat-and-VTT]]

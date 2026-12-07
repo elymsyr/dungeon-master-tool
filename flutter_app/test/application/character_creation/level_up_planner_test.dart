@@ -668,4 +668,63 @@ void main() {
       expect(p.isExtraAttackLevel, isFalse);
     });
   });
+
+  // RAPOR-5 #5: a new class's first level read the PB off that class's level.
+  test('multiclass PB follows the character level', () {
+    final wizard = _makeClass(name: 'Wizard', hitDie: 'd6');
+    final plan = planLevelUp(
+      fromLevel: 0,
+      toLevel: 1,
+      classEntity: wizard,
+      subclassEntity: null,
+      classLevels: {'class-fighter': 5, wizard.id: 1},
+    );
+    expect(plan.prevProfBonus, 3); // character level 5
+    expect(plan.newProfBonus, 3); // character level 6, not 1
+    final single = planLevelUp(
+      fromLevel: 4,
+      toLevel: 5,
+      classEntity: wizard,
+      subclassEntity: null,
+    );
+    expect((single.prevProfBonus, single.newProfBonus), (2, 3));
+    // A raw `level` edit (totals 5 → 6, map not yet bumped) counts once.
+    final raw = planLevelUp(
+      fromLevel: 5,
+      toLevel: 6,
+      classEntity: wizard,
+      subclassEntity: null,
+      classLevels: {'class-fighter': 4, wizard.id: 1},
+    );
+    expect((raw.prevProfBonus, raw.newProfBonus), (3, 3));
+  });
+
+  test('Fighter 6/14 and Rogue 10 are ASI levels (RAPOR-5 #6)', () {
+    bool asiAt(String name, int to) => planLevelUp(
+          fromLevel: to - 1,
+          toLevel: to,
+          classEntity: _makeClass(name: name, hitDie: 'd10'),
+          subclassEntity: null,
+        ).isAsiOrFeatLevel;
+    expect([6, 14].map((l) => asiAt('Fighter', l)), everyElement(isTrue));
+    expect(asiAt('Rogue', 10), isTrue);
+    expect(asiAt('Wizard', 6), isFalse);
+    expect(asiAt('Fighter', 10), isFalse);
+  });
+
+  // RAPOR-5 #7: SRD 5.2.1 totals — 10 invocations and 6 Metamagic by L20.
+  test('invocation and metamagic picks follow the SRD tables', () {
+    int picks(String name, String option, int from, int to) => planLevelUp(
+          fromLevel: from,
+          toLevel: to,
+          classEntity: _makeClass(name: name, hitDie: 'd8'),
+          subclassEntity: null,
+        ).featureOptionPicks.where((p) => p == option).length;
+    const inv = 'Eldritch Invocations';
+    expect(picks('Warlock', inv, 0, 1), 1);
+    expect(picks('Warlock', inv, 1, 2), 2);
+    expect(picks('Warlock', inv, 0, 20), 10);
+    expect(picks('Sorcerer', 'Metamagic', 9, 10), 2);
+    expect(picks('Sorcerer', 'Metamagic', 0, 20), 6);
+  });
 }

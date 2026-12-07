@@ -179,7 +179,18 @@ class ContentArchiveMenu extends ConsumerWidget {
     loading.start(LoadingTask(id: task, message: l10n.contentArchiveImporting));
     try {
       archive = await ContentArchive.open(path);
-      final result = await archive.applyTo(ref.read(contentCodecProvider));
+      final codec = ref.read(contentCodecProvider);
+      // Bu cihazdaki daha yeniyse sor: eski bir yedek sessizce geri almasın.
+      if (await codec.newerLocal(archive.item.ref) != null) {
+        loading.end(task);
+        if (!context.mounted ||
+            !await _confirmOlder(context, archive.item.ref.name)) {
+          return;
+        }
+        loading.start(
+            LoadingTask(id: task, message: l10n.contentArchiveImporting));
+      }
+      final result = await archive.applyTo(codec);
       // Hangi liste tazelenecekse o — uygulanan şey seçili sekmeye ait
       // olmak zorunda değil.
       switch (result.ref.type) {
@@ -211,6 +222,26 @@ class ContentArchiveMenu extends ConsumerWidget {
       loading.end(task);
       await archive?.close();
     }
+  }
+
+  Future<bool> _confirmOlder(BuildContext context, String name) async {
+    final l10n = L10n.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.contentArchiveOlderTitle),
+        content: Text(l10n.contentArchiveOlderBody(name)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.btnCancel)),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.contentArchiveReplace)),
+        ],
+      ),
+    );
+    return ok == true;
   }
 
   Future<String?> _savePath(String fileName) async {

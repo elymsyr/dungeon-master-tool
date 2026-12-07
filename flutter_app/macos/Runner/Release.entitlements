@@ -4,6 +4,10 @@
 <dict>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
+	<!-- file_picker sandbox'ta bu izni çalışırken arıyor; yoksa seçici hiç
+	     açılmıyor. `.dmtz` dışa aktarma saveFile kullandığı için read-write. -->
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
 	<key>com.apple.security.network.client</key>
 	<true/>
 	<!-- Masaüstü OAuth geri dönüşü localhost'ta bir HttpServer açar

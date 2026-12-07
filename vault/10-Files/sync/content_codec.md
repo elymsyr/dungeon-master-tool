@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/content_transfer/content_codec.dart
 layer: application
 language: dart
 status: active
-updated: 2026-12-03
+updated: 2026-12-05
 tags: [file]
 ---
 
@@ -34,6 +34,8 @@ tags: [file]
 - System flow: [[Sync-and-Realtime]] (`.dmtz`)
 
 ## Key Logic / Variables
+- **Online dünyaya birleştirme watermark'ı sıfırlar (2026-12-05, RAPOR-2 #6).** `_restoreSectionStamps` kartlara özgün damgalarını geri yazıyor; dosyadan gelen yeni kart son push'tan eskiyse hiçbir tura girmiyordu. Var olan dünya online'sa `WorldsDao.clearCloudPushAt` — sonraki push her satırı tarar, bulutta LWW eskiyi atar.
+- **Eski dosya sorulur (2026-12-05, RAPOR-2 #3).** Karakter düz upsert, paket "bütün kartları sil, dosyadakileri yaz" ile uygulanıyor; tarih karşılaştırması yok. `newerLocal(ref)` bu cihazdaki karakter/paketin `updatedAt`'i dosyanınkinden yeniyse onu döner; `content_archive_menu.dart` `_import` o durumda "Bu dosya daha eski — değiştirilsin mi?" diye soruyor (kasıtlı eski yedeğe dönüş de mümkün kalsın diye sessiz atlama değil). Dünya sorulmaz: bölüm bölüm birleşiyor.
 - **Template** (2026-10-11): manifest `user_templates` satırlarını (`updatedAt` = şemanın ISO `updatedAt`'i) listeler; payload = şema JSON'u; medya = `LocalMediaLocalizer.templateDir(id)` (kapak). `_applyTemplate` yalnız `isFreeTemplate` şemayı kabul eder, aynı id'yi dosyadaki haliyle değiştirir ve `userTemplatesProvider`'ı tazeler. Bkz. [[free_template]], [[template_provider]].
 - **Rename klasörü `LocalMediaLocalizer.worldDir` ile bulur** — ham ad Windows'ta yasak karakter taşıyan dünyalarda medya klasörüne denk gelmiyordu.
 - `userBase = dirname(AppPaths.worldsDir)` — `{dataRoot}` ya da `{dataRoot}/users/{uid}`. Medya yolları buna relatif taşınır, böylece iki cihazın profil klasörleri farklı olsa da eşleşir.
@@ -42,7 +44,7 @@ tags: [file]
 - **Restamp:** `repository.save` her yazımda `DateTime.now()` basar; `setUpdatedAt(id, ref.updatedAt)` olmasa çekilen içerik anında "biz daha yeniyiz" görünüp geri push edilirdi. Karakterlerde gerekmez — `updatedAt` payload'ın içinde taşınır.
 - **Yabancı yol** (`dropForeignPaths`, 2026-12-03): `applyItem` rebase'ten sonra arşivle gelmeyen (`item.media` dışı) ama bu cihazda var olan mutlak yolları — resimse ya da [[content_ref_index]] medya kökündeyse — boşaltır (markdown `dmt-img:` dahil). Gönderen alıcının diskindeki bir dosyayı yazıp [[local_media_localizer]] + [[content_ref_index]] ile buluta çıkaramasın. Medya kökü dışındaki resim olmayan yola ve diskte olmayan yola dokunulmaz.
 - Kök yeniden yazımı `LocalMediaLocalizer.rebase(node, fromBase, toBase)` ([[local_media_localizer]]; 2026-10-09'a kadar burada `rewriteRoots`'tu, dünya kopyalama da kullansın diye taşındı): recursive, **alan adı bilmez**, gönderenin kökü altındaki her string — markdown'a gömülü `dmt-img:` resimleri dahil — yeniden yazılır, `dmt-asset://` / `dmt-public://` ref'lerine dokunulmaz. `\` ve `/` normalize edilir (Windows ↔ POSIX).
-- `_worldExtras / _applyWorldExtras` — blob'da olmayan dünya parçaları: `installed_packages` bağlantıları ve `ui_view` (açık kartlar, filtreler, açık PDF sekmeleri, sağ sidebar, session sekmesi). `extras` da `rebase`'ten geçer. Apply tarafında da yalnız ekleme/güncelleme — peer'da olmayan paket bağlantısı yerelde kalır.
+- `_worldExtras / _applyWorldExtras` — blob'da olmayan dünya parçaları: `installed_packages` bağlantıları ve `ui_view` (açık kartlar, filtreler, açık PDF sekmeleri, sağ sidebar, session sekmesi). `extras` da `rebase`'ten geçer. Apply tarafında da yalnız ekleme/güncelleme — peer'da olmayan paket bağlantısı yerelde kalır. `player_shell: true` (dünya oyuncu kabuğuysa, 2026-12-05): alıcıda yalnız yeni kurulan dünyayı kabuk işaretler ([[worlds_dao]] `markPlayerShell`, [[role_provider]]) — dosya var olan bir dünyayı kabuğa çeviremez.
 - `buildManifest()` world satırına `viewUpdatedAt` ekler (`UiState.viewTouchedByWorld[worldId]` — Faz 2.5'ten beri anahtar id) — içerik değişmeden sadece görünüm değiştiğinde de eşleme tetiklensin diye. Alıcı bunu world satırının içerik `updatedAt`'ine yazmaz, UI state'e stamp'ler.
 - Uygulanan dünya **açık dünyaysa** `activeCampaignProvider.reload()` çağrılır — `_data` bayat kalırsa bir sonraki otomatik kayıt senkronize edilen içeriği geri eziyordu (cloud restore'un "açık dünyanın içine geri yükle" yolunun aynısı).
 - `resolveMedia` `p.isWithin` ile veri kökü dışına çıkan yolu **null** döndürür — yol geçişi savunması.

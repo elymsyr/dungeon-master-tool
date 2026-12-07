@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../application/providers/template_provider.dart';
+import '../../../core/utils/hex_color.dart';
 import '../../../domain/entities/schema/entity_category_schema.dart';
 import '../../../domain/entities/schema/world_schema.dart';
 import '../../../domain/services/free_template.dart' show guideOf, isBuiltinTemplate;
@@ -9,7 +10,6 @@ import '../../../domain/services/template_edit.dart'
     show missingOwnFields, presetUses, presetsOf;
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
-import '../database/database_screen.dart' show parseHexColor;
 import 'template_card_preview.dart';
 import 'template_edit_controller.dart';
 import 'template_layout_canvas.dart';

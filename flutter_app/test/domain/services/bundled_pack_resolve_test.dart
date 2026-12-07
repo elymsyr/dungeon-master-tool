@@ -314,6 +314,7 @@ void main() {
       'magic_category_ref': 'database filter',
       'rarity_ref': 'database filter + entity_card',
       'requires_attunement': 'entity_card',
+      'age': 'species flavor text ("Typical Lifespan") — entity_card',
       'weight_lb': 'inventory weight display',
       // R4 shipped the writer (a5e-ag Tenacious); the reader is the choice
       // dialog, which turns the player's picked ability into a save

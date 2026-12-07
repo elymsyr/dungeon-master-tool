@@ -7,9 +7,21 @@ import '../../data/database/app_database.dart';
 import '../../data/network/world_membership_service.dart';
 import '../../domain/entities/schema/builtin/builtin_dnd5e_v2_schema.dart';
 import '../../domain/repositories/campaign_repository.dart';
+import '../providers/role_provider.dart'
+    show fetchPlayerWorldIds, playerMembershipApplies;
 import 'srd_core_bootstrap.dart';
 import 'srd_core_package_bootstrap.dart';
 import 'world_meta_sync.dart';
+
+/// Bu cihazda aynı id'li, oyuncu olarak kurulmamış bir dünya var (RAPOR-4
+/// #1): kabuk onun üstüne kurulmaz.
+class WorldIdCollisionException implements Exception {
+  const WorldIdCollisionException(this.worldId);
+  final String worldId;
+
+  @override
+  String toString() => 'WorldIdCollisionException($worldId)';
+}
 
 /// "Join with code" akışını koordine eder:
 ///   1. RPC redeem_world_invite → (worldId, worldName, status). İlk seferde
@@ -109,19 +121,31 @@ class WorldJoinService {
     // "Ad (2)" ile çözülüyordu, çünkü `repository.save` isimle anahtarlıyordu;
     // sonucu, aynı dünyanın telefonda ve laptop'ta farklı ada sahip olmasıydı.
     final existingById = await db.worldsDao.getById(worldId);
+    final uid = supabase.auth.currentUser?.id;
+    if (existingById != null &&
+        (uid == null ||
+            !await playerMembershipApplies(
+                db.worldsDao, worldId, () => fetchPlayerWorldIds(uid)))) {
+      throw WorldIdCollisionException(worldId);
+    }
     final localName = existingById?.worldName ?? worldName;
     if (existingById == null) {
-      await db.worldsDao.upsert(
-        WorldsCompanion.insert(
-          id: worldId,
-          worldName: localName,
-          // Şablon id'si yerel satıra da yazılır: `load()` SRD self-heal'i ve
-          // built-in kategori overlay'i buna bakıyor.
-          templateId: Value(templateId),
-          createdAt: Value(now),
-          updatedAt: Value(now),
-        ),
-      );
+      // Satır ve kabuk işareti birlikte: işaretsiz kabuk oyuncu dünyası
+      // sayılmaz.
+      await db.transaction(() async {
+        await db.worldsDao.upsert(
+          WorldsCompanion.insert(
+            id: worldId,
+            worldName: localName,
+            // Şablon id'si yerel satıra da yazılır: `load()` SRD self-heal'i
+            // ve built-in kategori overlay'i buna bakıyor.
+            templateId: Value(templateId),
+            createdAt: Value(now),
+            updatedAt: Value(now),
+          ),
+        );
+        await db.worldsDao.markPlayerShell(worldId);
+      });
     }
 
     if (meta != null) {

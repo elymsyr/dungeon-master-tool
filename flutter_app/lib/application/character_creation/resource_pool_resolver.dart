@@ -110,3 +110,34 @@ int? _resolveValue(
   }
   return null;
 }
+
+/// `granted_pool_uses_remaining` after a rest (a missing id = full). Pools
+/// are the resolved sheet's rows (`pool_ref`, `max`, `recharge`):
+/// `short_rest` refills on any rest, `long_rest` on a Long Rest, and
+/// `short_rest_one` gives one use back on a Short Rest and all on a Long Rest
+/// (SRD 5.2.1 Rage, Channel Divinity, Wild Shape, Second Wind).
+Map<String, int> rechargePoolUses(
+  Map<String, int> remaining,
+  List<Map<String, dynamic>> pools, {
+  required bool long,
+}) {
+  final out = Map<String, int>.from(remaining);
+  for (final p in pools) {
+    final id = p['pool_ref'];
+    if (id is! String || !out.containsKey(id)) continue;
+    final recharge = p['recharge']?.toString();
+    if (recharge == 'short_rest' ||
+        (long && (recharge == 'long_rest' || recharge == 'short_rest_one'))) {
+      out.remove(id);
+    } else if (recharge == 'short_rest_one') {
+      final max = p['max'] is int ? p['max'] as int : 0;
+      final next = out[id]! + 1;
+      if (next >= max) {
+        out.remove(id);
+      } else {
+        out[id] = next;
+      }
+    }
+  }
+  return out;
+}

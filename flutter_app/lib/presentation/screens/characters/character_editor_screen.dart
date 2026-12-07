@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import '../../../application/character_creation/level_up_planner.dart';
 import '../../../application/character_creation/multiclass_helper.dart';
 import '../../../application/character_creation/pending_choices.dart';
+import '../../../application/character_creation/resource_pool_resolver.dart';
 import '../../../application/providers/account_gate.dart';
 import '../../../application/providers/auth_provider.dart';
 import '../../../application/providers/campaign_provider.dart';
@@ -1474,6 +1475,8 @@ class _CharacterEditorScreenState
       final nextStat = statBlock is Map
           ? Map<String, dynamic>.from(statBlock)
           : null;
+      final baseAbilities = updated['base_abilities'];
+      final hasBase = baseAbilities is Map && baseAbilities.isNotEmpty;
       for (final entry in bumps.entries) {
         final code = entry.key;
         final lower = code.toLowerCase();
@@ -1481,8 +1484,12 @@ class _CharacterEditorScreenState
           updated[lower] = _asInt(updated[lower]) + entry.value;
         } else if (updated.containsKey(code)) {
           updated[code] = _asInt(updated[code]) + entry.value;
-        } else {
-          updated[lower] = (_asInt(updated[lower], 10)) + entry.value;
+        } else if (!hasBase &&
+            nextStat?[code] == null &&
+            nextStat?[lower] == null) {
+          // Only a character that keeps the score nowhere else gets a new
+          // key: `10 + bump` shadowed the real score (RAPOR-5 #3).
+          updated[lower] = 10 + entry.value;
         }
         if (nextStat != null) {
           final at = nextStat[code] ?? nextStat[lower];
@@ -1505,18 +1512,10 @@ class _CharacterEditorScreenState
         // Kept alongside the raw writes above, which remain the legacy-char
         // fallback; the two display paths are mutually exclusive on
         // `hasBaseAbilities`, so there is no double-count.
-        final raw = updated['feat_asi_choices'];
-        final map =
-            raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
-        final fid = choice.sourceEntityId!;
-        final prev = map[fid];
-        final rec =
-            prev is Map ? Map<String, dynamic>.from(prev) : <String, dynamic>{};
-        for (final entry in bumps.entries) {
-          rec[entry.key.toUpperCase()] = entry.value;
-        }
-        map[fid] = rec;
-        updated['feat_asi_choices'] = map;
+        // Summed per feat; each resolution runs once (the pending is removed
+        // below), so a repeatable feat's second pick adds instead of replacing.
+        updated['feat_asi_choices'] = addFeatAsiPick(
+            updated['feat_asi_choices'], choice.sourceEntityId!, bumps);
       } else if (choice.kind != PendingChoiceKind.featAsi) {
         // Plain ASI (non-feat): fold into `base_abilities` too — the resolver's
         // sole ability base — but only when it is already populated, so we
@@ -1818,6 +1817,23 @@ class _CharacterEditorScreenState
         next.add(p.toMap());
       }
       updated['pending_choices'] = next;
+    }
+    // SRD 5.2.1 Level Advancement: a higher CON modifier raises the HP
+    // maximum by 1 per character level (RAPOR-5 #3).
+    final after = character.copyWith(
+      entity: character.entity.copyWith(fields: updated),
+    );
+    final level = _asInt(updated['level'], 1);
+    // A pick that brings an HP grant (Tough, a Draconic subclass) adds it for
+    // every level already reached (RAPOR-5 #10).
+    final conGain = (_conModifier(after) - _conModifier(character)) * level +
+        hpGrantBonus(_resolveMemo(after), level) -
+        hpGrantBonus(_resolveMemo(character), level);
+    if (conGain > 0) {
+      final (hp, maxHp) = _readHp(updated);
+      if (maxHp > 0) {
+        updated.addAll(_writeHp(updated, hp: hp + conGain, maxHp: maxHp + conGain));
+      }
     }
     _mutate(character.copyWith(
       entity: character.entity.copyWith(fields: updated),
@@ -2408,20 +2424,9 @@ class _CharacterEditorScreenState
     // CON modifier consistently with SRD §1.5. We no longer need the full
     // ability map / feat list / spell list because the dialog dropped its
     // interactive pickers; everything else becomes a pending choice.
-    final statBlock = base.entity.fields['stat_block'];
-    final statBlockMap =
-        statBlock is Map ? Map<String, dynamic>.from(statBlock) : null;
-    int asInt(Object? raw) {
-      if (raw is int) return raw;
-      if (raw is String) return int.tryParse(raw) ?? 0;
-      return 0;
-    }
-
-    final conRaw = base.entity.fields['con'] ??
-        base.entity.fields['CON'] ??
-        statBlockMap?['CON'] ??
-        statBlockMap?['con'];
-    final currentCon = asInt(conRaw).clamp(1, 30);
+    // Same reading as the rests (resolver first): a stray top-level `con`
+    // gave an ASI'd wizard character CON 12 here (RAPOR-5 #3).
+    final currentCon = (_readAbilityScores(base)['CON'] ?? 10).clamp(1, 30);
 
     final result = await LevelUpDialog.show(
       context,
@@ -2438,12 +2443,16 @@ class _CharacterEditorScreenState
 
     var updated = Map<String, dynamic>.from(base.entity.fields);
 
-    if (result.hpDelta > 0) {
+    // HP grants per level (Tough, Dwarven Toughness) follow the new levels
+    // too (RAPOR-5 #10); a grant this level brings arrives via its pick.
+    final hpGain = result.hpDelta +
+        _resolveMemo(base).hpBonusPerLevel * (toLvl - fromLvl);
+    if (hpGain > 0) {
       final (currentHp, currentMaxHp) = _readHp(updated);
       updated = _writeHp(
         updated,
-        hp: currentHp + result.hpDelta,
-        maxHp: currentMaxHp + result.hpDelta,
+        hp: currentHp + hpGain,
+        maxHp: currentMaxHp + hpGain,
       );
     }
 
@@ -2462,7 +2471,7 @@ class _CharacterEditorScreenState
       final newMaxHd = totalCharacterLevel(postClassLevels);
       final prevTotal = newMaxHd - levelsGained;
       final prevHd = updated.containsKey('hit_dice_remaining')
-          ? asInt(updated['hit_dice_remaining'])
+          ? _asInt(updated['hit_dice_remaining'])
           : (prevTotal < 0 ? 0 : prevTotal);
       updated['hit_dice_remaining'] =
           (prevHd + levelsGained).clamp(0, newMaxHd);
@@ -2474,38 +2483,25 @@ class _CharacterEditorScreenState
     // restore slots), then adds the per-spell-level delta as fresh capacity
     // — clamped to the new max.
     //
-    // Multi-caster override: when the character has two or more caster
-    // classes, the planner's single-class slot map is wrong. Compute the
-    // combined caster level table off `class_levels` (Warlock pact slots
-    // stay separate — they ride on their own pool field).
-    final blendedNow = multiclassSpellSlotsFor(
+    // The map is the whole character's — the multiclass table (or the single
+    // caster's own) plus the Warlock's pact slots, which share `spell_slots`
+    // — taken before and after this level-up by the same function. Using only
+    // the levelled class's table wiped a Wizard's slots when it took Warlock,
+    // and an empty "before" refilled spent slots (RAPOR-5 #1).
+    Entity? subclassFor(String id) => id == classId ? subclassEntity : null;
+    final newSlots = characterSpellSlots(
       classLevels: postClassLevels,
       entities: entities,
+      subclassFor: subclassFor,
     );
-    Map<int, int>? newSlots;
-    Map<int, int>? prevSlotsOverride;
-    if (blendedNow != null) {
-      newSlots = blendedNow;
-      // Recompute the previous blended map by reverting the target class
-      // back to its from-level so the slot delta = blendedNow - prev.
-      if (targetClassId != null) {
-        final prevClassLevels = {
-          ...postClassLevels,
-          targetClassId: plan.fromLevel,
-        };
-        prevSlotsOverride = multiclassSpellSlotsFor(
-              classLevels: prevClassLevels,
-              entities: entities,
-            ) ??
-            const {};
-      }
-    } else {
-      newSlots = plan.newSpellSlots;
-    }
-    if (newSlots != null && newSlots.isNotEmpty) {
-      final prevSlots = prevSlotsOverride ??
-          plan.prevSpellSlots ??
-          const <int, int>{};
+    final prevSlots = characterSpellSlots(
+      classLevels: classId != null && postClassLevels.containsKey(classId)
+          ? {...postClassLevels, classId: plan.fromLevel}
+          : postClassLevels,
+      entities: entities,
+      subclassFor: subclassFor,
+    );
+    if (newSlots.isNotEmpty) {
       // Source of truth is `spell_slots` field with shape
       // {max: {...}, remaining: {...}}. Read prev remaining from there.
       final prevSlotsField = updated['spell_slots'];
@@ -3103,9 +3099,9 @@ class _CharacterEditorScreenState
     final hasBaseAbilities =
         character.entity.fields['base_abilities'] is Map &&
             (character.entity.fields['base_abilities'] as Map).isNotEmpty;
-    final eff = hasBaseAbilities
-        ? ref.read(effectiveCharacterProvider(character.id))
-        : null;
+    // The character given, not the saved one: the provider lags the working
+    // copy until autosave, so an ASI just picked was missing here.
+    final eff = hasBaseAbilities ? _resolveMemo(character) : null;
     final resolved = eff?.effectiveAbilities ?? const <String, int>{};
     final out = <String, int>{};
     final stat = character.entity.fields['stat_block'];
@@ -3131,25 +3127,40 @@ class _CharacterEditorScreenState
     Map<String, dynamic> updated, {
     required bool long,
   }) {
-    final remaining = Map<String, int>.from(
-      _readGrantedPoolRemaining(character),
-    );
-    if (remaining.isEmpty) return;
+    final before = _readGrantedPoolRemaining(character);
+    if (before.isEmpty) return;
     final effective = ref.read(effectiveCharacterProvider(character.id));
     if (effective == null) return;
-    for (final p in effective.resourcePools) {
-      final id = p['pool_ref'];
-      if (id is! String) continue;
-      final recharge = p['recharge']?.toString();
-      if (recharge == 'short_rest' || (long && recharge == 'long_rest')) {
-        remaining.remove(id);
-      }
-    }
+    final remaining =
+        rechargePoolUses(before, effective.resourcePools, long: long);
     if (remaining.isEmpty) {
       updated.remove('granted_pool_uses_remaining');
     } else {
       updated['granted_pool_uses_remaining'] = remaining;
     }
+  }
+
+  /// Dinlenmede `spell_slots.remaining`: uzun dinlenme hepsini, kısa
+  /// dinlenme yalnız Warlock pact yuvalarını geri verir (SRD 5.2.1).
+  void _restoreSpellSlots(
+    Character character,
+    Map<String, dynamic> updated, {
+    required bool long,
+  }) {
+    final (max, remaining) = _readSpellSlotsState(character);
+    if (max == null) return;
+    final pact = long
+        ? null
+        : pactSpellSlots(
+            classLevels: _readClassLevels(character),
+            entities: _activeEntities(character),
+          );
+    if (pact != null && pact.isEmpty) return;
+    final next = restedSpellSlots(max, remaining, pact: pact);
+    updated['spell_slots'] = {
+      'max': {for (final e in max.entries) '${e.key}': e.value},
+      'remaining': {for (final e in next.entries) '${e.key}': e.value},
+    };
   }
 
   Future<void> _shortRest(Character character) async {
@@ -3164,7 +3175,10 @@ class _CharacterEditorScreenState
         ? _asInt(fields['hit_dice_remaining'], maxHd)
         : maxHd;
 
-    if (hdRemaining <= 0 || dieMax <= 0) {
+    // Zarsız da dinlenilir: dialog atlanır ama havuzlar ve pact yuvaları
+    // yine dolar (RAPOR-5 #2 — eskiden burada dönülüyordu).
+    final noDice = hdRemaining <= 0 || dieMax <= 0;
+    if (noDice) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(dieMax <= 0
@@ -3172,15 +3186,16 @@ class _CharacterEditorScreenState
               : L10n.of(context)!.charNoHitDiceLeft),
         ),
       );
-      return;
     }
 
-    final spent = await _ShortRestDialog.show(
-      context,
-      hdRemaining: hdRemaining,
-      dieMax: dieMax,
-      conMod: conMod,
-    );
+    final spent = noDice
+        ? const _ShortRestSpend(dice: 0, restored: 0)
+        : await _ShortRestDialog.show(
+            context,
+            hdRemaining: hdRemaining,
+            dieMax: dieMax,
+            conMod: conMod,
+          );
     if (spent == null || !mounted) return;
     final dice = spent.dice;
     final restored = spent.restored;
@@ -3192,6 +3207,7 @@ class _CharacterEditorScreenState
     // Sıfır hit dice harcanan kısa dinlenme de geçerli bir dinlenmedir —
     // havuzlar yine tazelenir.
     _rechargePools(character, updated, long: false);
+    _restoreSpellSlots(character, updated, long: false);
     _mutate(character.copyWith(
       entity: character.entity.copyWith(fields: updated),
     ));
@@ -3205,8 +3221,10 @@ class _CharacterEditorScreenState
     final hdRemaining = fields.containsKey('hit_dice_remaining')
         ? _asInt(fields['hit_dice_remaining'], maxHd)
         : maxHd;
-    final regained = (maxHd ~/ 2).clamp(1, maxHd);
-    final newHd = (hdRemaining + regained).clamp(0, maxHd);
+    // SRD 5.2.1 Long Rest: all spent Hit Point Dice come back (the half was
+    // the 2014 rule).
+    final newHd = maxHd;
+    final regained = (maxHd - hdRemaining).clamp(0, maxHd);
 
     final confirm = await showDialog<bool>(
       context: context,
@@ -3232,6 +3250,7 @@ class _CharacterEditorScreenState
     final updated = maxHp > 0 ? _writeHp(fields, hp: maxHp) : {...fields};
     updated['hit_dice_remaining'] = newHd;
     _rechargePools(character, updated, long: true);
+    _restoreSpellSlots(character, updated, long: true);
     _mutate(character.copyWith(
       entity: character.entity.copyWith(fields: updated),
     ));

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../domain/entities/entity.dart';
 import 'caster_progression.dart';
 
@@ -20,7 +22,7 @@ class MulticlassPrereq {
 /// check them against [abilityScores]. Treats the ability-ref list as
 /// **AND** when [classEntity] declares more than one slot (Paladin/Ranger
 /// pattern), **OR** only when the class explicitly declares
-/// `multiclass_prereq_any_of: true` (Fighter STR or DEX, Monk DEX or WIS).
+/// `multiclass_prereq_any_of: true` (Fighter: STR or DEX).
 ///
 /// [abilityScores] keys may be uppercase ('STR') or class-entity-name
 /// ('Strength') — both forms are checked.
@@ -41,6 +43,13 @@ MulticlassPrereq checkMulticlassPrereq({
 
   final abilityNames = <String>[];
   for (final ref in raw) {
+    // A built pack stores the ref as the ability's id (the SRD classes do):
+    // skipping it left every SRD class with no prereq at all.
+    if (ref is String) {
+      final name = entities[ref]?.name;
+      if (name != null) abilityNames.add(name);
+      continue;
+    }
     if (ref is! Map) continue;
     final inline = ref['name'];
     if (inline is String && inline.isNotEmpty) {
@@ -167,11 +176,64 @@ Map<int, int>? multiclassSpellSlotsFor({
   return defaultSpellSlotsByLevel(CasterKind.full, lvl);
 }
 
+/// Every slot the character has (`{spellLevel: count}`): the multiclass table
+/// — or, with a single caster class, that class's own table — plus the
+/// Warlock's pact slots, added level by level (SRD 5.2.1 Multiclassing →
+/// Pact Magic: the two pools are used together). [subclassFor] names the
+/// archetype a class casts through (Eldritch Knight), as the planner does.
+Map<int, int> characterSpellSlots({
+  required Map<String, int> classLevels,
+  required Map<String, Entity> entities,
+  Entity? Function(String classId)? subclassFor,
+}) {
+  final out = <int, int>{};
+  void add(Map<int, int> slots) =>
+      slots.forEach((k, v) => out[k] = (out[k] ?? 0) + v);
+  final blended =
+      multiclassSpellSlotsFor(classLevels: classLevels, entities: entities);
+  if (blended != null) add(blended);
+  for (final MapEntry(key: id, value: lvl) in classLevels.entries) {
+    if (lvl <= 0) continue;
+    final cls = entities[id];
+    final sub = subclassFor?.call(id);
+    // Without a blended table each class brings its own (a non-caster's is
+    // empty); with one, only the pact slots are still separate.
+    if (blended == null || effectiveCasterKind(cls, sub) == CasterKind.pact) {
+      add(spellSlotsForClass(cls, lvl, subclass: sub));
+    }
+  }
+  return out;
+}
+
+/// Only the Warlock's pact slots (`{spellLevel: count}`), the part of
+/// [characterSpellSlots] a Short Rest also restores (SRD 5.2.1 Pact Magic).
+Map<int, int> pactSpellSlots({
+  required Map<String, int> classLevels,
+  required Map<String, Entity> entities,
+}) => {
+  for (final MapEntry(key: id, value: lvl) in classLevels.entries)
+    if (lvl > 0 && effectiveCasterKind(entities[id], null) == CasterKind.pact)
+      ...spellSlotsForClass(entities[id], lvl),
+};
+
+/// `spell_slots.remaining` after a rest (a missing level counts as full). A
+/// Long Rest ([pact] null) returns every slot; a Short Rest gives back up to
+/// [pact] slots per level. Spent slots of one level are not told apart, so a
+/// shared level gets the pact ones back first.
+Map<int, int> restedSpellSlots(
+  Map<int, int> max,
+  Map<int, int>? remaining, {
+  Map<int, int>? pact,
+}) => {
+  for (final MapEntry(key: l, value: m) in max.entries)
+    l: pact == null ? m : min(m, (remaining?[l] ?? m) + (pact[l] ?? 0)),
+};
+
 /// SRD §1.10 Multiclass Spellcaster table input — sum of class levels
 /// weighted by their `caster_kind`:
 ///   - full caster (Bard/Cleric/Druid/Sorcerer/Wizard): full level
-///   - half caster (Paladin/Ranger): floor(level/2), with the exception
-///     that the Ranger/Paladin contribute starting at L2 (level 1 gives 0)
+///   - half caster (Paladin/Ranger): half the level, rounded up (SRD 5.2.1;
+///     the 2014 rule rounded down and skipped level 1 — RAPOR-5 #11)
 ///   - third caster (Arcane Trickster, Eldritch Knight): floor(level/3),
 ///     starting at L3
 ///   - pact (Warlock): not folded in — Warlock keeps its own pact slots.
@@ -192,7 +254,7 @@ int combinedCasterLevel({
       case 'full':
         total += lvl;
       case 'half':
-        if (lvl >= 2) total += lvl ~/ 2;
+        total += (lvl + 1) ~/ 2;
       case 'third':
         if (lvl >= 3) total += lvl ~/ 3;
     }

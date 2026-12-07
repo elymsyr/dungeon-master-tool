@@ -506,7 +506,13 @@ class CombatNotifier extends StateNotifier<CombatState>
     if (enc == null) return;
     pushUndo(state);
     final updated = enc.combatants.where((c) => c.id != combatantId).toList();
-    _updateEncounter(enc.copyWith(combatants: updated));
+    // Aktifin önündeki silinirse sıra aynı kişide kalsın; aktifin kendisi silinirse
+    // sıradaki aktif olur, sona taşarsa başa döner.
+    final i = enc.combatants.indexWhere((c) => c.id == combatantId);
+    var t = enc.turnIndex;
+    if (i >= 0 && i < t) t--;
+    if (t >= updated.length) t = updated.isEmpty ? -1 : 0;
+    _updateEncounter(enc.copyWith(combatants: updated, turnIndex: t));
     _saveAndNotify();
   }
 
@@ -687,9 +693,11 @@ class CombatNotifier extends StateNotifier<CombatState>
         final sign = m.group(1) == '-' ? -1 : 1;
         final n = (m.group(2) == null || m.group(2)!.isEmpty)
             ? 1
-            : int.parse(m.group(2)!);
-        final sides = int.parse(m.group(3)!);
-        if (sides <= 0 || n <= 0) continue;
+            : int.tryParse(m.group(2)!) ?? 0;
+        final sides = int.tryParse(m.group(3)!) ?? 0;
+        // Kart paketten / `.dmtz`'den gelebilir: sınırsız zar UI'ı dondurur,
+        // 2^32'den büyük yüz `nextInt`'i patlatır (RAPOR-3 #14).
+        if (sides <= 0 || n <= 0 || n > 100 || sides > 1000) continue;
         var sum = 0;
         for (var i = 0; i < n; i++) {
           sum += _rng.nextInt(sides) + 1;
@@ -698,7 +706,7 @@ class CombatNotifier extends StateNotifier<CombatState>
       } else if (m.group(5) != null) {
         // Flat integer term
         final sign = m.group(4) == '-' ? -1 : 1;
-        total += sign * int.parse(m.group(5)!);
+        total += sign * (int.tryParse(m.group(5)!) ?? 0);
       }
     }
     return total;
@@ -715,7 +723,7 @@ class CombatNotifier extends StateNotifier<CombatState>
     for (final m in _diceSpecRegex.allMatches(s)) {
       if (m.group(5) != null) {
         final sign = m.group(4) == '-' ? -1 : 1;
-        total += sign * int.parse(m.group(5)!);
+        total += sign * (int.tryParse(m.group(5)!) ?? 0);
       }
     }
     return total;

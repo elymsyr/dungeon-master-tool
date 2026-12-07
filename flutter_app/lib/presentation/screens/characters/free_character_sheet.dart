@@ -52,6 +52,7 @@ import '../database/entity_card.dart'
         EntityCardCollapsibleGroupCard,
         EntityCardCollapsibleGroupCardState,
         EntityCardSectionHeading,
+        fitGridColumns,
         splitFieldRows;
 import '../hub/characters_tab.dart' show showCharacterSettingsDialog;
 import '../hub/settings_tab.dart';
@@ -973,15 +974,17 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
               name: tx.tr(ContentTranslator.schemaScope, grp.name),
             ),
             palette: palette,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: _fields(
-                fieldsIn(card, grp.groupId),
-                phone ? 1 : grp.gridColumns,
-                card,
-                character,
-                entities,
-                g,
+            child: LayoutBuilder(
+              builder: (_, box) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: _fields(
+                  fieldsIn(card, grp.groupId),
+                  phone ? 1 : fitGridColumns(grp.gridColumns, box.maxWidth),
+                  card,
+                  character,
+                  entities,
+                  g,
+                ),
               ),
             ),
           ),

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../application/providers/entity_provider.dart';
 import '../../../application/providers/projection_provider.dart';
 import '../../../application/services/map_image_upload.dart';
+import '../../../core/utils/hex_color.dart';
 import '../../../core/utils/screen_type.dart';
 import '../../../domain/entities/mind_map.dart';
 import '../../../domain/value_objects/asset_ref.dart';
@@ -832,11 +833,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
   static final _catColorCache = <String, Color>{};
 
   Color _parseCatColor(String hex) {
-    return _catColorCache.putIfAbsent(hex, () {
-      var h = hex.replaceAll('#', '');
-      if (h.length == 6) h = 'FF$h';
-      return Color(int.parse(h, radix: 16));
-    });
+    return _catColorCache.putIfAbsent(hex, () => parseHexColor(hex));
   }
 
   Widget _buildImagePlaceholder(DmToolColors palette) {
@@ -1262,7 +1259,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
           spacing: 8,
           runSpacing: 8,
           children: colors.map((hex) {
-            final c = Color(int.parse(hex.replaceAll('#', 'FF'), radix: 16));
+            final c = parseHexColor(hex);
             return GestureDetector(
               onTap: () {
                 widget.notifier.updateWorkspaceColor(n.id, hex);

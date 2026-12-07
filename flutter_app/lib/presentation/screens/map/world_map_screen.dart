@@ -11,6 +11,7 @@ import '../../../application/providers/entity_provider.dart';
 import '../../../application/providers/projection_provider.dart';
 import '../../../application/providers/role_provider.dart';
 import '../../../application/services/pending_write_buffer.dart';
+import '../../../core/utils/hex_color.dart';
 import '../../../domain/entities/entity.dart';
 import '../../../domain/entities/map_data.dart';
 import '../../../domain/entities/online/world_role.dart';
@@ -2637,7 +2638,7 @@ final Map<String, Color> _hexColorCache = <String, Color>{};
 Color _parseHexColor(String hex) {
   return _hexColorCache.putIfAbsent(
     hex,
-    () => Color(int.parse(hex.replaceAll('#', 'FF'), radix: 16)),
+    () => parseHexColor(hex),
   );
 }
 

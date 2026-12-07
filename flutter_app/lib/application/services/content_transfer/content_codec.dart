@@ -200,6 +200,8 @@ class ContentCodec {
       ],
       'ui_view': exportWorldUiView(_ref.read(uiStateProvider), worldId),
       'section_stamps': (await _sectionStamps(worldId)).toJson(),
+      // Oyuncu kabuğu öteki cihazda da kabuk (RAPOR-4 #1).
+      if (await _db.worldsDao.isPlayerShell(worldId)) 'player_shell': true,
     };
   }
 
@@ -248,6 +250,21 @@ class ContentCodec {
   /// Medya dosyaları çağıran tarafından önceden diske açılmış olmalıdır;
   /// burada yalnız payload içindeki yollar gönderenin kökünden bizimkine
   /// çevrilir.
+  /// Dosyadaki karakter ya da paket bu cihazdakinden eskiyse yereldekinin
+  /// damgası, değilse null. İkisi tek parça yazılıyor: yanlış seçilen eski
+  /// bir yedek level-up'ı ya da sonradan eklenen kartları sessizce geri
+  /// alıyordu (RAPOR-2 #3). Çağıran sormalı. Dünya bölüm bölüm birleşiyor.
+  Future<DateTime?> newerLocal(ContentItemRef ref) async {
+    final local = switch (ref.type) {
+      ContentItemType.character =>
+        (await _db.worldCharactersDao.getById(ref.id))?.updatedAt,
+      ContentItemType.package =>
+        (await _db.packagesDao.getById(ref.id))?.updatedAt,
+      _ => null,
+    };
+    return local != null && local.isAfter(ref.updatedAt) ? local : null;
+  }
+
   Future<void> applyItem(ContentItemPayload item) async {
     await _flushPending();
     final shipped = {
@@ -403,8 +420,15 @@ class ContentCodec {
       if (existing.updatedAt.isAfter(effectiveUpdatedAt)) {
         effectiveUpdatedAt = existing.updatedAt;
       }
+      // Dosyadan gelen kartlar özgün damgalarıyla yazıldı; online dünyada
+      // watermark'ın altında kalıp buluta hiç çıkmazlardı (RAPOR-2 #6).
+      if (existing.isOnline) await _db.worldsDao.clearCloudPushAt(ref.id);
     } else {
       await _ref.read(campaignRepositoryProvider).save(ref.id, payload);
+      // Yalnız yeni dünyada: dosya var olan bir dünyayı kabuğa çeviremez.
+      if (extras['player_shell'] == true) {
+        await _db.worldsDao.markPlayerShell(ref.id);
+      }
     }
     await _db.worldsDao.setUpdatedAt(ref.id, effectiveUpdatedAt);
     await _applyWorldExtras(ref, ref.id, extras);

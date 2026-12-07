@@ -47,6 +47,8 @@ List<Map<String, dynamic>> srdSpecies() => [
             {'sense_ref': lookup('sense', 'Darkvision'), 'range_ft': 60},
           ],
           'granted_damage_resistances': [lookup('damage-type', 'Poison')],
+          // SRD 5.2.1 Dwarven Toughness: +1 HP max per level (RAPOR-5 #10).
+          'hp_bonus_per_level': 1,
           'trait_refs': [
             ref('trait', 'Dwarven Resilience'),
             ref('trait', 'Dwarven Toughness'),

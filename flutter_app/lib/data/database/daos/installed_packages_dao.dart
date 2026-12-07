@@ -30,8 +30,11 @@ class InstalledPackagesDao extends DatabaseAccessor<AppDatabase>
       into(installedPackages).insertOnConflictUpdate(
           row.copyWith(updatedAt: stampedNow(row.updatedAt)));
 
+  // Tombstone anahtarı `(table_name, row_id)`: aynı paket iki dünyadan
+  // kaldırılınca yalnız paket id'si birini ezerdi (RAPOR-2 #7). Push `/`'dan
+  // sonrasını paket id'si olarak okur.
   Future<int> deleteOne(String worldId, String packageId) async {
-    await recordTombstone('world_installed_packages', packageId,
+    await recordTombstone('world_installed_packages', '$worldId/$packageId',
         worldId: worldId);
     return (delete(installedPackages)
           ..where((t) =>
@@ -40,7 +43,8 @@ class InstalledPackagesDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<int> deleteByWorld(String worldId) async {
-    final ids = (await getByWorld(worldId)).map((e) => e.packageId);
+    final ids =
+        (await getByWorld(worldId)).map((e) => '$worldId/${e.packageId}');
     await recordTombstones('world_installed_packages', ids, worldId: worldId);
     return (delete(installedPackages)..where((t) => t.worldId.equals(worldId)))
         .go();

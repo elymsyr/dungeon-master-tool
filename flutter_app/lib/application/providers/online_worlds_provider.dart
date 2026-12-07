@@ -4,8 +4,10 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
 import '../../core/config/supabase_config.dart';
 import '../../core/utils/error_format.dart';
+import '../../data/database/database_provider.dart';
 import 'auth_provider.dart';
 import 'connectivity_provider.dart';
+import 'role_provider.dart' show playerMembershipApplies;
 
 /// Aktif Supabase user'ı için üye olduğu (online) world id'lerinin set'i.
 /// Mirror push hook'ları (campaign + character provider) bu set'i kontrol
@@ -37,13 +39,26 @@ class OnlineWorldIdsNotifier extends StateNotifier<Set<String>> {
         _ref,
         () => Supabase.instance.client
             .from('world_members')
-            .select('world_id')
+            .select('world_id, role')
             .eq('user_id', auth.uid),
       );
+      final players = [
+        for (final row in (rows as List))
+          if (row['role'] == 'player' && row['world_id'] is String)
+            row['world_id'] as String,
+      ];
+      final worlds = _ref.read(appDatabaseProvider).worldsDao;
       final ids = <String>{};
-      for (final row in (rows as List)) {
+      for (final row in rows) {
         final id = (row as Map)['world_id'];
-        if (id is String) ids.add(id);
+        if (id is! String) continue;
+        // RAPOR-4 #1: aynı id'li kendi yerel dünyam online sayılmasın —
+        // karakterlerim başkasının dünyasına gönderilirdi.
+        if (row['role'] == 'player' &&
+            !await playerMembershipApplies(worlds, id, () async => players)) {
+          continue;
+        }
+        ids.add(id);
       }
       state = ids;
     } catch (e) {

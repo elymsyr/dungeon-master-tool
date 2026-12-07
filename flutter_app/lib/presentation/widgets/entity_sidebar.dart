@@ -7,6 +7,7 @@ import '../../application/providers/builtin_package_provider.dart';
 import '../../application/providers/content_translator_provider.dart';
 import '../../application/providers/character_provider.dart'
     show kPlayerCategorySlugs;
+import '../../core/utils/hex_color.dart';
 import '../../core/utils/screen_type.dart';
 import '../../application/providers/entity_provider.dart';
 import '../../application/providers/entity_sidebar_provider.dart';
@@ -1570,14 +1571,7 @@ class _EntitySidebarState extends ConsumerState<EntitySidebar> {
     ).whenComplete(nameController.dispose);
   }
 
-  Color _parseColor(String hex) {
-    try {
-      final clean = hex.replaceFirst('#', '');
-      return Color(int.parse('FF$clean', radix: 16));
-    } catch (_) {
-      return Colors.grey;
-    }
-  }
+  Color _parseColor(String hex) => parseHexColor(hex, fallback: Colors.grey);
 
   /// Single entity row used by the sidebar list. [dimmed] = true for the
   /// "Other entities" section shown below the matches when a search query
@@ -1836,14 +1830,7 @@ class _CategoryFilterPanel extends StatelessWidget {
     required this.onClearAll,
   });
 
-  Color _parseColor(String hex) {
-    try {
-      final clean = hex.replaceFirst('#', '');
-      return Color(int.parse('FF$clean', radix: 16));
-    } catch (_) {
-      return Colors.grey;
-    }
-  }
+  Color _parseColor(String hex) => parseHexColor(hex, fallback: Colors.grey);
 
   @override
   Widget build(BuildContext context) {

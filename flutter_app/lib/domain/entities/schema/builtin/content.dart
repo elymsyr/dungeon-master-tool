@@ -598,6 +598,9 @@ EntityCategorySchema _classCategory(String schemaId, String now, int orderIndex)
       const ['ability'], isList: true, g: grpProgression);
   fb.integer('multiclass_prereq_min_score', 'Multiclass Prereq Min Score',
       min: 1, max: 30, g: grpProgression);
+  // Fighter: Strength *or* Dexterity — any one listed ability is enough.
+  fb.boolean('multiclass_prereq_any_of', 'Multiclass Prereq: Any One',
+      g: grpProgression);
   fb.markdown('multiclass_requirements', 'Multiclass Requirements (narrative)', g: grpProgression);
   // SRD s.25: when this class is taken via multiclass, only this proficiency
   // subset is granted (e.g. Barbarian multiclass = shields + martial weapons,

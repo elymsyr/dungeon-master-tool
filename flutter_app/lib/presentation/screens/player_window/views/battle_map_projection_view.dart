@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../application/providers/turn_control_provider.dart';
 import '../../../../application/services/asset_ref_resolver.dart';
+import '../../../../core/utils/hex_color.dart';
 import '../../../../domain/entities/projection/battle_map_snapshot.dart';
 import '../../../../domain/entities/projection/projection_item.dart';
 import '../../../../domain/value_objects/asset_ref.dart';
@@ -1631,11 +1632,7 @@ class _InitiativeRow extends StatelessWidget {
     );
   }
 
-  static Color _hexColor(String hex) {
-    var clean = hex.replaceFirst('#', '');
-    if (clean.length == 6) clean = 'FF$clean';
-    return Color(int.parse(clean, radix: 16));
-  }
+  static Color _hexColor(String hex) => parseHexColor(hex);
 }
 
 /// Single condition badge — soft rounded art tile with the turn count in

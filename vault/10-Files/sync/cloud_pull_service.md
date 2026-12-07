@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/cloud_pull_service.dart
 layer: application
 language: dart
 status: active
-updated: 2026-10-02
+updated: 2026-12-05
 tags: [file]
 ---
 
@@ -44,6 +44,7 @@ tags: [file]
 - **Sayfalama:** sunucu tablo başına `_page` (500) satır döner ve bir tablo dolduysa turun kesme noktasını o tablonun son satırına çeker — dönen paket hep tutarlı bir revizyon aralığı. `pullWorld` `complete` gelene kadar döner, `_maxRounds` (200) güvenlik freni.
 - **Sayfa + damga tek transaction:** yarıda kalan uygulama `cloud_revision`'ı ilerletmez, aynı sayfa yeniden gelir. Medya çözümü (dosya sistemi) transaction'ın **dışında** yapılıyor; yazma kilidi disk I/O'su kadar açık kalmasın.
 - **Çatışma — son düzenleyen kazanır (§2.8):** yerel `updated_at` gelenden büyük **ya da eşitse** satır atılır. Eşitlik de atlanıyor: aynı zamanlı iki yazma zaten ayırt edilemez, gereksiz yazma yapılmıyor.
+- **Satır kendi dünyasında/paketinde kalır (2026-12-05, RAPOR-2 #2).** `_write(..., scope:)`: aynı id'li yerel satır başka bir dünyada (`world_id`) ya da pakette (`package_id`) duruyorsa yazılmaz; `_applyTombstone` da silmeyi `scope = kapsam` ile sınırlar. Ham SQL DAO'nun `_sameWorld` kuralını atlıyordu: katalog dünyasının herkeste aynı id'leri yüzünden pull (ve `downloadWorld`, başarısızlıkta `_discard` ile) kartı başka bir yerel dünyadan taşıyor ya da siliyordu. Karakter hariç — dünyalar arasında meşru olarak taşınıyor.
 - **`INSERT ... ON CONFLICT DO UPDATE`, `INSERT OR REPLACE` değil.** İkincisi satırın tamamını değiştirir ve aynalanmayan yerel kolonları (`world_characters.is_online` gibi) varsayılana düşürürdü.
 - **Silmeler upsert'lerden önce:** aynı id silinip yeniden yaratıldıysa tazesi kalsın. Tombstone'un `deleted_at`'i yerel düzenlemeden eskiyse satır **silinmez** — bir sonraki push onu buluta geri koyar.
 - **Pull silmesi yerel tombstone BIRAKMAZ.** Silme DAO'lardan değil ham `DELETE`'ten geçiyor; `sync_tombstones`'a kayıt düşseydi push aynı silmeyi buluta geri göndermeye çalışırdı.

@@ -1,5 +1,23 @@
 import 'package:dungeon_master_tool/application/services/projection_output_online.dart';
+import 'package:dungeon_master_tool/application/services/world_media_sync.dart';
+import 'package:dungeon_master_tool/domain/value_objects/media_kind.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class _FlakyMedia implements WorldMediaSync {
+  String? result;
+  int calls = 0;
+
+  @override
+  Future<String?> publish(String worldId, String localPath,
+      {MediaKind kind = MediaKind.worldEntityImage}) async {
+    calls++;
+    return result;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 /// Projeksiyon manifesti buluta çıkmadan önce yerel medya yollarını ref'e
 /// çeviriyor mu?
@@ -60,13 +78,46 @@ void main() {
     expect(out['b'], 'dmt-asset://u/c/def.png');
   });
 
-  test('publish başarısızsa yol olduğu gibi kalır', () async {
+  // RAPOR-3 küçük bulgu: yayınlanamayan mutlak yol oyuncuya gitmez — onu
+  // çözemez, Windows'ta yol DM'in kullanıcı adını taşır.
+  test('publish başarısızsa mutlak yol boşalır, yol olmayan metin kalır',
+      () async {
     final out = await withPublishedMedia(
-      {'mapPath': '/data/worlds/a/media/map.png'},
+      {'mapPath': '/data/worlds/a/media/map.png', 'note': 'harita.png'},
       (_) async => null,
     ) as Map<String, dynamic>;
 
-    expect(out['mapPath'], '/data/worlds/a/media/map.png');
+    expect(out['mapPath'], '');
+    expect(out['note'], 'harita.png');
+  });
+
+  // RAPOR-3 #10: başarısızlık önbelleğe girseydi Worker'a bir anlık
+  // erişilemeyince harita bütün oturum kırık kalırdı.
+  test('başarısız yayın bekleme süresinden sonra yeniden denenir', () async {
+    final media = _FlakyMedia();
+    ProjectionOutputOnline out(Duration retry) => ProjectionOutputOnline(
+          client: SupabaseClient('http://localhost:1', 'test-key'),
+          worldId: 'w',
+          media: media,
+          publishRetryAfter: retry,
+        );
+
+    final waiting = out(const Duration(hours: 1));
+    expect(await waiting.publishMedia('/m/a.png'), isNull);
+    media.result = 'dmt-content://a.png';
+    expect(await waiting.publishMedia('/m/a.png'), isNull,
+        reason: 'bekleme dolmadan yeniden denenmez');
+    expect(media.calls, 1);
+
+    final retrying = out(Duration.zero);
+    media
+      ..result = null
+      ..calls = 0;
+    expect(await retrying.publishMedia('/m/b.png'), isNull);
+    media.result = 'dmt-content://b.png';
+    expect(await retrying.publishMedia('/m/b.png'), 'dmt-content://b.png');
+    expect(await retrying.publishMedia('/m/b.png'), 'dmt-content://b.png');
+    expect(media.calls, 2, reason: 'başarı önbellekte kalır');
   });
 
   test('isProjectableLocalMedia yalnızca yerel resim yollarını seçer', () {

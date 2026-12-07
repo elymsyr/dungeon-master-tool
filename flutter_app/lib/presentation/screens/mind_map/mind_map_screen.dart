@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../application/providers/campaign_provider.dart';
 import '../../../application/providers/mind_map_id_provider.dart';
 import '../../../application/services/pending_write_buffer.dart';
+import '../../../core/utils/hex_color.dart';
 import '../../../domain/entities/mind_map.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/dice/dice_fab.dart';
@@ -420,11 +421,7 @@ class _FloatingControls extends StatelessWidget {
     });
   }
 
-  Color _parseHexColor(String hex) {
-    var h = hex.replaceAll('#', '');
-    if (h.length == 6) h = 'FF$h';
-    return Color(int.parse(h, radix: 16));
-  }
+  Color _parseHexColor(String hex) => parseHexColor(hex);
 }
 
 /// Pen thickness preview: a short rounded bar [width] px thick.

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/entities/projection/battle_map_snapshot.dart';
@@ -29,6 +30,7 @@ class ProjectionOutputOnline extends ProjectionOutput {
     required this.client,
     required this.worldId,
     required this.media,
+    this.publishRetryAfter = const Duration(seconds: 30),
   });
 
   final SupabaseClient client;
@@ -39,10 +41,17 @@ class ProjectionOutputOnline extends ProjectionOutput {
   /// gibi gider.
   final WorldMediaSync? media;
 
-  /// Yerel yol → `dmt-content://` ref (başarısızsa null). Instance ömrü boyunca
-  /// bellekte: `_upsert` token sürüklemesinde saniyede ~8 kez çağrılıyor,
-  /// aynı arka planı her turda yeniden hash'leyip yüklemek anlamsız.
+  /// Yerel yol → `dmt-content://` ref. Instance ömrü boyunca bellekte:
+  /// `_upsert` token sürüklemesinde saniyede ~8 kez çağrılıyor, aynı arka
+  /// planı her turda yeniden hash'leyip yüklemek anlamsız. Yalnız başarı
+  /// kalır — başarısızlık burada kalsaydı Worker'a bir anlık erişilemeyince
+  /// harita bütün oturum oyuncularda kırık kalırdı (RAPOR-3 #10).
   final Map<String, Future<String?>> _publishCache = {};
+
+  /// Yayınlanamayan yol → başarısız denemenin zamanı. [publishRetryAfter]
+  /// dolmadan yeniden denenmez; her sürükleme turu bir yükleme denemesin.
+  final Map<String, DateTime> _failedAt = {};
+  final Duration publishRetryAfter;
 
   bool _active = false;
 
@@ -184,7 +193,7 @@ class ProjectionOutputOnline extends ProjectionOutput {
     try {
       final json = await withPublishedMedia(
         _stripNavState(state).toJson(),
-        _publishMedia,
+        publishMedia,
       );
       final encoded = jsonEncode(json);
       if (encoded == _lastSent) return _active;
@@ -201,27 +210,35 @@ class ProjectionOutputOnline extends ProjectionOutput {
     return _active;
   }
 
-  /// [withPublishedMedia] için yükleme adımı. Sonuç (başarısızlık dahil)
-  /// önbelleklenir: `_upsert` token sürüklemesinde saniyede ~8 kez
-  /// çağrılıyor, aynı arka planı her turda yeniden hash'leyip yüklemek
-  /// anlamsız.
+  /// [withPublishedMedia] için yükleme adımı. Başarılı sonuç önbelleklenir
+  /// ([_publishCache]); başarısız yol [publishRetryAfter] sonra yeniden
+  /// denenir.
   ///
   /// Satırlarda duran görsel (savaş haritası, kart görseli) push turunda zaten
   /// yüklenmiştir — burada ağa çıkmadan ref'e döner. Yalnız hiçbir satırın
   /// anmadığı görsel (paket kartının token'ı, düz görsel) yüklenir.
-  Future<String?> _publishMedia(String localPath) =>
-      _publishCache[localPath] ??= (media?.publish(worldId, localPath) ??
-              Future<String?>.value())
-          .catchError((Object e) {
-        debugPrint('ProjectionOutputOnline.publish $localPath: $e');
-        return null;
-      }).then((r) {
-        if (r == null) {
-          debugPrint('ProjectionOutputOnline: yerel medya yayınlanamadı, '
-              'oyuncu çözemeyecek: $localPath');
-        }
-        return r;
-      });
+  @visibleForTesting
+  Future<String?> publishMedia(String localPath) {
+    final failed = _failedAt[localPath];
+    if (failed != null &&
+        DateTime.now().difference(failed) < publishRetryAfter) {
+      return Future<String?>.value();
+    }
+    return _publishCache[localPath] ??= (media?.publish(worldId, localPath) ??
+            Future<String?>.value())
+        .catchError((Object e) {
+      debugPrint('ProjectionOutputOnline.publish $localPath: $e');
+      return null;
+    }).then((r) {
+      if (r == null) {
+        debugPrint('ProjectionOutputOnline: yerel medya yayınlanamadı, '
+            'oyuncu çözemeyecek: $localPath');
+        _publishCache.remove(localPath);
+        _failedAt[localPath] = DateTime.now();
+      }
+      return r;
+    });
+  }
 
   @override
   Stream<void> get onExternalClose => _externalCloseController.stream;
@@ -245,8 +262,10 @@ class ProjectionOutputOnline extends ProjectionOutput {
 /// olanlar (`projectableMapImage`, `prepareEntityImagesForProjection`) zaten
 /// ref döndürdüğü için burada no-op'a düşer.
 ///
-/// [publish] null dönerse yol olduğu gibi kalır — yarım bir manifest
-/// göndermektense o tek resmi eksik göndermek yeğ.
+/// [publish] null dönerse o tek resim eksik gider — yarım bir manifest
+/// göndermektense yeğ. Mutlak yol boş string'e iner: oyuncu onu zaten
+/// çözemez, Windows'ta da DM'in kullanıcı adını taşır. Yol olmayan, resim
+/// uzantısıyla biten bir metin olduğu gibi kalır.
 ///
 /// I/O'yu tamamen [publish] taşıyor; ağaç yürüyüşü saf.
 Future<Object?> withPublishedMedia(
@@ -255,7 +274,7 @@ Future<Object?> withPublishedMedia(
 ) async {
   if (node is String) {
     if (!isProjectableLocalMedia(node)) return node;
-    return await publish(node) ?? node;
+    return await publish(node) ?? (p.isAbsolute(node) ? '' : node);
   }
   if (node is Map) {
     final out = <String, dynamic>{};

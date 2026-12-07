@@ -63,7 +63,8 @@ List<Map<String, dynamic>> srdSubspecies() => [
         description:
             'Hill Dwarf — keen Insight from highland wisdom plus Dwarven Toughness (+1 HP per level). (SRD 5.1 legacy ancestry)',
         grants: {
-          'hp_bonus_per_level': 1,
+          // Dwarven Toughness is the Dwarf species' own now; a second +1
+          // here would count it twice.
           'granted_skill_proficiencies': [lookup('skill', 'Insight')],
         },
       ),

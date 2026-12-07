@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/supabase_config.dart';
+import '../../data/database/daos/worlds_dao.dart';
+import '../../data/database/database_provider.dart';
 import '../../domain/entities/online/world_role.dart';
 import 'auth_provider.dart';
 import 'campaign_provider.dart';
@@ -33,6 +35,7 @@ final currentWorldRoleProvider = FutureProvider<WorldRole>(
     if (!SupabaseConfig.isConfigured) return WorldRole.none;
   final auth = ref.watch(authProvider);
   if (auth == null) return WorldRole.none;
+  final worlds = ref.watch(appDatabaseProvider).worldsDao;
   final campaignId = await ref.watch(activeCampaignIdProvider.future);
   if (campaignId == null) return WorldRole.none;
 
@@ -44,11 +47,12 @@ final currentWorldRoleProvider = FutureProvider<WorldRole>(
         .eq('user_id', auth.uid)
         .maybeSingle();
     if (row == null) return WorldRole.none;
-    return switch (row['role'] as String?) {
+    final role = switch (row['role'] as String?) {
       'dm' => WorldRole.dm,
       'player' => WorldRole.player,
       _ => WorldRole.none,
     };
+    return await gatePlayerRole(worlds, campaignId, auth.uid, role);
   } catch (e) {
     // Network/permission hatası: lokal davran (offline edit modu).
     debugPrint('CloudSync: rol okunamadı ($campaignId): $e');
@@ -77,8 +81,10 @@ final worldRoleProvider =
   if (!SupabaseConfig.isConfigured) return WorldRole.none;
   final auth = ref.watch(authProvider);
   if (auth == null) return WorldRole.none;
+  final worlds = ref.watch(appDatabaseProvider).worldsDao;
   try {
-    return await fetchOwnWorldRole(worldId, auth.uid);
+    return await gatePlayerRole(
+        worlds, worldId, auth.uid, await fetchOwnWorldRole(worldId, auth.uid));
   } catch (_) {
     return WorldRole.none;
   }
@@ -87,6 +93,8 @@ final worldRoleProvider =
 /// [userId]'nin [worldId]'deki rolü, sunucudan taze. [worldRoleProvider]'dan
 /// farkı: ağ / izin hatasında FIRLATIR — "üye değil" ile "bilinmiyor"u ayırmak
 /// gereken yer (kimliksiz `world_members` DELETE'i, `SelfLeaveDetector`) için.
+/// [gatePlayerRole]'dan geçmez: yalnız aboneli dünyada çağrılıyor ve oraya
+/// kapıdan geçmeyen oyuncu rolüyle abone olunamaz.
 Future<WorldRole> fetchOwnWorldRole(String worldId, String userId) async {
   final row = await Supabase.instance.client
       .from('world_members')
@@ -100,6 +108,50 @@ Future<WorldRole> fetchOwnWorldRole(String worldId, String userId) async {
     'player' => WorldRole.player,
     _ => WorldRole.none,
   };
+}
+
+/// RAPOR-4 #1 — dünya id'si istemcinin seçtiği bir metin. Başka bir hesap
+/// bulutta yerel dünyamızın id'siyle dünya açıp bizi davetle oyuncu yapabilir;
+/// o zaman yerel dünyamız oyuncu dünyası sayılır, paylaşılmamış kartları
+/// silinir, üyelik düşünce dünya tümden silinir, karakterleri o dünyaya
+/// gönderilirdi. Oyuncu üyeliği yalnız bu cihazda olmayan ya da oyuncu kabuğu
+/// olarak kurulmuş ([WorldsDao.markPlayerShell]) dünyaya uygulanır. İşaretten
+/// önce kurulmuş kabuklar ilk kontrolde bir kez [playerWorldIds]'ten
+/// işaretlenir.
+Future<bool> playerMembershipApplies(
+  WorldsDao dao,
+  String worldId,
+  Future<Iterable<String>> Function() playerWorldIds,
+) async {
+  if (await dao.getById(worldId) == null) return true;
+  if (await dao.isPlayerShell(worldId)) return true;
+  if (await dao.playerShellsBackfilled()) return false;
+  await dao.backfillPlayerShells(await playerWorldIds());
+  return dao.isPlayerShell(worldId);
+}
+
+/// Oyuncu rolü [playerMembershipApplies]'tan geçmezse `none`: dünya yerel,
+/// çevrimdışı bir dünya gibi davranır.
+Future<WorldRole> gatePlayerRole(
+  WorldsDao dao,
+  String worldId,
+  String userId,
+  WorldRole role,
+) async =>
+    role == WorldRole.player &&
+            !await playerMembershipApplies(
+                dao, worldId, () => fetchPlayerWorldIds(userId))
+        ? WorldRole.none
+        : role;
+
+/// [userId]'nin oyuncu olduğu dünyalar, sunucudan. Hata fırlatır.
+Future<List<String>> fetchPlayerWorldIds(String userId) async {
+  final rows = await Supabase.instance.client
+      .from('world_members')
+      .select('world_id')
+      .eq('user_id', userId)
+      .eq('role', 'player');
+  return [for (final r in rows) r['world_id'] as String];
 }
 
 /// Oyuncu görünümü mü? Kart render'ının dmOnly alanları ve DM Notes'u

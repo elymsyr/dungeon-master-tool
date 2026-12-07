@@ -18,6 +18,7 @@ import '../../application/providers/ui_state_provider.dart';
 import '../../application/providers/undo_redo_provider.dart';
 import '../../application/providers/visible_entity_provider.dart';
 import '../../application/providers/world_packages_provider.dart';
+import '../../core/utils/hex_color.dart';
 import '../../domain/entities/online/world_role.dart';
 import '../../application/services/pending_write_buffer.dart';
 import '../../application/services/srd_core_package_bootstrap.dart';
@@ -112,7 +113,7 @@ class _PackageScreenState extends ConsumerState<PackageScreen> {
     // ProviderScope override: mevcut widget'ları paket verisine bağla.
     // activeCampaignProvider override → EntityNotifier paket data'yı yazar.
     // worldSchemaProvider override → doğru schema'yı döner.
-    // saveStateProvider override → paketi kaydeder.
+    // saveStateProvider override → paket ekranının kayıt durumu.
     // Riverpod scoped override: bir provider override edildiğinde,
     // ona bağımlı tüm provider'lar da override edilmeli.
     // Zincir: activeCampaignProvider → saveStateProvider → entityProvider → undoRedoDispatcherProvider
@@ -137,7 +138,6 @@ class _PackageScreenState extends ConsumerState<PackageScreen> {
             return EntityNotifier(
               campaignNotifier,
               ref,
-              () => ref.read(saveStateProvider.notifier).markDirty(),
               ref.read(eventBusProvider),
               ref.read(pendingWriteBufferProvider),
               // Overlay the built-in SRD pack plus every linked package as
@@ -264,8 +264,9 @@ class _PackageAsCampaignRepo implements CampaignRepository {
   @override
   Future<({Map<String, dynamic> data, Map<String, String> ids})> claimIds(
     String worldId,
-    Map<String, dynamic> data,
-  ) async =>
+    Map<String, dynamic> data, {
+    Iterable<String> rekey = const [],
+  }) async =>
       (data: data, ids: const <String, String>{});
 
   @override

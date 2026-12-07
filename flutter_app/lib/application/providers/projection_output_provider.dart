@@ -19,7 +19,8 @@ bool get _isDesktop =>
 /// Which projection output modes are available on the current platform.
 ///
 /// - Desktop: second window + screencast (+ online when DM in an online world)
-/// - Mobile: screencast (+ online when DM in an online world)
+/// - Android: screencast (+ online when DM in an online world)
+/// - iOS: online only, when DM in an online world (screencast hidden, below)
 ///
 /// Online mode is gated on DM role + active online world so the dropdown only
 /// surfaces it when activating actually succeeds.
@@ -29,7 +30,11 @@ final availableProjectionOutputsProvider =
   if (_isDesktop) {
     modes.add(ProjectionOutputMode.secondWindow);
   }
-  modes.add(ProjectionOutputMode.screencast);
+  // shortcut: hidden on iOS — ScreencastPlugin.swift opens the external window
+  // without a scene (`UIWindow(frame:)` + `window.screen`), which a scene-based
+  // app never shows (RAPOR-3 #11). Re-enable once it opens from the external
+  // display's UIWindowScene and has been tried on an iPad.
+  if (!Platform.isIOS) modes.add(ProjectionOutputMode.screencast);
 
   final worldId = ref.watch(activeCampaignIdProvider).valueOrNull;
   if (worldId != null &&

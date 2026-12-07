@@ -1,7 +1,6 @@
 import 'package:dungeon_master_tool/application/providers/campaign_provider.dart';
 import 'package:dungeon_master_tool/application/providers/content_translator_provider.dart';
 import 'package:dungeon_master_tool/application/providers/entity_provider.dart';
-import 'package:dungeon_master_tool/application/providers/locale_provider.dart';
 import 'package:dungeon_master_tool/data/database/database_provider.dart';
 import 'package:dungeon_master_tool/domain/entities/schema/builtin/builtin_dnd5e_v2_schema.dart';
 import 'package:dungeon_master_tool/presentation/l10n/app_localizations.dart';
@@ -13,14 +12,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_database.dart';
 
-/// Dil ayarını diske yazmadan değiştirir (gerçek `setLocale` bir kayıt
+/// SRD içerik dili — arayüz dilinden ayrı ayar (`UiState.srdLanguage`).
+/// Diske yazmadan değişsin diye doğrudan verilir (gerçek ayar bir kayıt
 /// zamanlayıcısı kurar).
-class _TestLocale extends LocaleNotifier {
-  _TestLocale(super.ref) {
-    state = const Locale('tr');
-  }
-  void set(String code) => state = Locale(code);
-}
+final _srdLanguage = StateProvider<String>((_) => 'tr');
 
 /// **SRD TR Faz 4.7 — koruma testleri.** Gerçek dünya (in-memory DB, SRD
 /// kartları), gerçek çeviri tabloları (`assets/srd_l10n/tr`), gerçek
@@ -37,7 +32,7 @@ void main() {
     final db = openTestDatabase();
     final container = ProviderContainer(overrides: [
       appDatabaseProvider.overrideWithValue(db),
-      localeProvider.overrideWith(_TestLocale.new),
+      contentLanguageProvider.overrideWith((ref) => ref.watch(_srdLanguage)),
     ]);
 
     Future<void> waitTranslator(bool loaded) => tester.runAsync(() async {
@@ -69,8 +64,8 @@ void main() {
     container
         .read(entityProvider.notifier)
         .update(skill.copyWith(description: 'Calm or train animals.'));
-    // SRD kartını düzenlemek ev yapımı bir kopya üretir (fork-on-edit);
-    // kopya aynı İngilizce metni taşır, çeviri onda da çalışır.
+    // SRD kartı yerinde düzenlenir, `linked` düşer (D42); kart aynı
+    // İngilizce metni taşır, çeviri onda da çalışır.
     final copy = container.read(entityProvider).values.firstWhere((e) =>
         e.categorySlug == 'skill' &&
         e.description == 'Calm or train animals.');
@@ -137,7 +132,7 @@ void main() {
 
     // İngilizceye dönünce aynı kart İngilizce.
     await tester.runAsync(() async {
-      (container.read(localeProvider.notifier) as _TestLocale).set('en');
+      container.read(_srdLanguage.notifier).state = 'en';
       container.read(contentTranslatorProvider);
     });
     await waitTranslator(false);

@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/world_mirror_applier.dart
 layer: application
 language: dart
 status: stable
-updated: 2026-12-03
+updated: 2026-12-05
 tags: [file]
 ---
 
@@ -46,10 +46,11 @@ tags: [file]
 - **Dispatch `_onEvent`:** first `if (mirror.isEchoOf(e)) return` (self-echo skip), then switch on `e.table` → 12 cases: `world_entities`, `world_characters`, `worlds`, `entity_shares`, `world_members`, `world_map_data`, `world_sessions`, `world_settings`, `world_packages`, `world_projection`, `world_mind_map_nodes`, `world_mind_map_edges`.
 - **CDC race guard:** every applier checks `_buffer.isPending(key)` (`entity:$worldId:$id`, `character:$id`, `settings:$worldId:map_data`, `settings:$worldId:$subkey`) and bails if the user has an un-flushed local edit.
 - **Entity events:** maintain `data['entities']` map via `_entityRowToBlob` (decodes images/tags/pdfs/attributes columns back to blob). Delete → `referenceIndexer.scheduleRemove` + `evictionSweeper.requestSweep` (30s debounce). Upsert → reindex + `fetchQueue.scheduleAll(refs)` prefetch.
-- **Character events (`applyCharacterCdc`):** used by both world and per-user channels. Unchanged-TOAST guard: metadata-only UPDATEs send `payload_json=null` in WAL, so `_resolveFallbackPayload` recovers the existing payload (world row → hub char → never `{}`). Ownership transitions: `world_id==null` → orphan (remove from world view, patch hub to `worldId:null`); `owner_id==self` → full payload into hub char tab; otherwise `dropMirror`.
+- **Character events (`applyCharacterCdc`):** used by both world and per-user channels. Unchanged-TOAST guard: metadata-only UPDATEs send `payload_json=null` in WAL, so `_resolveFallbackPayload` recovers the existing payload (world row → hub char → never `{}`). Ownership transitions: `world_id==null` → orphan (remove from world view, patch hub to `worldId:null`); `owner_id==self` → full payload into hub char tab; otherwise `dropMirror`. The hub copy's id is always the row's `id` (`_characterFromPayload` `copyWith(id: row.id)`; same at every payload decode site — `_pullCharFromMirror`, claim seed, world/session lists): trusting the payload's `id`, a DM (or a player, through their own row) could overwrite another character of the player, even one in another world (2026-12-05).
 - **Member/world DELETE → trash vs purge:** guards in order — `isExpectedUnpublish` (Make Offline, keep local), `_ownsWorldAndLostBeta`/`_ownsAndLostBeta` (involuntary beta loss, preserve), prior role == DM → `_trashLocalWorld` (soft), else recheck role == none → `purgeLocalWorld`. All routed through stable `_campaign` because invalidating `currentWorldRoleProvider` tears down this applier's host.
 - **`applyInitialState`:** invalidates shares cache, `_applyWorldMeta(worldId)` (oyuncu tarafı: `mirror.fetchWorldMeta` → `metadata` yaması — DM dünya kapalıyken açıklamayı değiştirdiyse CDC bunu hiç taşımazdı), fetches snapshot; if all 8 buckets empty → mark settled + bump + return; else seed entities/characters/map_data/sessions/settings, `_seedWorldStateJson` (hydrate only keys not already present, skipping `_settingsApplyBlocklist`), `_seedMindMap` (replaceMap per map_id), mark `worldInitialSyncSettledProvider` (sticky — unblocks combat/mind-map write paths).
 - **Worlds event (UPDATE/INSERT):** artık yalnız kartın görünen yüzünü taşır — `meta_json` → `decodeWorldMeta` → aktif blob'un `metadata`'sı + `_persistSettingsToDrift` (hub listesi Drift'ten okuyor, dünya kapalı olsa da yazılır). DM'de bail: kendi push'unun echo'su, kapağı yerel yoldan `dmt-public://` ref'e çevirip DM'i kendi dosyasından koparırdı. `state_json` dalı 093 ile düştü (kolon zaten 077'de silinmişti).
+- **`world_packages` (player side, 2026-12-05):** local packages are keyed by name and the name is the DM's text. The local name lives on the `world_packages` row: the first event of a share whose name is already a local package gets `freeSharedPackageName` → `Name (2)` (built-in names unchanged); later updates and the DELETE uninstall use the row's name. The DM side keeps the cloud name (the package is theirs). Before this a share named like the player's own package overwrote it, and a kick then purged it with the shell.
 - **JSON offload:** `_decodeJsonMaybeOffload` runs `compute()` for payloads >= `_kDecodeOffloadBytes = 4096`.
 
 ## Faz 5.5b — kartlar RPC'den (2026-10-02)

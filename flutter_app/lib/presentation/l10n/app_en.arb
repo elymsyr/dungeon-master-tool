@@ -2920,6 +2920,7 @@
     }
   },
   "joinRequestFailed": "Request could not be sent: this world has too many pending requests.",
+  "joinWorldIdCollision": "A world with the same ID is already on this device, so you can't join this one here.",
   "projectedToPlayer": "Projected to player screen",
   "projClearAll": "Clear all projections",
   "projEmpty": "No projections yet.\nRight-click an image and choose \"Project\" to send it to the player screen.",
@@ -3350,6 +3351,16 @@
     }
   },
   "contentArchiveUnsupported": "This file was created by a newer version. Update the app.",
+  "contentArchiveOlderTitle": "This file is older",
+  "contentArchiveOlderBody": "\"{name}\" was changed on this device after this file was saved. Replace it with the older version from the file?",
+  "@contentArchiveOlderBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contentArchiveReplace": "Replace",
   "adminPoolWorldMedia": "world media (multiplayer)",
   "adminPoolWorldMediaSub": "{count} objects · {worlds} worlds",
   "@adminPoolWorldMediaSub": {

@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/projection_output_window.dart
 layer: application
 language: dart
 status: stable
-updated: 2026-06-09
+updated: 2026-12-05
 tags: [file]
 ---
 
@@ -36,10 +36,11 @@ tags: [file]
 
 ## Key Logic / Variables
 - `_windowId` (`int?`) is the single piece of state; `isActive == _windowId != null`.
-- `activate()`: resolves target frame via `_resolveTargetFrame()`, calls `DesktopMultiWindow.createWindow(jsonEncode({'type':'player_window'}))`, sets frame/title ("Player View — Second Screen")/shows, stores `windowId`, registers the `playerWindowClosedSignal` listener.
+- `activate()`: reuses the hidden window in the static `_persistedWindowId` (`show()`) when there is one; otherwise resolves the target frame via `_resolveTargetFrame()`, calls `DesktopMultiWindow.createWindow(jsonEncode({'type':'player_window'}))`, sets frame/title ("Player View — Second Screen")/shows and persists the id. Then stores `_windowId` and registers the `playerWindowClosedSignal` listener.
 - `_resolveTargetFrame()`: prefers the first display whose `id != primary.id` (full external monitor); fallback is a centered `Rect.fromLTWH(120, 120, 1280, 720)` on the primary.
-- `deactivate()`: clears `_windowId` first, sends `ProjectionIpc.requestClose(id)` (cooperative, lets player run dispose), then a 200ms `Timer` forces `WindowController.fromWindowId(id).close()` to defeat a wedged player isolate.
+- `deactivate()`: clears `_windowId` first, sends `ProjectionIpc.requestClose(id)` (the player clears its surface), then **hides** the native window. It never closes or destroys it: destroying a sub-window goes through `FlutterEngineRemoveView` on the implicit view, which the engine rejects and then segfaults on during GL teardown — hence the hide + reuse.
 - `_markDead()`: idempotent — nulls `_windowId`, removes the signal listener, emits `onExternalClose`. Called both when a push fails and when the close-signal fires.
+- **Stale persisted id** (RAPOR-3 #3, 2026-12-05): `activate()` first checks `DesktopMultiWindow.getAllSubWindowIds()` and drops `_persistedWindowId` if it is gone. On Windows and macOS the native X destroys the sub-window and removes it from the registry (only Linux hides it), so `show()` on the dead id displayed nothing and the player window never reopened. The reverse close-signal path (`playerWindowClosedSignal`, `setPreventClose`) is left as is — cleanup is an optimisation item.
 - Each push delegates to `ProjectionIpc`; a `false` return triggers `_markDead()`.
 
 ## Notes

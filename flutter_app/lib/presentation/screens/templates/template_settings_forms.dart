@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/utils/hex_color.dart';
 import '../../../domain/entities/schema/entity_category_schema.dart';
 import '../../../domain/entities/schema/field_group.dart';
 import '../../../domain/entities/schema/field_schema.dart';
@@ -13,7 +14,6 @@ import '../../theme/dm_tool_colors.dart';
 import '../../widgets/character_stat_chips.dart'
     show chipIconFromName, kChipIconChoices;
 import '../../widgets/pen_color_picker.dart' show showCustomColorDialog;
-import '../database/database_screen.dart' show parseHexColor;
 import '../map/widgets/pin_edit_dialog.dart'
     show kPinColorChoices, kPinIconChoices;
 import '../map/world_map_screen.dart' show mapIconFromName;

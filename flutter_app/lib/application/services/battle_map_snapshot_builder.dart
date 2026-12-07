@@ -148,6 +148,14 @@ class BattleMapSnapshotBuilder {
       ));
     }
 
+    // The encounter's turnIndex counts every combatant; the player indexes the
+    // filtered [tokens]. Map by id — a hidden active combatant gives -1, so
+    // nobody is highlighted and the hidden turn isn't hinted.
+    final t = encounter.turnIndex;
+    final activeId = t >= 0 && t < encounter.combatants.length
+        ? encounter.combatants[t].id
+        : null;
+
     return BattleMapSnapshot(
       mapPath: encounter.mapPath,
       fogDataBase64: encounter.fogData,
@@ -166,7 +174,7 @@ class BattleMapSnapshotBuilder {
       tokenSize: encounter.tokenSize,
       tokenSizeMultipliers: tokenSizeMultsDouble,
       tokens: tokens,
-      turnIndex: encounter.turnIndex,
+      turnIndex: tokens.indexWhere((s) => s.id == activeId),
     );
   }
 

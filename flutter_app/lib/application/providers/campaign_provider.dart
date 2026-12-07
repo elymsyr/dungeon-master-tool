@@ -397,16 +397,6 @@ class ActiveCampaignNotifier extends StateNotifier<String?> {
     }
   }
 
-  /// F6: `pushMirror` param retired — cloud sync is row-level via the
-  /// outbox (entities F4, settings F3, map_data/sessions F3). This bulk
-  /// save remains for trash restore / cloud restore safety nets where
-  /// the diff is unknown.
-  Future<void> save() async {
-    if (state != null && _data != null) {
-      await _repo.save(state!, _data!);
-    }
-  }
-
   /// F2: row-level single-entity write. Skips legacy bulk `save`. Caller
   /// (EntityNotifier) is responsible for keeping the in-memory
   /// `_data['entities'][id]` map in sync; this method only touches the

@@ -383,7 +383,11 @@ class CloudPushService {
     var n = 0;
     for (final r in rows) {
       final table = r.read<String>('table_name');
-      final id = r.read<String>('row_id');
+      final row = r.read<String>('row_id');
+      // `world_installed_packages`: `dünya/paket` (eski kayıtta yalnız paket).
+      final id = table == 'world_installed_packages'
+          ? row.substring(row.indexOf('/') + 1)
+          : row;
       // Satır yerelde geri gelmişse (sil + yeniden yarat: import / full
       // replace) tombstone artık yalan söylüyor. Bulut satırını silmek canlı
       // veriyi öldürürdü; onun yerine kayıt düşülür ve satır **şimdiyle
@@ -393,7 +397,7 @@ class CloudPushService {
       if (await _resurrected(table, id, scopeId)) {
         await _db.customStatement(
           'DELETE FROM sync_tombstones WHERE table_name = ? AND row_id = ?',
-          [table, id],
+          [table, row],
         );
         continue;
       }
@@ -408,7 +412,7 @@ class CloudPushService {
       }
       await _db.customStatement(
         'DELETE FROM sync_tombstones WHERE table_name = ? AND row_id = ?',
-        [table, id],
+        [table, row],
       );
       n++;
     }

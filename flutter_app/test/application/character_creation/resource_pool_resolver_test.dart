@@ -347,4 +347,18 @@ void main() {
       );
     });
   });
+
+  // RAPOR-5 #9: one use back on a Short Rest for Rage-style pools.
+  test('rechargePoolUses: short_rest_one gives one use on a Short Rest', () {
+    final pools = [
+      {'pool_ref': 'rage', 'max': 3, 'recharge': 'short_rest_one'},
+      {'pool_ref': 'ki', 'max': 5, 'recharge': 'short_rest'},
+      {'pool_ref': 'lay', 'max': 25, 'recharge': 'long_rest'},
+    ];
+    const spent = {'rage': 0, 'ki': 1, 'lay': 4};
+    expect(rechargePoolUses(spent, pools, long: false), {'rage': 1, 'lay': 4});
+    expect(rechargePoolUses(spent, pools, long: true), isEmpty);
+    // The last use back drops the key (missing = full).
+    expect(rechargePoolUses({'rage': 2}, pools, long: false), isEmpty);
+  });
 }

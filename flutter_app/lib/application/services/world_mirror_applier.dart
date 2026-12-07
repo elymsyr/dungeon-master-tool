@@ -30,6 +30,7 @@ import 'entity_share_prepare.dart' show sharedEntityRowToRaw;
 import 'package_sync_service.dart';
 import 'pending_write_buffer.dart';
 import 'self_leave_detector.dart';
+import 'srd_core_package_bootstrap.dart' show isBuiltinPackageName;
 import 'world_meta_sync.dart';
 import 'world_mirror_service.dart';
 import 'world_sync_service.dart';
@@ -453,7 +454,10 @@ class WorldMirrorApplier {
     try {
       final decoded = await _decodeJsonMaybeOffload(row.payloadJson);
       if (decoded is! Map<String, dynamic>) return null;
+      // Kimlik satırın: payload'daki `id`'ye güvenilirse DM satırın
+      // payload'ıyla oyuncunun başka bir karakterinin üstüne yazardı.
       return Character.fromJson(decoded).copyWith(
+        id: row.id,
         worldId: row.worldId,
         ownerId: row.ownerId,
       );
@@ -665,8 +669,11 @@ class WorldMirrorApplier {
     final dao = db.worldPackagesDao;
     switch (e.eventType) {
       case PostgresChangeEvent.delete:
-        final priorName =
-            (e.oldRecord['package_name'] as String?) ?? '';
+        // Yerel ad satırda (bkz. aşağı); olaydaki ad başka bir yerel paketi
+        // gösterebilir.
+        final priorName = (await dao.getByPackage(id))?.packageName ??
+            (e.oldRecord['package_name'] as String?) ??
+            '';
         final priorWorld =
             (e.oldRecord['world_id'] as String?) ?? e.worldId;
         // Make Offline: parent world korunuyorsa world_packages
@@ -678,7 +685,17 @@ class WorldMirrorApplier {
       case PostgresChangeEvent.update:
         final row = e.newRecord;
         final worldId = (row['world_id'] as String?) ?? e.worldId;
-        final packageName = (row['package_name'] as String?) ?? '';
+        // RAPOR-4 #1'in paket eşi: ad DM'in seçtiği bir metin ve yerel
+        // paketler adla anahtarlı. Oyuncuya ilk kez gelen paylaşımın adı
+        // yerelde başka bir paketteyse onun üstüne yazılmaz, boş bir adla
+        // iner; sonraki güncellemeler satırdaki o ada gider. DM'in paketi
+        // zaten kendisinin (öbür cihazından gelen paylaşım).
+        final cloudName = (row['package_name'] as String?) ?? '';
+        final packageName = (await dao.getByPackage(id))?.packageName ??
+            (_isDm(worldId)
+                ? cloudName
+                : await freeSharedPackageName(cloudName,
+                    (n) async => await db.packagesDao.getByName(n) != null));
         final stateJson = (row['state_json'] as String?) ?? '{}';
         await dao.upsert(
           WorldPackagesCompanion(
@@ -953,4 +970,19 @@ class _EventBatcher {
     _coalesced.clear();
     _ordered.clear();
   }
+}
+
+/// Oyuncuya ilk kez gelen paylaşılan paketin yerel adı: [name] boşsa kendisi,
+/// değilse ilk boş `name (n)`. Yerleşik paket koddan üretilir, `save` ona hiç
+/// yazmaz: adı aynen kalır.
+Future<String> freeSharedPackageName(
+  String name,
+  Future<bool> Function(String name) taken,
+) async {
+  if (name.isEmpty || isBuiltinPackageName(name)) return name;
+  var candidate = name;
+  for (var n = 2; await taken(candidate); n++) {
+    candidate = '$name ($n)';
+  }
+  return candidate;
 }

@@ -608,5 +608,6 @@
   "Tool Proficiency": "Alet Yetkinliği",
   "Attunement Prerequisite": "Uyumlanma Ön Koşulu",
   "Armor Class": "Zırh Sınıfı",
-  "Craft": "Üretim"
+  "Craft": "Üretim",
+  "Multiclass Prereq: Any One": "Çoklu Sınıf Ön Koşul: Herhangi Biri Yeter"
 }

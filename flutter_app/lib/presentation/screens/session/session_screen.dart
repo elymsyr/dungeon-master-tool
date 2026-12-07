@@ -367,6 +367,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           final decoded = jsonDecode(r.payloadJson);
           if (decoded is Map<String, dynamic>) {
             out.add(Character.fromJson(decoded).copyWith(
+              id: r.id,
               worldId: r.worldId,
               ownerId: r.ownerId,
             ));

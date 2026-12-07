@@ -15,6 +15,7 @@ import '../../../application/providers/projection_provider.dart';
 import '../../../application/services/asset_ref_resolver.dart';
 import '../../../application/services/map_image_upload.dart';
 import '../../../application/services/pending_write_buffer.dart';
+import '../../../core/utils/hex_color.dart';
 import '../../../domain/entities/entity.dart';
 import '../../../domain/entities/projection/battle_map_snapshot.dart';
 import '../../../domain/entities/projection/projection_item.dart';
@@ -771,11 +772,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
         '${b.toRadixString(16).padLeft(2, '0')}';
   }
 
-  static Color _colorFromHex(String hex) {
-    var clean = hex.replaceFirst('#', '');
-    if (clean.length == 6) clean = 'FF$clean';
-    return Color(int.parse(clean, radix: 16));
-  }
+  static Color _colorFromHex(String hex) => parseHexColor(hex);
 
   // -------------------------------------------------------------------------
   // Init

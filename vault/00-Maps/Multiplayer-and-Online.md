@@ -1,7 +1,7 @@
 ---
 type: moc
 domain: multiplayer
-updated: 2026-08-27
+updated: 2026-12-05
 tags: [moc]
 ---
 
@@ -21,6 +21,7 @@ tags: [moc]
 - [[world_membership_provider]] — fetch members/invites/roles.
 - [[world_members_dao]] · [[world_invites_dao]] — local mirror.
 - [[world_join_service]] — invite code → join request → DM approval (migration 109) → membership.
+- [[role_provider]] — dm / player / none from `world_members`; a player role applies only to a world this device set up as a player shell (squatted world ids, RAPOR-4 #1).
 - [[world_meta_sync]] — dünya kartının açıklaması/etiketleri/kapağı (`worlds.meta_json`, 093): DM yazar, oyuncu katılırken + CDC'de uygular.
 - [[character_claim_service]] — claim/release a PC from the pool.
 - [[auth_provider]] — Supabase auth state.

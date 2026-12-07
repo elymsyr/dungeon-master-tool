@@ -139,7 +139,10 @@ void main() {
     test('class rows, a pool and a monster block, written as free values', () {
       final fighter = converted[id('class', 'Fighter')]!;
       expect((fighter['features'] as List).first, containsPair('_id', 'srd0'));
-      final pools = converted[id('feat', 'Wild Shape')]!['resource_pool_grants'];
+      // A fixed count stays in the card's own Grants (Wild Shape's follows
+      // the Druid level now, so it went to the class rows).
+      final pools =
+          converted[id('feat', 'Innate Sorcery')]!['resource_pool_grants'];
       expect((pools as List).first, containsPair('kind', 'resource'));
       final goblin = converted[id('monster', 'Goblin Warrior')]!;
       expect(goblin['combat_stats'], {
@@ -264,7 +267,7 @@ void main() {
         isEmpty,
       );
       // §6: the 20 content categories of §5.1–5.12, Trinket and Starter
-      // Bundle. The plan said 521; the schema has 528 (Class 30, not 29;
+      // Bundle. The plan said 521; the schema has 529 (Class 31, not 29;
       // Monster and Animal 48, not 45).
       const content = [
         'spell', 'class', 'subclass', 'species', 'subspecies', 'background',
@@ -274,7 +277,7 @@ void main() {
       ];
       int total(Map<String, EntityCategorySchema> of) =>
           content.map((s) => of[s]?.fields.length ?? 0).sum;
-      expect((total(builtin), total(cats)), (528, 167));
+      expect((total(builtin), total(cats)), (529, 167));
     });
 
     test('every field the copy adds is filled in some card', () {
@@ -347,6 +350,8 @@ void main() {
       ],
       'Wish': ['Action', 'Self', 'V', 'Instantaneous'],
       'Fire Bolt': ['Action', '120 feet', 'V, S', 'Instantaneous'],
+      // Whole miles stay miles (RAPOR-5 #13).
+      'Meteor Swarm': ['Action', '1 mile', 'V, S', 'Instantaneous'],
       // The cost is in no text (R4); the range was "Special".
       'Find Familiar': [
         '1 hour or Ritual',
@@ -486,7 +491,7 @@ void main() {
         expect(got, unorderedEquals(want), reason: c.name);
         n += got.length;
       }
-      expect(n, 36);
+      expect(n, 35); // RAPOR-5 #8 dropped the non-SRD Fiendish Vigor feat
     });
 
     test('a Grants card fits the player card list it goes to', () {
@@ -561,6 +566,8 @@ void main() {
         'Inspiring Leader / prereq_ability_ref',
         // "proficiency in another skill"
         'Primal Knowledge / bonus_skill_pick_count',
+        // "proficiency in all saving throws"
+        'Disciplined Survivor / granted_save_proficiencies',
       };
       final missing = <String>[];
       for (final c in cards) {
@@ -725,11 +732,9 @@ void main() {
         "Cloud's Jaunt → bonus_action_refs",
       ]);
       expect(of('subspecies', 'Cloud Giant')['granted_spells_at_level'], isNull);
+      // Dwarven Toughness is the Dwarf species' own now (RAPOR-5 #10).
       expect(rows('Hill Dwarf'), {
-        1:
-            'You gain proficiency in the Insight skill. Your Hit Point '
-            'maximum increases by 1, and it increases by 1 again whenever '
-            'you gain a level.',
+        1: 'You gain proficiency in the Insight skill.',
       });
     });
 

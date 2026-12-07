@@ -500,6 +500,25 @@ void main() {
       expect(find.text('+0'), findsNWidgets(4));
     });
 
+    // RAPOR-3 #8: `~/ 2` rounds toward zero, so an odd score below 10 showed
+    // a modifier one too high (Zombie INT 3 → -3 instead of -4).
+    testWidgets('odd scores below 10 round the modifier down', (tester) async {
+      final schema = _makeSchema(FieldType.statBlock, label: 'Stats');
+      await tester.pumpWidget(_wrap(
+        FieldWidgetFactory.create(
+          schema: schema,
+          value: const {
+            'STR': 3, 'DEX': 5, 'CON': 9, 'INT': 1, 'WIS': 7, 'CHA': 11,
+          },
+          readOnly: false,
+          onChanged: (_) {},
+        ),
+      ));
+      for (final mod in ['-4', '-3', '-1', '-5', '-2', '+0']) {
+        expect(find.text(mod), findsOneWidget, reason: mod);
+      }
+    });
+
     testWidgets('renders inside a Card', (tester) async {
       final schema = _makeSchema(FieldType.statBlock, label: 'Stats');
       await tester.pumpWidget(_wrap(

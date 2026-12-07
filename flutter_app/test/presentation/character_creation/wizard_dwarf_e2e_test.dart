@@ -60,4 +60,27 @@ void main() {
           reason: 'PR-A1 wizard must seed darkvision onto PC');
     },
   );
+
+  // RAPOR-5 #10: Dwarven Toughness reached only an info chip, never max HP.
+  test('Dwarven Toughness adds 1 max HP per level at creation', () {
+    final entities = buildBuiltinSrdEntities();
+    Entity find(String slug, String name) => entities.values
+        .firstWhere((e) => e.categorySlug == slug && e.name == name);
+    final cat = findPlayerCategory(generateBuiltinDnd5eV2Schema().schema)!;
+    final barb = find('class', 'Barbarian');
+    int maxHp(String species) {
+      final race = find('species', species);
+      final out = buildSeedFields(
+        draft: CharacterDraft(level: 3, raceId: race.id, classId: barb.id),
+        playerCat: cat,
+        race: race,
+        characterClass: barb,
+        background: null,
+        entities: entities,
+      );
+      return (out['combat_stats'] as Map)['max_hp'] as int;
+    }
+
+    expect(maxHp('Dwarf') - maxHp('Elf'), 3);
+  });
 }

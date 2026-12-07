@@ -64,6 +64,14 @@ class WorldsDao extends DatabaseAccessor<AppDatabase> with _$WorldsDaoMixin {
         .write(WorldsCompanion(lastCloudPushAt: Value(pushedAt)));
   }
 
+  /// Bir sonraki push her satırı tarasın. Damgası watermark'tan eski içerik
+  /// (`.dmtz` birleştirmesi) yoksa hiç gönderilmezdi; bulutta LWW eskiyi
+  /// zaten atıyor.
+  Future<void> clearCloudPushAt(String id) async {
+    await (update(worlds)..where((t) => t.id.equals(id)))
+        .write(const WorldsCompanion(lastCloudPushAt: Value(null)));
+  }
+
   /// Faz 4 — dünyanın bulut aynası açık/kapalı. Push kararı çevrimdışıyken de
   /// verilebilsin diye yerelde duruyor.
   Future<void> setOnline(String id, bool online) async {
@@ -84,4 +92,46 @@ class WorldsDao extends DatabaseAccessor<AppDatabase> with _$WorldsDaoMixin {
     await (update(worlds)..where((t) => t.id.equals(id)))
         .write(WorldsCompanion(updatedAt: Value(updatedAt)));
   }
+
+  // ── Oyuncu kabukları (`player_world_shells`, RAPOR-4 #1) ───────────────
+
+  Future<bool> isPlayerShell(String worldId) async =>
+      await customSelect(
+        'SELECT 1 FROM player_world_shells WHERE world_id = ?',
+        variables: [Variable<String>(worldId)],
+      ).getSingleOrNull() !=
+      null;
+
+  Future<void> markPlayerShell(String worldId) => customStatement(
+        'INSERT OR IGNORE INTO player_world_shells (world_id) VALUES (?)',
+        [worldId],
+      );
+
+  Future<bool> playerShellsBackfilled() async =>
+      await customSelect(
+        "SELECT 1 FROM migration_progress "
+        "WHERE migration_name = 'player_world_shells' AND completed = 1",
+      ).getSingleOrNull() !=
+      null;
+
+  /// İşaretten önce kurulmuş kabuklar için, bir kez: [playerWorldIds]
+  /// (sunucudaki oyuncu üyeliklerim) arasında olup yerelde bulunan dünyalar
+  /// kabuktur — eski istemci de onlara öyle davranıyordu.
+  Future<void> backfillPlayerShells(Iterable<String> playerWorldIds) =>
+      transaction(() async {
+        if (await playerShellsBackfilled()) return;
+        for (final id in playerWorldIds) {
+          await customStatement(
+            'INSERT OR IGNORE INTO player_world_shells (world_id) '
+            'SELECT id FROM worlds WHERE id = ?',
+            [id],
+          );
+        }
+        await customStatement(
+          'INSERT OR REPLACE INTO migration_progress '
+          '(migration_name, world_id, completed, updated_at) '
+          "VALUES ('player_world_shells', '', 1, ?)",
+          [DateTime.now().millisecondsSinceEpoch],
+        );
+      });
 }

@@ -489,7 +489,11 @@ class CloudPullService {
       }
       for (final e in prepared.entries) {
         for (final row in e.value) {
-          if (await _write(e.key.local, e.key.key, row)) applied++;
+          // Karakter dünyalar arasında taşınabilir; öbür satırlar taşınmaz.
+          final scope = e.key == characterTable ? null : e.key.scope;
+          if (await _write(e.key.local, e.key.key, row, scope: scope)) {
+            applied++;
+          }
         }
       }
       for (final row in combatants) {
@@ -653,20 +657,28 @@ class CloudPullService {
   /// Yerele yazar — **son düzenleyen kazanır**. Yereldeki satır aynı ya da
   /// daha yeniyse dokunulmaz.
   ///
+  /// [scope] (`world_id` / `package_id`) verilirse aynı id'li yerel satır
+  /// başka bir dünyada ya da paketteyse de dokunulmaz: PK yalnız `id`, yazım
+  /// satırı o dünyadan buraya *taşırdı* (katalog dünyalarının herkeste aynı
+  /// id'leri, RAPOR-2 #2). DAO'nun `_sameWorld` kuralının eşi.
+  ///
   /// `INSERT ... ON CONFLICT DO UPDATE` kullanılıyor, `INSERT OR REPLACE`
   /// değil: ikincisi satırın tamamını değiştirir ve aynalanmayan yerel
   /// kolonları (`world_characters.is_online` gibi) varsayılana düşürürdü.
   Future<bool> _write(
-      String table, List<String> key, Map<String, Object?> row) async {
+      String table, List<String> key, Map<String, Object?> row,
+      {String? scope}) async {
     final incoming = row['updated_at'];
-    if (incoming is int) {
+    final guard = scope != null && !key.contains(scope) && row[scope] != null;
+    if (incoming is int || guard) {
       final where = [for (final k in key) '$k = ?'].join(' AND ');
       final hit = await _db.customSelect(
-        'SELECT updated_at FROM $table WHERE $where',
+        'SELECT ${guard ? '$scope, ' : ''}updated_at FROM $table WHERE $where',
         variables: [for (final k in key) Variable<String>(row[k] as String)],
       ).getSingleOrNull();
+      if (guard && hit != null && hit.data[scope] != row[scope]) return false;
       final local = hit?.data['updated_at'];
-      if (local is int && local >= incoming) return false;
+      if (incoming is int && local is int && local >= incoming) return false;
     }
     final cols = row.keys.toList();
     final sets = [
@@ -729,6 +741,10 @@ class CloudPullService {
     final key = <String, Object?>{
       for (final k in t?.key ?? const ['id']) k: stone.rowId,
       if (t != null && t.key.length > 1) 'world_id': worldId,
+      // Aynı id'li satır başka dünyada/pakette: bu silme onun değil
+      // (bkz. [_write]). Karakter dünyalar arasında taşınabildiği için hariç.
+      if (t != null && t != characterTable && !t.key.contains(t.scope))
+        t.scope: worldId,
     };
     final where = [for (final k in key.keys) '$k = ?'].join(' AND ');
     final args = [for (final v in key.values) v];

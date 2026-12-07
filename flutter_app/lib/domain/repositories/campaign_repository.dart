@@ -126,10 +126,17 @@ abstract class CampaignRepository {
   /// marketplace, katalog) [save]'den önce çağırmalı: kart ve oturum id'leri
   /// bütün dünyalarda tek, başka dünyanın id'siyle yazılan satır yazılmaz.
   /// Çakışma yoksa [data] aynen döner. `ids`: eski id → yeni id.
+  ///
+  /// [rekey]: herkeste aynı olan id'ler (katalog dünyası, marketplace
+  /// indirmesi, paketli PC'ler) — çakışmasa da bu dünyaya bağlanır:
+  /// `uuid.v5(url, '$worldId/$eski')`. Bulutta id tek başına birincil anahtar;
+  /// ikinci kullanıcının satırı ilkininkine çarpardı (RAPOR-2 #2). Aynı
+  /// dünyaya yeniden kurulum aynı id'yi bulur.
   Future<({Map<String, dynamic> data, Map<String, String> ids})> claimIds(
     String worldId,
-    Map<String, dynamic> data,
-  );
+    Map<String, dynamic> data, {
+    Iterable<String> rekey = const [],
+  });
 
   /// World'ün etiketini değiştir. Hiçbir anahtar değişmediği için tek
   /// UPDATE: medya klasörü id ile anahtarlı, taşınmıyor.

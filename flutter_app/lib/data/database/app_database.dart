@@ -521,6 +521,14 @@ const List<String> _sideTablesDDL = <String>[
       'cloud_revision INTEGER NOT NULL DEFAULT 0'
       ')',
 
+  // player_world_shells — oyuncu olarak kurulmuş (materialize) yerel
+  // dünyalar. Oyuncu üyeliği yalnız bunlara uygulanır (RAPOR-4 #1); bkz.
+  // `playerMembershipApplies`. Dünya silinince satır kalır: çöpten geri
+  // gelen kabuk yine kabuktur.
+  'CREATE TABLE IF NOT EXISTS player_world_shells ('
+      'world_id TEXT PRIMARY KEY'
+      ')',
+
   // user_templates — free template deposu (docs/free-template, Faz 1).
   // Satır = bir `WorldSchema` JSON'u. Yerel; hiçbir senkron yoluna girmez.
   'CREATE TABLE IF NOT EXISTS user_templates ('

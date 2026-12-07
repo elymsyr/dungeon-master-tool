@@ -457,10 +457,15 @@ class WorldRepositoryImpl implements CampaignRepository {
   @override
   Future<({Map<String, dynamic> data, Map<String, String> ids})> claimIds(
     String worldId,
-    Map<String, dynamic> data,
-  ) async {
+    Map<String, dynamic> data, {
+    Iterable<String> rekey = const [],
+  }) async {
     final entityOwners = await _db.worldEntitiesDao.ownersOutside(worldId);
     final sessionOwners = await _db.worldSessionsDao.ownersOutside(worldId);
+    final shared = rekey.toSet();
+    String fresh(String old) => shared.contains(old)
+        ? _uuid.v5(Namespace.url.value, '$worldId/$old')
+        : _uuid.v4();
     final fromWorld = data['world_id'];
     final ids = <String, String>{
       if (fromWorld is String && fromWorld != worldId) fromWorld: worldId,
@@ -478,14 +483,21 @@ class WorldRepositoryImpl implements CampaignRepository {
           packageEntityId is String &&
           e.key == synthBuiltinEntityId(fromWorld, packageEntityId)) {
         ids[e.key] = synthBuiltinEntityId(worldId, packageEntityId);
-      } else if (entityOwners.containsKey(e.key)) {
-        ids[e.key] = _uuid.v4();
+      } else if (shared.contains(e.key) || entityOwners.containsKey(e.key)) {
+        ids[e.key] = fresh(e.key);
       }
     }
     for (final s in data['sessions'] as List? ?? const []) {
-      if (s is Map && sessionOwners.containsKey(s['id'])) {
-        ids[s['id'] as String] = _uuid.v4();
+      final id = s is Map ? s['id'] : null;
+      if (id is String &&
+          (shared.contains(id) || sessionOwners.containsKey(id))) {
+        ids[id] = fresh(id);
       }
+    }
+    // Payload'ın dışında kalanlar (paketli dünyanın PC'leri): kartlardaki
+    // bahsetmeleri de çevrilsin.
+    for (final id in shared) {
+      ids.putIfAbsent(id, () => fresh(id));
     }
     if (ids.isEmpty) return (data: data, ids: ids);
     // Synth satırlar zaten yazılmıyor; ağacı taramadan önce at.
@@ -778,11 +790,18 @@ class WorldRepositoryImpl implements CampaignRepository {
         updatedAt: Value(DateTime.now()),
       ));
 
-      await _db.worldSettingsDao.upsert(WorldSettingsCompanion(
-        worldId: Value(worldId),
-        settingsJson: Value(jsonEncode(stateBlob)),
-        updatedAt: Value(DateTime.now()),
-      ));
+      // Bu yol değişmeyen satırı yeniden yazmaz (RAPOR-2 #5): her satırı
+      // "şimdi" damgalamak, şablon istemi gibi yalnız bilgi değiştiren bir
+      // kaydı öbür cihazdaki daha yeni düzenlemenin önüne geçiriyordu (LWW).
+      final settingsJson = jsonEncode(stateBlob);
+      if ((await _db.worldSettingsDao.get(worldId))?.settingsJson !=
+          settingsJson) {
+        await _db.worldSettingsDao.upsert(WorldSettingsCompanion(
+          worldId: Value(worldId),
+          settingsJson: Value(settingsJson),
+          updatedAt: Value(DateTime.now()),
+        ));
+      }
 
       // Granular tabloları da yaz — `_loadFromDb` bunları settings_json'a
       // **tercih ediyor**. Yalnız blob'a yazmak, hedefte zaten satır varsa
@@ -792,10 +811,12 @@ class WorldRepositoryImpl implements CampaignRepository {
       // aynısı (bkz. aşağıdaki PR-B5 notu).
       if (data.containsKey('map_data')) {
         final mapData = data['map_data'];
-        if (mapData is Map) {
+        final mapJson = mapData is Map ? jsonEncode(mapData) : null;
+        if (mapJson != null &&
+            (await _db.worldMapDataDao.get(worldId))?.dataJson != mapJson) {
           await _db.worldMapDataDao.upsert(WorldMapDataCompanion(
             worldId: Value(worldId),
-            dataJson: Value(jsonEncode(mapData)),
+            dataJson: Value(mapJson),
             updatedAt: Value(DateTime.now()),
           ));
         }
@@ -815,14 +836,25 @@ class WorldRepositoryImpl implements CampaignRepository {
           for (final s in incoming)
             if (s['id'] is String) s['id'] as String,
         };
+        final old = <String, WorldSession>{};
         for (final row in await _db.worldSessionsDao.getByWorld(worldId)) {
           if (!keep.contains(row.id)) {
             await _db.worldSessionsDao.deleteById(row.id);
+          } else {
+            old[row.id] = row;
           }
         }
-        final companions = _sessionCompanions(worldId, incoming);
-        if (companions.isNotEmpty) {
-          await _db.worldSessionsDao.upsertAll(companions);
+        final changed = [
+          for (final c in _sessionCompanions(worldId, incoming))
+            if (old[c.id.value] case final o
+                when o == null ||
+                    o.copyWithCompanion(
+                            c.copyWith(updatedAt: const Value.absent())) !=
+                        o)
+              c,
+        ];
+        if (changed.isNotEmpty) {
+          await _db.worldSessionsDao.upsertAll(changed);
         }
       }
 
@@ -843,18 +875,33 @@ class WorldRepositoryImpl implements CampaignRepository {
       // Trash restore, package import, and explicit re-save call sites still
       // pass the `entities` key (even if empty) and get full-replace semantics.
       if (data.containsKey('entities')) {
-        await _db.worldEntitiesDao.deleteByWorld(worldId);
         final entities = data['entities'] as Map<String, dynamic>? ?? {};
-        if (entities.isNotEmpty) {
-          final companions = <WorldEntitiesCompanion>[];
-          for (final e in entities.entries) {
-            final m = Map<String, dynamic>.from(e.value as Map);
-            if (m[synthFlagKey] == true) continue;
-            companions.add(_entityCompanion(worldId, e.key, m));
-          }
-          if (companions.isNotEmpty) {
-            await _db.worldEntitiesDao.upsertAll(companions);
-          }
+        final companions = <WorldEntitiesCompanion>[];
+        for (final e in entities.entries) {
+          final m = Map<String, dynamic>.from(e.value as Map);
+          if (m[synthFlagKey] == true) continue;
+          companions.add(_entityCompanion(worldId, e.key, m));
+        }
+        // Full replace, ama yalnız fark: gelmeyen satır silinir (tombstone),
+        // değişmeyen satır olduğu gibi kalır (`saveEntity`'nin kuralı).
+        final old = {
+          for (final r in await _db.worldEntitiesDao.getByWorld(worldId))
+            r.id: r,
+        };
+        final keep = {for (final c in companions) c.id.value};
+        final gone = [
+          for (final id in old.keys)
+            if (!keep.contains(id)) id,
+        ];
+        if (gone.isNotEmpty) await _db.worldEntitiesDao.deleteByIds(gone);
+        final changed = [
+          for (final c in companions)
+            if (old[c.id.value] case final o
+                when o == null || o.copyWithCompanion(c) != o)
+              c,
+        ];
+        if (changed.isNotEmpty) {
+          await _db.worldEntitiesDao.upsertAll(changed);
         }
       }
     });

@@ -168,10 +168,16 @@ void _levelled(
     if (n == null || n == last || n >= _unlimited) continue;
     last = n;
     (into[l] ??= []).add(
-      _resource(name, n, short: p['recharge'] == 'short_rest'),
+      _resource(name, n, short: _short(p)),
     );
   }
 }
+
+/// shortcut: the free sheet's RestEffect has no "one use back", so a
+/// `short_rest_one` pool refills whole on a Short Rest there; add a RestEffect
+/// for it if the free sheet ever automates more than whole refills.
+bool _short(Map<String, dynamic> p) =>
+    p['recharge'] == 'short_rest' || p['recharge'] == 'short_rest_one';
 
 /// A card's own pools as Grants: a fixed count, or a stat formula as an
 /// empty max (the player enters it, D30) and a text saying how.
@@ -192,7 +198,7 @@ List<Map<String, dynamic>> _ownPoolItems(
       _resource(
         name,
         hasFormula ? null : _int(p['count']),
-        short: p['recharge'] == 'short_rest',
+        short: _short(p),
       ),
     );
     if (_statFormulas[formula] case final stat?) {

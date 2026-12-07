@@ -5,7 +5,7 @@ path: flutter_app/lib/domain/services/free_srd_levels.dart
 layer: domain
 language: dart
 status: active
-updated: 2026-11-26
+updated: 2026-12-07
 tags: [file]
 ---
 
@@ -36,6 +36,7 @@ tags: [file]
 - **Spells at level (`spells_at_level`, V24):** a row per spell at `at_level` — a card item into `spells_known`, plus `uses_per_long_rest` as a resource named after the spell. Then the card's own main-level pools: `pb` (or `count_by_level` without `class_ref`) — Lucky's Luck Points 2 → 6.
 - `recharge: short_rest` → short and long fill; `long_rest` → short keep, long fill. A count ≥ 99 (SRD's "unlimited", Rage at 20) is not emitted: boxes can't show it, the last count stays.
 - Pool names: the Resource Pool card's `display_name`, else `kResourcePoolLabels[name]`, else the key.
+- `_short()`: a `short_rest_one` pool counts as a Short Rest (`fill`) pool in the free sheet. This is a `shortcut:` because the free RestEffect has no "one use back".
 
 ## Notes
 - Tests: `test/domain/services/free_srd_levels_test.dart` — real SRD cards: copy v4 field types and Class = separate; a stored free value wins; Fighter 1 → 2 → Wizard 1 (slots, Arcane Recovery), Champion at 4; Barbarian 8 Rage 4 and 20 Rage 6; Monk 5 Focus 5; Paladin 3 Lay on Hands 15 and level 1 slots; Bard's Bardic Inspiration with an empty max; Warlock pact slots; Lucky at 5.

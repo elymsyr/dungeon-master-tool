@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/utils/hex_color.dart';
 import '../../../domain/entities/mind_map.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../utils/stroke_path.dart';
@@ -237,11 +238,7 @@ class MindMapPainter extends CustomPainter {
   }
 
   Color _parseHexColor(String hex) {
-    return _colorCache.putIfAbsent(hex, () {
-      var h = hex.replaceAll('#', '');
-      if (h.length == 6) h = 'FF$h';
-      return Color(int.parse(h, radix: 16));
-    });
+    return _colorCache.putIfAbsent(hex, () => parseHexColor(hex));
   }
 
   // -------------------------------------------------------------------------

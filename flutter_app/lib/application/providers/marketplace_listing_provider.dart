@@ -454,9 +454,16 @@ class MarketplaceListingNotifier extends StateNotifier<AsyncValue<void>> {
         // `world_id`'sini taşıyor ve kendi dünyasını indiren biri onu
         // kendi kopyasının üstüne yazardı. Kartlar da: aynı ilanı ikinci kez
         // indirmek ya da kendi dünyanı indirmek aynı kart id'lerini getirir.
+        // Hepsi bu kopyaya bağlanır: ilanı indiren herkes aynı id'leri alır,
+        // bulutta id tek başına anahtar (RAPOR-2 #2).
         final worldId = newId();
         final repo = _ref.read(campaignRepositoryProvider);
-        final data = (await repo.claimIds(worldId, payload)).data;
+        final data = (await repo.claimIds(worldId, payload, rekey: [
+          ...?(payload['entities'] as Map?)?.keys.cast<String>(),
+          for (final s in payload['sessions'] as List? ?? const [])
+            if (s is Map && s['id'] is String) s['id'] as String,
+        ]))
+            .data;
         data['world_id'] = worldId;
         data['world_name'] = name;
         await repo.save(worldId, data);

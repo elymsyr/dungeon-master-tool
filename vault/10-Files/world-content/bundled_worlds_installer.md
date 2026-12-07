@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/bundled_worlds_installer.dart
 layer: application
 language: dart
 status: stable
-updated: 2026-10-09
+updated: 2026-12-05
 tags: [file]
 ---
 
@@ -52,6 +52,8 @@ Existing worlds are merged (`{...previous, ...converted}`) because `_saveToDb` i
 The world id comes from `load()['world_id']` for an existing world and from the map `save()` writes back for a new one — `save` only stamps `world_id` on the create branch. Characters are **insert-only** (`exists(id)` short-circuits): ids are deterministic uuidv5 from the blueprint, so a second install must not overwrite a PC the DM has levelled up.
 
 Card ids are deterministic too, so a second catalog download (`asCopy`, a new world) carries the first install's card ids. Before `save` the payload goes through `CampaignRepository.claimIds` (2026-10-09): ids already held by **another** world get fresh ones and the PCs get the same mapping (`remapIdsJson`, mentions included). Before that, the second download moved every card out of the first world. A name-matched reinstall writes into the same world, so nothing collides and the ids stay as they are.
+
+**Ids are bound to the world (2026-12-05, RAPOR-2 #2).** A blueprint id is the same for every user, and in the cloud `world_entities.id` / `world_characters.id` is the whole primary key: the second user who put the same adventure online had every card and PC rejected by RLS (the push skipped them as "rejected", players saw nothing). Every blueprint card and PC id now goes through `claimIds(..., rekey:)` → `uuid.v5(url, '$worldId/$id')`. Exception: an id that already lives in this world (`kept` — the previous world's entity keys plus its characters) stays as it is, so a reinstall over an install made before this change does not open a second copy of every card. A world installed before 2026-12-05 keeps its shared ids — no automatic re-key (a world copied to a second device with `.dmtz` would end up with duplicate cards in the cloud); duplicating it (`copy` gives new ids) is the workaround.
 
 `uninstallAll()` drops the world's characters itself — `WorldRepositoryImpl._purgeWorld` deliberately leaves `world_characters` alone (a character normally outlives its world), but these are install artifacts and would otherwise linger pointing at a dead world id.
 

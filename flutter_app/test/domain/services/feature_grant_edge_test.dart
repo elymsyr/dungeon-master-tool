@@ -146,25 +146,12 @@ void main() {
   });
 
   group('pack build guards', () {
-    test('the level tables the inversion had to correct are pinned', () {
-      // Each entry is a real disagreement between the class table and the
-      // feature feat that the one-way edge exposed. Resolved toward the feat's
-      // level, which is what the resolver applied before the change — so
-      // sheets are unaffected and only the displayed table moved. Content
-      // review may well decide some of these belong at the other level; this
-      // list is the record of what to review, and it must not grow silently.
-      final drifted = wireFeatureGrants(srdRawRowsBySlug());
-      expect(drifted, hasLength(15));
-      expect(
-        drifted,
-        containsAll(const [
-          'Fighter L11 "Two Extra Attacks" (satır yoktu, eklendi)',
-          'Warlock "Mystic Arcanum (Level 6 Spell)" L5 → L11 '
-              '(feat seviyesine hizalandı)',
-          'Champion "Remarkable Athlete" L3 → L7 (feat seviyesine hizalandı)',
-          'Evoker "Potent Cantrip" L6 → L3 (feat seviyesine hizalandı)',
-        ]),
-      );
+    test('every feature feat sits on its own class-table row', () {
+      // Each entry would be a disagreement between the class table and the
+      // feature feat, settled silently toward the feat's level. The 15 the
+      // inversion exposed were reviewed against SRD 5.2.1 and fixed in the
+      // data (RAPOR-5 #8), so any new one is a content error.
+      expect(wireFeatureGrants(srdRawRowsBySlug()), isEmpty);
     });
 
     test('pack entity ids are unique, so no row silently overwrites another',

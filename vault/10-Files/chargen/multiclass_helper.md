@@ -5,7 +5,7 @@ path: flutter_app/lib/application/character_creation/multiclass_helper.dart
 layer: application
 language: dart
 status: stable
-updated: 2026-06-09
+updated: 2026-12-07
 tags: [file]
 ---
 
@@ -36,6 +36,9 @@ tags: [file]
 - `isMulticlassCaster`: ≥2 classes whose `caster_kind` is full/half/third (Pact/Warlock excluded).
 - `combinedCasterLevel` (SRD multiclass spellcaster level): full = +level; half = `+level~/2` from L2; third = `+level~/3` from L3; pact = not folded in.
 - `multiclassSpellSlotsFor`: returns the **full-caster** slot map at `combinedCasterLevel` (via `defaultSpellSlotsByLevel(CasterKind.full, lvl)`); `null` for 0-or-1 caster classes (single-class planner progression is correct then).
+- `characterSpellSlots` (RAPOR-5 #1): the whole slot map — the blended table (or each class's own when there is no blend) plus Warlock pact slots added level by level. The editor's level-up takes it before and after the level. `pactSpellSlots` is only the pact part (a Short Rest refills it); `restedSpellSlots` is `spell_slots.remaining` after a rest.
+- Half casters count half their level **rounded up**, from level 1 (SRD 5.2.1; RAPOR-5 #11).
+- `checkMulticlassPrereq` also reads a ref stored as a plain ability id (the built SRD pack's shape). Before, every SRD class passed with no check. Fighter carries `multiclass_prereq_any_of` (STR **or** DEX; RAPOR-5 #12).
 
 ## Notes
 - Warlock pact slots are always evaluated separately — never blended into the combined table.

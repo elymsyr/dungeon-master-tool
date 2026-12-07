@@ -258,4 +258,17 @@ void main() {
       );
     });
   });
+
+  // RAPOR-3 #7: a repeatable feat taken twice keeps one `feat_ids` entry, so
+  // its second ASI pick must add to the record, not replace the first.
+  test('addFeatAsiPick sums a repeatable feat\'s picks per ability', () {
+    var rec = addFeatAsiPick(null, 'adept', {'INT': 1});
+    rec = addFeatAsiPick(rec, 'asi', {'str': 1, 'DEX': 1});
+    rec = addFeatAsiPick(rec, 'adept', {'INT': 1});
+    rec = addFeatAsiPick(rec, 'asi', {'STR': 2});
+    expect(rec, {
+      'adept': {'INT': 2},
+      'asi': {'STR': 3, 'DEX': 1},
+    });
+  });
 }

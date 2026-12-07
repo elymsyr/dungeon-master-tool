@@ -306,6 +306,8 @@ class _CharacterRowState extends ConsumerState<_CharacterRow> {
           final decoded = jsonDecode(widget.row.payloadJson);
           if (decoded is Map<String, dynamic>) {
             final character = Character.fromJson(decoded).copyWith(
+              id: widget.row.id,
+              worldId: widget.row.worldId,
               ownerId: selfUid,
               updatedAt: DateTime.now().toUtc().toIso8601String(),
             );
@@ -640,7 +642,7 @@ class _CharacterRowState extends ConsumerState<_CharacterRow> {
     try {
       final decoded = jsonDecode(widget.row.payloadJson);
       if (decoded is Map<String, dynamic>) {
-        return Character.fromJson(decoded);
+        return Character.fromJson(decoded).copyWith(id: widget.row.id);
       }
     } catch (_) {}
     return null;

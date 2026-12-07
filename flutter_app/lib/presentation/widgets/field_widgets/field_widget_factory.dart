@@ -9,13 +9,11 @@ import 'package:path/path.dart' as p;
 
 import '../../../application/character_creation/caster_progression.dart';
 import '../../../application/character_creation/cr_calculator.dart';
-import '../../../application/providers/campaign_provider.dart';
 import '../../../application/providers/entity_provider.dart'
     show worldSchemaProvider;
 import '../../../application/providers/rule_config_provider.dart';
 import '../../../application/providers/ui_state_provider.dart';
 import '../../../application/services/entity_image_upload.dart';
-import '../../../application/services/local_media_localizer.dart';
 import '../../../core/config/app_paths.dart';
 import '../../../core/utils/screen_type.dart';
 import '../../../data/network/network_providers.dart';
@@ -129,6 +127,10 @@ void _navigateToEntity(
 /// Schema-driven field widget factory.
 /// Her FieldType için uygun widget döndürür.
 class FieldWidgetFactory {
+  /// The narrowest cell a labelled field still works in: its label column
+  /// plus room for the value. Field grids drop a column below it.
+  static const double minFieldWidth = _LabeledFieldRow.labelWidth + 64;
+
   static Widget create({
     required FieldSchema schema,
     required dynamic value,
@@ -1674,7 +1676,7 @@ class _StatBlockFieldWidgetState extends State<_StatBlockFieldWidget> {
             Row(
               children: _keys.map((key) {
                 final val = stats[key] ?? 10;
-                final mod = ((val is int ? val : 10) - 10) ~/ 2;
+                final mod = abilityModifier(val is int ? val : 10);
                 final modStr = mod >= 0 ? '+$mod' : '$mod';
 
                 return Expanded(
@@ -4138,8 +4140,10 @@ class _PdfFieldWidget extends StatelessWidget {
     this.ref,
   });
 
-  /// Açma çözümü: cloud ref'i önce `files/{sha}.pdf`'e indirir (cache-first),
-  /// local yol zaten varsa direkt açılır. Ref çözülemiyorsa sessizce döner.
+  /// Açma çözümü: cloud ref'i önbelleğe `assets/{sha}.pdf` olarak indirir
+  /// (cache-first), local yol zaten varsa direkt açılır. Dünyanın `files/`'ı
+  /// değil: orası medya süpürücünün, kart yol değil ref tuttuğu için oraya
+  /// inen kopya 10 dakika sonra siliniyordu. Ref çözülemiyorsa sessizce döner.
   Future<void> _open(BuildContext context, String value) async {
     var path = value;
     final asset = AssetRef(value);
@@ -4149,20 +4153,12 @@ class _PdfFieldWidget extends StatelessWidget {
       if (svc == null) return;
       final sha = asset.contentSha;
       if (sha == null) return;
-      final worldId = r?.read(activeCampaignProvider);
-      File? local;
-      if (worldId != null) {
-        local = File(p.join(LocalMediaLocalizer.worldDir(worldId),
-            LocalMediaLocalizer.filesSubDir, '$sha.pdf'));
-      }
+      final local = File(p.join(AppPaths.cacheDir, 'assets', '$sha.pdf'));
       try {
-        if (local == null || !await local.exists()) {
+        if (!await local.exists()) {
           final fetched = await svc.downloadAsset(asset.r2Key!);
-          final target = local ??
-              File(p.join(AppPaths.cacheDir, 'assets', '$sha.pdf'));
-          await target.parent.create(recursive: true);
-          await fetched.copy(target.path);
-          local = target;
+          await local.parent.create(recursive: true);
+          await fetched.copy(local.path);
         }
         path = local.path;
       } catch (_) {

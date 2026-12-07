@@ -230,6 +230,11 @@ int proficiencyBonusFor(int level) =>
 int fixedHpFor(String? hitDie) =>
     RuleConfig.dnd5eDefaults.hpPerLevelFor(hitDie);
 
+const _extraAsiLevels = <String, Set<int>>{
+  'Fighter': {6, 14},
+  'Rogue': {10},
+};
+
 /// Cumulative feature-option pickers. Each (class, feature) maps level →
 /// number of picks gained at that level. Drives Sorcerer Metamagic and
 /// Warlock Eldritch Invocations: multiple `featureOption` pendings emit on
@@ -238,10 +243,13 @@ int fixedHpFor(String? hitDie) =>
 /// already-picked option feats so each pending picks a distinct option.
 const _cumulativePickProgression = <String, Map<String, Map<int, int>>>{
   'Sorcerer': {
-    'Metamagic': {2: 2, 10: 1, 17: 1},
+    // SRD 5.2.1 class tables (RAPOR-5 #7; these were the 2014 counts).
+    'Metamagic': {2: 2, 10: 2, 17: 2},
   },
   'Warlock': {
-    'Eldritch Invocations': {1: 2, 5: 1, 7: 1, 9: 1, 12: 1, 15: 1, 18: 1},
+    'Eldritch Invocations': {
+      1: 1, 2: 2, 5: 2, 7: 1, 9: 1, 12: 1, 15: 1, 18: 1,
+    },
   },
 };
 
@@ -335,9 +343,25 @@ LevelUpPlan planLevelUp({
       return a.source.compareTo(b.source);
     });
 
+  // SRD 5.2.1 Multiclassing: the Proficiency Bonus follows the character
+  // level, so the other classes' levels count too (RAPOR-5 #5). Only when
+  // [classLevels] already holds the new class level: the editor's raw
+  // `level` field edit passes character totals as from/to.
+  final otherLevels = classEntity == null ||
+          classLevels[classEntity.id] != clampedTo
+      ? 0
+      : _classLevelsForLevel(
+          baseline: classLevels,
+          targetClassId: classEntity.id,
+          level: 0,
+        ).values.fold(0, (a, b) => a + b);
+
+  // SRD 5.2.1: Fighter (6, 14) and Rogue (10) get ASIs beyond the shared
+  // table (RAPOR-5 #6). Keyed by name like [_cumulativePickProgression].
+  final extraAsi = _extraAsiLevels[classEntity?.name] ?? const <int>{};
   var asi = false;
   for (var l = clampedFrom + 1; l <= clampedTo; l++) {
-    if (config.isAsiLevel(l)) asi = true;
+    if (config.isAsiLevel(l) || extraAsi.contains(l)) asi = true;
   }
 
   // Extra Attack: prefer the resolver (SRD class feats declare the count
@@ -389,17 +413,13 @@ LevelUpPlan planLevelUp({
   }
 
   // Feature-option pickers — generic 1-of-N subclass-feature picks (Hunter
-  // Ranger Hunter's Prey, Defensive Tactics, Multiattack, Superior Hunter's
-  // Defense; Fiend Warlock Fiendish Resilience; Warlock Pact Boon; Draconic
-  // Sorcerer Draconic Spells). Adding a feature name here also requires
+  // Ranger Hunter's Prey, Defensive Tactics; Fiend Warlock Fiendish
+  // Resilience; Draconic Sorcerer Draconic Spells). Adding a feature name here also requires
   // authoring the option feats under `feat-category: Feature Option: <name>`
   // in feats_class.dart.
   const featureOptionTriggers = <String>{
     "Hunter's Prey",
     'Defensive Tactics',
-    'Multiattack',
-    "Superior Hunter's Defense",
-    'Pact Boon',
     'Draconic Spells',
     'Fiendish Resilience',
   };
@@ -412,7 +432,7 @@ LevelUpPlan planLevelUp({
   }
 
   // Cumulative pickers — features that grant N picks per level (Sorcerer
-  // Metamagic 2/1/1, Warlock Eldritch Invocations 2/1/1/1/1/1/1). Driven
+  // Metamagic 2/2/2, Warlock Eldritch Invocations 1/2/2/1/1/1/1/1). Driven
   // directly off class name + level (the feature row may be named
   // "Metamagic (extra)" at L10, so name-matching is unreliable). Each pick
   // emits one PendingChoiceKind.featureOption; dialog filters feats by
@@ -510,8 +530,10 @@ LevelUpPlan planLevelUp({
     toLevel: clampedTo,
     hpDelta: hpDelta,
     hitDie: hitDie,
-    prevProfBonus: config.proficiencyBonusFor(clampedFrom < 1 ? 1 : clampedFrom),
-    newProfBonus: config.proficiencyBonusFor(clampedTo < 1 ? 1 : clampedTo),
+    prevProfBonus: config.proficiencyBonusFor(
+        clampedFrom + otherLevels < 1 ? 1 : clampedFrom + otherLevels),
+    newProfBonus: config.proficiencyBonusFor(
+        clampedTo + otherLevels < 1 ? 1 : clampedTo + otherLevels),
     newFeatures: newFeatures,
     isAsiOrFeatLevel: asi,
     isExtraAttackLevel: extra,

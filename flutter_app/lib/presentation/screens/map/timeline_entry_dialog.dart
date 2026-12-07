@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/utils/hex_color.dart';
 import '../../../domain/entities/map_data.dart';
 import '../../theme/dm_tool_colors.dart';
 import 'widgets/pin_edit_dialog.dart' show kPinIconChoices;
@@ -167,8 +168,7 @@ class _TimelineEntryDialogState extends State<TimelineEntryDialog> {
                 spacing: 6,
                 runSpacing: 6,
                 children: _presetColors.map((hex) {
-                  final c = Color(
-                      int.parse(hex.replaceAll('#', 'FF'), radix: 16));
+                  final c = parseHexColor(hex);
                   final isActive = _color == hex;
                   return GestureDetector(
                     onTap: () => setState(() => _color = hex),

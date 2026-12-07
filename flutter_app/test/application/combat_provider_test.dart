@@ -277,6 +277,44 @@ void main() {
       expect(_state(n).activeEncounter!.combatants.first.id, combatants.last.id);
     });
 
+    // RAPOR-3 #4: silme turnIndex'i kaydırıp bir sonrakinin turunu atlatıyordu.
+    test('deleteCombatant keeps the turn where it was', () {
+      final n = _createNotifier();
+      n.createEncounter('Fight');
+      for (final (name, init) in const [
+        ('Goblin A', '20'),
+        ('Fighter', '15'),
+        ('Goblin B', '10'),
+        ('Wizard', '5'),
+      ]) {
+        n.addDirectRow(name, stats: {'initiative': init});
+      }
+      String active() {
+        final e = _state(n).activeEncounter!;
+        return e.turnIndex < 0 ? '-' : e.combatants[e.turnIndex].name;
+      }
+
+      void kill(String name) => n.deleteCombatant(_state(n)
+          .activeEncounter!
+          .combatants
+          .firstWhere((c) => c.name == name)
+          .id);
+
+      n.nextTurn();
+      n.nextTurn();
+      expect(active(), 'Fighter');
+      kill('Goblin A'); // aktifin önünde
+      expect(active(), 'Fighter');
+      n.nextTurn();
+      expect(active(), 'Goblin B', reason: 'Goblin B atlanmaz');
+      kill('Wizard'); // aktifin arkasında
+      expect(active(), 'Goblin B');
+      kill('Goblin B'); // aktifin kendisi, sonda: başa döner
+      expect(active(), 'Fighter');
+      kill('Fighter');
+      expect(active(), '-');
+    });
+
     test('clearAll removes all combatants and resets turn state', () {
       final n = _createNotifier();
       n.createEncounter('Fight');
@@ -650,6 +688,38 @@ void main() {
   // 5b. HP dice roll
   // -----------------------------------------------------------------------
   group('HP dice roll', () {
+    test('kart içeriğindeki dev zar ifadesi donmaz, patlamaz (RAPOR-3 #14)',
+        () {
+      const monster = Entity(
+        id: 'm1',
+        name: 'Hostile',
+        categorySlug: 'monster',
+        // 1e9 zar UI'ı dondururdu; 2^32+ yüz nextInt'i, 20+ hane int.parse'ı
+        // patlatırdı. Atlanan terimler 0, kalan 1d4+2.
+        fields: {
+          'hp_dice':
+              '999999999d20+1d5000000000+99999999999999999999+1d4+2',
+        },
+      );
+      final entities = <String, Entity>{'m1': monster};
+      final n = _createNotifier(getEntities: () => entities);
+      const enc = Encounter(
+        id: 'e1',
+        name: 'Fight',
+        combatants: [
+          Combatant(id: 'c1', name: 'Hostile', entityId: 'm1', hp: 1, maxHp: 1),
+        ],
+      );
+      n.loadSessionState(_toJsonPrimitives({
+        'encounters': [enc.toJson()],
+        'active_encounter_id': 'e1',
+        'event_log': <String>[],
+        'session_notes': '',
+      }));
+
+      expect(n.rollHpDice('c1'), inInclusiveRange(3, 6));
+    });
+
     test('rollHpDice returns a value within the entity hp_dice range', () {
       const monster = Entity(
         id: 'm1',

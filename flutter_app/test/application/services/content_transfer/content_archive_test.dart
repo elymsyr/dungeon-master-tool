@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
+import 'package:drift/drift.dart' show Value;
 
 import 'package:dungeon_master_tool/application/providers/campaign_provider.dart';
 import 'package:dungeon_master_tool/application/services/content_transfer/content_archive.dart';
@@ -284,6 +285,76 @@ void main() {
       throwsA(isA<ContentArchiveException>()),
     );
     await big.close();
+  });
+
+  // RAPOR-2 #6: birleştirilen kartlar özgün damgalarıyla yazılıyor; online
+  // dünyada push watermark'ı sıfırlanmazsa buluta hiç çıkmazlar.
+  test('online dünyaya birleştirme push watermark\'ını sıfırlar', () async {
+    final (c, db) = await openRoot('tek');
+    addTearDown(() async {
+      c.dispose();
+      await db.close();
+    });
+    final repo = c.read(campaignRepositoryProvider);
+    await repo.save(worldId, {
+      'world_name': 'Barovia',
+      'entities': {
+        'e1': {'name': 'Strahd', 'type': 'npc'},
+      },
+    });
+    final codec = c.read(contentCodecProvider);
+    expect(
+      await exportContentArchive(
+          codec: codec, type: ContentItemType.world, id: worldId, path: zipPath),
+      isTrue,
+    );
+    await db.worldsDao.setOnline(worldId, true);
+    await db.worldsDao.setCloudPushAt(worldId, DateTime.now());
+
+    final archive = await ContentArchive.open(zipPath);
+    await archive.applyTo(codec);
+    await archive.close();
+
+    expect((await db.worldsDao.getById(worldId))!.lastCloudPushAt, isNull);
+  });
+
+  // RAPOR-2 #3: karakter ve paket tek parça yazılıyor; bu cihazdaki daha
+  // yeniyse menü sormadan uygulamıyor.
+  test('newerLocal: yereldeki karakter ya da paket daha yeniyse damgası',
+      () async {
+    final (c, db) = await openRoot('yerel');
+    addTearDown(() async {
+      c.dispose();
+      await db.close();
+    });
+    final codec = c.read(contentCodecProvider);
+    final t = DateTime.utc(2026, 6, 1);
+    final eski = DateTime.utc(2026, 5, 1);
+    await db.packagesDao.upsertPackage(
+        PackagesCompanion.insert(id: 'p1', name: 'Kitap', updatedAt: Value(t)));
+    await db.worldCharactersDao.upsert(WorldCharactersCompanion.insert(
+      id: 'c1',
+      worldId: '',
+      templateId: 'tpl',
+      templateName: 'Ada',
+      updatedAt: Value(t),
+    ));
+    ContentItemRef ref(ContentItemType type, String id, DateTime at) =>
+        ContentItemRef(type: type, id: id, name: 'x', updatedAt: at);
+
+    final pkg = await codec.newerLocal(ref(ContentItemType.package, 'p1', eski));
+    final chr =
+        await codec.newerLocal(ref(ContentItemType.character, 'c1', eski));
+    expect(pkg!.isAtSameMomentAs(t), isTrue);
+    expect(chr!.isAtSameMomentAs(t), isTrue);
+    // Dosya aynı ya da daha yeni, ya da yerelde yok: sorulmaz.
+    expect(await codec.newerLocal(ref(ContentItemType.package, 'p1', t)),
+        isNull);
+    expect(await codec.newerLocal(ref(ContentItemType.character, 'yok', eski)),
+        isNull);
+    // Dünya bölüm bölüm birleşiyor.
+    expect(await codec.newerLocal(ref(ContentItemType.world, worldId, eski)),
+        isNull);
   });
 
   test('zip olmayan dosya net hata verir', () async {

@@ -132,6 +132,16 @@ void main() {
       final barbL6 = CharacterResolver.resolve(pcAt(barb, 6), entities);
       expect(sheetPools(barbL6.resourcePools)['pool:rage_uses'], 4);
     });
+
+    // RAPOR-5 #7: SRD 5.2.1 Weapon Mastery column — Barbarian 2/3/4 (L1/4/10),
+    // Fighter 3/4/5/6 (L1/4/10/16).
+    test('weapon mastery follows the SRD class tables', () {
+      int at(String name, int level) => CharacterResolver.resolve(
+              pcAt(klass(name), level), entities)
+          .weaponMasteryCount;
+      expect([1, 4, 10, 20].map((l) => at('Barbarian', l)), [2, 3, 4, 4]);
+      expect([1, 4, 10, 16].map((l) => at('Fighter', l)), [3, 4, 5, 6]);
+    });
   });
 
   group('pool refs resolve in both shapes', () {

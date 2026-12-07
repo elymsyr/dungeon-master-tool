@@ -1361,7 +1361,7 @@ class EquipmentChoiceGroupsFieldWidget extends StatelessWidget {
 // count — mirrors CharacterResolver / resolveResourcePoolsAt.
 // ─────────────────────────────────────────────────────────────────────────
 
-const _poolRecharges = ['', 'short_rest', 'long_rest'];
+const _poolRecharges = ['', 'short_rest', 'short_rest_one', 'long_rest'];
 
 class ResourcePoolGrantsFieldWidget extends StatelessWidget {
   final FieldSchema schema;

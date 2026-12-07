@@ -290,6 +290,24 @@ class CharacterResolver {
           classLevels: classLevels,
           entitiesById: entitiesById,
         );
+        final id = _resolveRef(row['pool_ref'], entitiesById) ?? row['pool_ref'];
+        final max = scaled ?? formula ?? row['count'];
+        // One pool, one counter: a later row for the same pool (Font of
+        // Inspiration's Short Rest refill of Bardic Inspiration) merges into
+        // it, keeping the larger max and the more generous recharge.
+        final i = resourcePools.indexWhere((p) => p['pool_ref'] == id);
+        if (i >= 0) {
+          final prev = resourcePools[i];
+          final a = _intOf(prev['max']), b = _intOf(max);
+          final ra = _rechargeRank(prev['recharge']);
+          final rb = _rechargeRank(row['recharge']);
+          resourcePools[i] = {
+            ...prev,
+            'max': b > a ? max : prev['max'],
+            'recharge': rb > ra ? row['recharge'] : prev['recharge'],
+          };
+          continue;
+        }
         resourcePools.add(<String, dynamic>{
           // Havuz kimliği id'ye çözülür. Built-in SRD haritasında `_lookup`
           // zarfları zaten id'ye dönmüş geliyor, pakete/blueprint'e dayanan
@@ -297,9 +315,8 @@ class CharacterResolver {
           // bırakılınca sayfa satırı String beklediği için havuz sessizce
           // düşüyordu, yani aynı sınıf nereden geldiğine göre farklı
           // görünüyordu. Çözülemeyen değer aynen kalır.
-          'pool_ref': _resolveRef(row['pool_ref'], entitiesById) ??
-              row['pool_ref'],
-          'max': scaled ?? formula ?? row['count'],
+          'pool_ref': id,
+          'max': max,
           'recharge': row['recharge'],
         });
       }
@@ -411,8 +428,7 @@ class CharacterResolver {
           if (!_abilityAbbrevs.contains(abbrev)) continue;
           final amt = _intOf(e.value);
           if (amt == 0) continue;
-          final next = (abilities[abbrev] ?? 10) + amt;
-          abilities[abbrev] = next > cap ? cap : next;
+          abilities[abbrev] = _raise(abilities[abbrev] ?? 10, amt, cap);
         }
       }
       acBonus += _intOf(f['ac_bonus']);
@@ -420,7 +436,10 @@ class CharacterResolver {
       initiativeBonus += _intOf(f['initiative_bonus']);
       hpBonusFlat += _intOf(f['hp_bonus_flat']);
       hpBonusPerLevel += _intOf(f['hp_bonus_per_level']);
-      weaponMasteryCount += _intOf(f['weapon_mastery_count']);
+      // Max, never the sum (like Extra Attack): the L4/L10/L16 bumps state
+      // the new total, and the chargen reader takes the max too.
+      final mastery = _intOf(f['weapon_mastery_count']);
+      if (mastery > weaponMasteryCount) weaponMasteryCount = mastery;
 
       // Multiclass takes the max attack count, never the sum. The level table
       // wins over the flat value when it has a row for the current level.
@@ -614,54 +633,9 @@ class CharacterResolver {
       }
     }
 
-    // ── 5. Pass 3: feat ASI + grant block ──────────────────────────────
-    final allFeatIds = [...featIds, ...autoGrantedFeatIds];
-    for (final fid in allFeatIds) {
-      final feat = entitiesById[fid];
-      if (feat == null) {
-        warnings.add('Missing feat entity $fid');
-        continue;
-      }
-      // ASI: typed scalar fields. Apply once per feat occurrence; if the feat
-      // is repeatable and listed multiple times we apply once each.
-      final asiAmount = _intOf(feat.fields['asi_amount']);
-      final asiMax = (feat.fields['asi_max_score'] is int)
-          ? feat.fields['asi_max_score'] as int
-          : 20;
-      if (asiAmount > 0) {
-        final recorded =
-            (featAsiChoices is Map) ? featAsiChoices[fid] : null;
-        if (recorded is Map && recorded.isNotEmpty) {
-          // Honor the user's recorded pick(s) for this feat (cap-aware).
-          const valid = {'STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'};
-          recorded.forEach((k, v) {
-            if (k is! String) return;
-            final abbrev = _abilityAbbrev(k) ?? k.toUpperCase();
-            if (!valid.contains(abbrev)) return;
-            final amt = _intOf(v);
-            if (amt == 0) return;
-            final cur = abilities[abbrev] ?? 10;
-            final next = cur + amt;
-            abilities[abbrev] = next > asiMax ? asiMax : next;
-          });
-        } else {
-          // Heuristic: bump first option ability that isn't already capped.
-          // The option list is a relation list, so after an install it holds
-          // ids, not `{_lookup, name}` maps — reading only the map shape meant
-          // no packaged feat ever applied its ASI (audit M1).
-          for (final abbrev in abilityAbbrevs(feat.fields['asi_ability_options'])) {
-            final cur = abilities[abbrev] ?? 10;
-            if (cur + asiAmount <= asiMax) {
-              abilities[abbrev] = cur + asiAmount;
-              break;
-            }
-          }
-        }
-      }
-      applyGrantsFrom(feat.fields, 'feat:${feat.name}');
-    }
-
     // ── 7. Pass 5: species + background grants ─────────────────────────
+    // Before the feats (Pass 3, below): these ASIs arrive at level 1, and a
+    // feat's raised cap (Primal Champion 25, Epic Boon 30) must build on them.
     if (raceId != null) {
       final sp = entitiesById[raceId];
       if (sp != null) {
@@ -738,8 +712,7 @@ class CharacterResolver {
             ? null
             : _abilityAbbrev(entitiesById[fixedId]?.name ?? '');
         if (fixed != null && !asi.containsKey(fixed)) {
-          final cur = abilities[fixed] ?? 10;
-          abilities[fixed] = cur + 1 > 20 ? 20 : cur + 1;
+          abilities[fixed] = _raise(abilities[fixed] ?? 10, 1, 20);
         }
         if (asi.isNotEmpty) {
           final allowed = <String>{};
@@ -775,12 +748,55 @@ class CharacterResolver {
                   'background_asi $abbrev not in ${bg.name}.ability_score_options');
               continue;
             }
-            final cur = abilities[abbrev] ?? 10;
-            final next = cur + entry.value;
-            abilities[abbrev] = next > 20 ? 20 : next;
+            abilities[abbrev] = _raise(abilities[abbrev] ?? 10, entry.value, 20);
           }
         }
       }
+    }
+
+    // ── 5. Pass 3: feat ASI + grant block ──────────────────────────────
+    final allFeatIds = [...featIds, ...autoGrantedFeatIds];
+    for (final fid in allFeatIds) {
+      final feat = entitiesById[fid];
+      if (feat == null) {
+        warnings.add('Missing feat entity $fid');
+        continue;
+      }
+      // ASI: typed scalar fields. Apply once per feat occurrence; if the feat
+      // is repeatable and listed multiple times we apply once each.
+      final asiAmount = _intOf(feat.fields['asi_amount']);
+      final asiMax = (feat.fields['asi_max_score'] is int)
+          ? feat.fields['asi_max_score'] as int
+          : 20;
+      if (asiAmount > 0) {
+        final recorded =
+            (featAsiChoices is Map) ? featAsiChoices[fid] : null;
+        if (recorded is Map && recorded.isNotEmpty) {
+          // Honor the user's recorded pick(s) for this feat (cap-aware).
+          const valid = {'STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'};
+          recorded.forEach((k, v) {
+            if (k is! String) return;
+            final abbrev = _abilityAbbrev(k) ?? k.toUpperCase();
+            if (!valid.contains(abbrev)) return;
+            final amt = _intOf(v);
+            if (amt == 0) return;
+            abilities[abbrev] = _raise(abilities[abbrev] ?? 10, amt, asiMax);
+          });
+        } else {
+          // Heuristic: bump first option ability that isn't already capped.
+          // The option list is a relation list, so after an install it holds
+          // ids, not `{_lookup, name}` maps — reading only the map shape meant
+          // no packaged feat ever applied its ASI (audit M1).
+          for (final abbrev in abilityAbbrevs(feat.fields['asi_ability_options'])) {
+            final cur = abilities[abbrev] ?? 10;
+            if (cur + asiAmount <= asiMax) {
+              abilities[abbrev] = cur + asiAmount;
+              break;
+            }
+          }
+        }
+      }
+      applyGrantsFrom(feat.fields, 'feat:${feat.name}');
     }
 
     // ── 8b. Pass 5b: granted traits + equipped items ───────────────────
@@ -1006,6 +1022,19 @@ class CharacterResolver {
   }
 
   // ── helpers ───────────────────────────────────────────────────────────
+
+  /// [cur] + [amt], an increase stopping at [cap]. A cap never lowers a score
+  /// that is already above it — a raised cap (Primal Champion 25, Epic Boon
+  /// 30) got it there, and a later +1 under the default 20 must not undo that.
+  /// How much a rest gives back: long only < one use per short < all.
+  static int _rechargeRank(Object? r) => switch (r) {
+        'short_rest' => 2,
+        'short_rest_one' => 1,
+        _ => 0,
+      };
+
+  static int _raise(int cur, int amt, int cap) =>
+      amt > 0 && cur + amt > cap ? (cur > cap ? cur : cap) : cur + amt;
 
   static void _collectFeaturesByLevel(
     Entity src,
@@ -1319,3 +1348,9 @@ class CharacterResolver {
     return null;
   }
 }
+
+/// Max HP the HP grants add at character [level] (Tough's 2 per level,
+/// Dwarven Toughness, Draconic Resilience): the stored `max_hp` the HP bar and
+/// combat read must include it, so creation, level-up and a later pick add it.
+int hpGrantBonus(EffectiveCharacter eff, int level) =>
+    eff.hpBonusPerLevel * level + eff.hpBonusFlat;

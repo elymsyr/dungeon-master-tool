@@ -224,6 +224,24 @@ int _intField(Object? v) {
   return 0;
 }
 
+/// `feat_asi_choices` (`{featId: {ABBR: amount}}`) after one `featAsi` pick.
+/// The [bumps] are added to the feat's record, not written over it: a
+/// repeatable feat (Ability Score Improvement, Elemental Adept) taken twice
+/// keeps one `feat_ids` entry, so its one record must hold both picks.
+Map<String, dynamic> addFeatAsiPick(
+    Object? raw, String featId, Map<String, int> bumps) {
+  final map = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+  final prev = map[featId];
+  final rec =
+      prev is Map ? Map<String, dynamic>.from(prev) : <String, dynamic>{};
+  for (final e in bumps.entries) {
+    final k = e.key.toUpperCase();
+    rec[k] = _intField(rec[k]) + e.value;
+  }
+  map[featId] = rec;
+  return map;
+}
+
 /// Emit every follow-on [PendingChoice] a single [feat] requires once taken:
 /// `skillProficiency` (`bonus_skill_pick_count`), `expertise`
 /// (`bonus_expertise_pick_count`), `featAsi` (`asi_amount > 0`, sourced to the

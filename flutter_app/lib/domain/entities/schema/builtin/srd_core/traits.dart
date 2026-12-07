@@ -485,7 +485,7 @@ List<Map<String, dynamic>> srdTraits() => [
       _t(name: 'Deft Explorer', kind: 'Other',
           description: 'Gain Expertise in one of your skill proficiencies; learn an extra language. More benefits at higher Ranger levels.'),
       _t(name: 'Roving', kind: 'Movement',
-          description: 'Your Speed increases by 5 feet, and you gain a Climb Speed and a Swim Speed equal to your Speed.'),
+          description: 'Your Speed increases by 10 feet, and you gain a Climb Speed and a Swim Speed equal to your Speed.'),
       _t(name: 'Hunter\'s Prey', kind: 'Passive',
           description: 'You gain one Hunter feature option: Colossus Slayer (1d8 extra damage to wounded creatures) or Horde Breaker (extra attack vs a second target within 5 ft of the first).'),
       _t(name: 'Defensive Tactics', kind: 'Defensive',

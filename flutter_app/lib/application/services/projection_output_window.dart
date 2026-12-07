@@ -35,6 +35,13 @@ class ProjectionOutputWindow extends ProjectionOutput {
   Future<bool> activate() async {
     if (_windowId != null) return true;
     try {
+      // Windows ve macOS'ta X pencereyi yok edip kayıttan siliyor (yalnız
+      // Linux gizliyor): ölü id'yle `show()` hiçbir şey göstermezdi.
+      if (_persistedWindowId != null &&
+          !(await DesktopMultiWindow.getAllSubWindowIds())
+              .contains(_persistedWindowId)) {
+        _persistedWindowId = null;
+      }
       int id;
       if (_persistedWindowId != null) {
         // Reuse the previously-hidden window.

@@ -92,4 +92,18 @@ void main() {
     expect((orc.hp, orc.maxHp), (7, 15));
     expect(snap.showAllHp, isTrue);
   });
+
+  // RAPOR-3 #5 — turnIndex tüm savaşanlara göre sayılır, oyuncu ise filtrelenmiş
+  // tokens'ı indeksler: gizli biri öndeyse parlayan kişi kayıyordu.
+  test('sıra filtrelenmiş tokens\'a göre; gizlinin sırasında kimse parlamaz', () {
+    final enc = _encounter();
+    final ghostFirst = enc.copyWith(
+        combatants: [enc.combatants[2], enc.combatants[0], enc.combatants[1]]);
+    int turnOf(int t) => BattleMapSnapshotBuilder.build(
+            encounter: ghostFirst.copyWith(turnIndex: t), entities: _entities)
+        .turnIndex;
+
+    // sıra: ghost(gizli), pc, orc → tokens: pc, orc
+    expect([for (var t = -1; t < 3; t++) turnOf(t)], [-1, -1, 0, 1]);
+  });
 }

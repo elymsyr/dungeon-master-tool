@@ -208,6 +208,53 @@ void main() {
     expect(own.ids, isEmpty);
   });
 
+  // RAPOR-2 #2: katalog ve marketplace id'leri her kullanıcıda aynı, bulutta
+  // id tek başına anahtar. `rekey` çakışma olmasa da id'yi dünyaya bağlar.
+  test('rekey: paylaşılan id dünyaya bağlanır, aynı dünyada aynı çıkar',
+      () async {
+    const w1 = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
+    const w2 = '2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e';
+    const shared = ['bp-npc', 'bp-s', 'bp-pc'];
+    Map<String, dynamic> payload() => {
+          'entities': {
+            'bp-npc': {
+              'name': 'Kaptan',
+              'type': 'npc',
+              'description': '[Ada](entity:bp-pc) ile yolculuk ediyor.',
+            },
+          },
+          'sessions': [
+            {'id': 'bp-s', 'name': 'Giriş'},
+          ],
+          'pinned': ['bp-npc'],
+        };
+
+    final a = await repo.claimIds(w1, payload(), rekey: shared);
+    final again = await repo.claimIds(w1, payload(), rekey: shared);
+    final b = await repo.claimIds(w2, payload(), rekey: shared);
+
+    expect(a.ids.keys, containsAll(shared));
+    expect(again.ids, a.ids);
+    for (final id in shared) {
+      expect(b.ids[id], isNot(a.ids[id]));
+    }
+    final npc = (a.data['entities'] as Map)[a.ids['bp-npc']] as Map;
+    // Payload'da olmayan id (PC) de bahsetmelerde çevrilir.
+    expect(npc['description'],
+        '[Ada](entity:${a.ids['bp-pc']}) ile yolculuk ediyor.');
+    expect(a.data['pinned'], [a.ids['bp-npc']]);
+    expect(((a.data['sessions'] as List).single as Map)['id'], a.ids['bp-s']);
+  });
+
+  test('rekey synth fork\'unu yeni dünyanın synth id\'sine çevirir', () async {
+    const dst = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+    final data = await repo.load(src);
+    final claimed = await repo.claimIds(dst, data,
+        rekey: (data['entities'] as Map).keys.cast<String>());
+
+    expect(claimed.ids[forkId], synthBuiltinEntityId(dst, 'pe-goblin'));
+  });
+
   // Kalan yollar için ağ: başka dünyanın id'siyle yazılan satır taşınmaz.
   test('başka dünyanın id\'siyle yazım satırı taşımaz', () async {
     await db.worldEntitiesDao.upsertAll([

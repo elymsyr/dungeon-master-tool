@@ -26,7 +26,9 @@ import '../../../../application/providers/template_provider.dart';
 import '../../../../application/services/srd_core_package_bootstrap.dart'
     show isBuiltinPackageName;
 import '../../../../application/services/builtin_srd_entities.dart';
+import '../../../../domain/entities/character.dart';
 import '../../../../domain/entities/entity.dart';
+import '../../../../domain/services/character_resolver.dart';
 import '../../../../domain/services/entity_ref.dart';
 import '../../../../domain/services/free_template.dart' show isFreeTemplate;
 import '../../../../domain/entities/schema/dnd5e_constants.dart'
@@ -1695,6 +1697,29 @@ Map<String, dynamic> buildSeedFields({
     }
   }
 
+  // Tough, Dwarven Toughness, Draconic Resilience: the resolver's HP grants
+  // belong in the stored max HP that the HP bar and combat read (RAPOR-5 #10).
+  final bonus = hpGrantBonus(
+    CharacterResolver.resolve(
+      Character(
+        id: 'draft',
+        templateId: '',
+        templateName: '',
+        createdAt: '',
+        updatedAt: '',
+        entity: Entity(id: 'draft', categorySlug: 'player', fields: out),
+      ),
+      entities,
+      config: config,
+    ),
+    draft.level,
+  );
+  if (bonus != 0 && out['combat_stats'] is Map) {
+    final combat = Map<String, dynamic>.from(out['combat_stats'] as Map);
+    combat['hp'] = (combat['hp'] as int) + bonus;
+    combat['max_hp'] = (combat['max_hp'] as int) + bonus;
+    out['combat_stats'] = combat;
+  }
   return out;
 }
 

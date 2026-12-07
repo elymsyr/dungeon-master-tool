@@ -706,6 +706,62 @@ void main() {
       expect(eff.effectiveAbilities['STR'], 20);
     });
 
+    // RAPOR-3 #6: the background ASI arrives at level 1, so it applies before a
+    // feat raises the cap — and no cap ever lowers a score already above it.
+    test('a raised cap (Primal Champion, Epic Boon) survives the background ASI',
+        () {
+      const strOpt = [
+        {'slug': 'ability', 'name': 'Strength'},
+      ];
+      final ents = {
+        for (final e in [
+          _e(id: 'ab_str', slug: 'ability', name: 'Strength'),
+          _e(id: 'bg_x', slug: 'background', name: 'X',
+              fields: {'ability_score_options': strOpt}),
+          _e(id: 'feat_asi', slug: 'feat', name: 'ASI',
+              fields: {'asi_amount': 2, 'asi_ability_options': strOpt}),
+          _e(id: 'feat_boon', slug: 'feat', name: 'Boon', fields: {
+            'asi_amount': 1,
+            'asi_max_score': 30,
+            'asi_ability_options': strOpt,
+          }),
+          _e(id: 'feat_champ', slug: 'feat', name: 'Primal Champion', fields: {
+            'ability_bonuses': {'STR': 4},
+            'ability_bonus_cap': 25,
+          }),
+          _e(id: 'feat_plus', slug: 'feat', name: 'Plus One',
+              fields: {'ability_bonuses': {'STR': 1}}),
+        ])
+          e.id: e,
+      };
+      int str(int base, List<String> feats, {int bg = 2}) =>
+          CharacterResolver.resolve(
+            _pc(id: 'pc1', fields: {
+              'background_id': 'bg_x',
+              'background_asi': {'STR': bg},
+              'feat_ids': feats,
+              'feat_asi_choices': {
+                'feat_asi': {'STR': 2},
+                'feat_boon': {'STR': 1},
+              },
+              'base_abilities': {
+                'STR': base, 'DEX': 10, 'CON': 10,
+                'INT': 10, 'WIS': 10, 'CHA': 10,
+              },
+            }),
+            ents,
+          ).effectiveAbilities['STR']!;
+
+      // 15 + 2 (background) + 2 (ASI) + 4 (Primal Champion, cap 25)
+      expect(str(15, ['feat_asi', 'feat_champ']), 23);
+      // 18 + 2 (background) = 20, + 1 (Epic Boon, cap 30)
+      expect(str(18, ['feat_boon']), 21);
+      // A later +1 under the default cap of 20 leaves 22 alone…
+      expect(str(16, ['feat_champ', 'feat_plus']), 22);
+      // …and still stops an ordinary increase at 20.
+      expect(str(19, ['feat_plus'], bg: 1), 20);
+    });
+
     test('species + subspecies innate spells fold into granted spells/cantrips', () {
       final firebolt = _e(id: 'sp_firebolt', slug: 'spell', name: 'Fire Bolt');
       final hellish = _e(id: 'sp_hellish', slug: 'spell', name: 'Hellish Rebuke');

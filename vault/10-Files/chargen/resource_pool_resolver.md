@@ -5,7 +5,7 @@ path: flutter_app/lib/application/character_creation/resource_pool_resolver.dart
 layer: application
 language: dart
 status: stable
-updated: 2026-08-31
+updated: 2026-12-07
 tags: [file]
 ---
 
@@ -34,6 +34,7 @@ tags: [file]
 - Auto-grant match comes from the shared [[auto_granted_feats]] `autoGrantedFeatsAt(...)`, the same reader the extra-attack and weapon-mastery resolvers use. Before the inversion each of the three carried its own byte-identical copy of an `auto_granted_by` scan.
 - Value resolution tries three sources in order: (1) `count_by_level` — a `{lvl: count}` table, picks the entry with the highest `lvl <= level`; (2) `count_formula` via `evalCountFormula` (e.g. `paladin_level_x5`, `monk_level`, `cha_mod_min_1`) — **skipped when both `abilities` and `classLevels` are empty** so planner-only callers fall through; (3) the flat `count` literal fallback (int or parseable string). Same precedence as `CharacterResolver.applyGrantsFrom`, so the planner preview and the resolved sheet agree.
 - When multiple rows grant the same pool name (base + subclass upgrade), keeps the **larger** value so the player isn't downgraded.
+- `rechargePoolUses(remaining, pools, long:)`: `granted_pool_uses_remaining` after a rest. A missing id means full. `short_rest` refills on any rest, `long_rest` on a long rest, and `short_rest_one` gives one use back on a Short Rest and all on a Long Rest (Rage, Channel Divinity, Wild Shape, Second Wind; RAPOR-5 #9). The editor's `_rechargePools` calls it.
 
 ## Notes
 - `count_formula` support in pools was a deliberate May-2026 fix (shared `evalCountFormula` helper threaded through `planLevelUp` via `_classLevelsForLevel`). The `count_by_level` table replaced the old `scales_with` DSL in the 2026-07-28 rule-system removal.

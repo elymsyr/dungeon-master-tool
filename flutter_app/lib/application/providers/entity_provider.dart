@@ -28,7 +28,6 @@ import 'event_bus_provider.dart';
 import 'package_link_provider.dart' show packageReferenceOverlayProvider;
 import 'role_provider.dart';
 import 'auth_provider.dart';
-import 'save_state_provider.dart';
 import 'ui_state_provider.dart';
 
 const _uuid = Uuid();
@@ -317,7 +316,6 @@ class EntityNotifier extends StateNotifier<Map<String, Entity>>
     with UndoRedoMixin<Map<String, Entity>> {
   final ActiveCampaignNotifier _campaign;
   final Ref _ref;
-  final VoidCallback _onDirty;
   final AppEventBus _eventBus;
   final PendingWriteBuffer _buffer;
 
@@ -325,10 +323,14 @@ class EntityNotifier extends StateNotifier<Map<String, Entity>>
   int get maxUndoDepth => 30;
 
   /// Aktif kampanyaya link edilmiş (kopya değil) karakterlerin id'leri.
-  /// `_loadFromCampaign` içinde doldurulur; `_syncToCampaign` bunları
+  /// `_loadFromCampaign` içinde doldurulur; yazım yolları bunları
   /// disk'e `entities`'e yazmaz — karakterler hub'da kalır, world sadece
   /// referansı (`linked_character_ids`) tutar.
   final Set<String> _linkedCharacterIds = {};
+
+  /// Yüklemede satırı olmayan yerleşik kartlar (`_synth`). Düzenleme aynı
+  /// id'ye satır yazar; geri alma onu siler, kart sentezden yine gelir.
+  final Set<String> _synthIds = {};
 
   /// Yeni fork edilmiş referans kartı id → homebrew kopya id. Fork sonrası
   /// eski kartın dispose-flush'ı gibi gecikmeli edit'lerin İKİNCİ bir kopya
@@ -348,7 +350,7 @@ class EntityNotifier extends StateNotifier<Map<String, Entity>>
   final Set<String> _referenceEntityIds = {};
 
   EntityNotifier(
-      this._campaign, this._ref, this._onDirty, this._eventBus, this._buffer,
+      this._campaign, this._ref, this._eventBus, this._buffer,
       {String? referenceOverlayFor})
       : _referenceOverlayFor = referenceOverlayFor,
         super({}) {
@@ -424,9 +426,11 @@ class EntityNotifier extends StateNotifier<Map<String, Entity>>
     final raw = data['entities'] as Map<String, dynamic>? ?? {};
     final entities = <String, Entity>{};
 
+    _synthIds.clear();
     for (final entry in raw.entries) {
       try {
         final map = Map<String, dynamic>.from(entry.value as Map);
+        if (map['_synth'] == true) _synthIds.add(entry.key);
         entities[entry.key] = entityFromRaw(entry.key, map);
       } catch (e) {
         debugPrint('Entity parse error for ${entry.key}: $e');
@@ -465,6 +469,9 @@ class EntityNotifier extends StateNotifier<Map<String, Entity>>
     }
 
     state = entities;
+    // Geri alma artık diske yazıyor: yüklemeden önceki bir anlık görüntü
+    // buluttan / dosyadan gelen yeni veriyi ezmesin.
+    clearUndoRedo();
 
     // `_loadFromCampaign` replaces `state` wholesale, so the read-only
     // reference overlay must be re-applied after every reload (initial mount,
@@ -474,17 +481,41 @@ class EntityNotifier extends StateNotifier<Map<String, Entity>>
 
   void undo() {
     final restored = popUndo(state);
-    if (restored != null) {
-      state = restored;
-      _syncToCampaign();
-    }
+    if (restored != null) _restore(restored);
   }
 
   void redo() {
     final restored = popRedo(state);
-    if (restored != null) {
-      state = restored;
-      _syncToCampaign();
+    if (restored != null) _restore(restored);
+  }
+
+  /// Geri al / yinele: [restored] yerine geçer ve değiştirdiği her kart bir
+  /// düzenleme gibi satır satır yazılır, düşürdüğü kart silinir. Düzenlenmemiş
+  /// hâline dönen yerleşik kart, düzenlemenin yazdığı satırı siler (sentez onu
+  /// yine gösterir). Dokunulmayan kartların ham hâli, `_synth` işareti dahil,
+  /// kalır: toplu bir kayıt onları satır yapmasın.
+  void _restore(Map<String, Entity> restored) {
+    final before = state;
+    state = restored;
+    for (final MapEntry(key: id, value: e) in restored.entries) {
+      if (identical(before[id], e)) continue;
+      if (e.linked && _synthIds.contains(id)) {
+        _removeEntityFromCampaign(id);
+        (_campaign.data?['entities'] as Map?)?[id] = {
+          ..._entityToMap(e),
+          '_synth': true,
+        };
+      } else {
+        _writeEntityToCampaign(e, kind: WriteKind.immediate);
+      }
+    }
+    for (final id in before.keys) {
+      if (restored.containsKey(id) ||
+          _linkedCharacterIds.contains(id) ||
+          _referenceEntityIds.contains(id)) {
+        continue;
+      }
+      _removeEntityFromCampaign(id);
     }
   }
 
@@ -803,29 +834,9 @@ class EntityNotifier extends StateNotifier<Map<String, Entity>>
     }
   }
 
-  /// Full re-serialization fallback. Used by undo/redo/setAll/addEntities
-  /// where the diff is unknown. For single-entity edits prefer
-  /// [_writeEntityToCampaign] / [_removeEntityFromCampaign] — those are
-  /// O(1) where this is O(N).
-  void _syncToCampaign() {
-    final data = _campaign.data;
-    if (data == null) return;
-    final raw = <String, dynamic>{};
-    for (final entry in state.entries) {
-      final entity = entry.value;
-      if (_linkedCharacterIds.contains(entity.id)) continue;
-      if (_referenceEntityIds.contains(entity.id)) continue;
-      raw[entry.key] = _entityToMap(entity);
-    }
-    data['entities'] = raw;
-    _onDirty();
-  }
-
   /// F2: row-level write. Patches the in-memory `entities` map so other
   /// readers see the change immediately, then fires a single-row Drift
-  /// write via [ActiveCampaignNotifier.saveEntity]. No `_onDirty()` —
-  /// the row is already persisted, so the global autosave debounce
-  /// would just delete+re-insert the same content. Linked characters
+  /// write via [ActiveCampaignNotifier.saveEntity]. Linked characters
   /// live on the hub side and are skipped entirely.
   ///
   /// F4 row-level cloud: also enqueue a `world_entities` upsert outbox
@@ -1005,7 +1016,6 @@ final entityProvider =
   return EntityNotifier(
     ref.read(activeCampaignProvider.notifier),
     ref,
-    () => ref.read(saveStateProvider.notifier).markDirty(),
     ref.read(eventBusProvider),
     ref.read(pendingWriteBufferProvider),
   );

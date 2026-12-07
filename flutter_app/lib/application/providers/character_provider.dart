@@ -252,6 +252,7 @@ class CharacterListNotifier extends StateNotifier<AsyncValue<List<Character>>> {
       final decoded = jsonDecode(row.payloadJson);
       if (decoded is! Map<String, dynamic>) return;
       final fresh = Character.fromJson(decoded).copyWith(
+        id: row.id,
         worldId: row.worldId,
         ownerId: row.ownerId,
         templateId: row.templateId,
@@ -1045,6 +1046,7 @@ final characterByIdProvider = Provider.family<Character?, String>((ref, id) {
     final decoded = jsonDecode(row.payloadJson);
     if (decoded is! Map<String, dynamic>) return null;
     return Character.fromJson(decoded).copyWith(
+      id: row.id,
       worldId: row.worldId,
       ownerId: row.ownerId,
       templateId: row.templateId,
@@ -1203,7 +1205,7 @@ Character? _decodeWorldCharRow(WorldCharacterRow r) {
     final decoded = jsonDecode(r.payloadJson);
     if (decoded is Map<String, dynamic>) {
       final char = Character.fromJson(decoded)
-          .copyWith(worldId: r.worldId, ownerId: r.ownerId);
+          .copyWith(id: r.id, worldId: r.worldId, ownerId: r.ownerId);
       _decodedWorldCharCache[r.id] = (updatedAt: r.updatedAt, char: char);
       return char;
     }

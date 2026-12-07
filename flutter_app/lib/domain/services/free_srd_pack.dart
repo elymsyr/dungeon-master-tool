@@ -557,6 +557,9 @@ Map<String, String> _spellLines(
   if (f['is_ritual'] == true) cast += ' or Ritual';
 
   final range = switch ((f['range_type'], f['range_ft'])) {
+    // The SRD writes whole miles as miles ("1 mile", "500 miles").
+    ('Ranged', final int ft) when ft >= 5280 && ft % 5280 == 0 =>
+      _count(ft ~/ 5280, 'Mile'),
     ('Ranged', final num ft) => '${_num(ft)} feet',
     // The builder stores a range it cannot type ("Special") as bare Ranged.
     ('Ranged', _) => 'Special',

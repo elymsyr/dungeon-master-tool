@@ -87,6 +87,15 @@ List<List<FieldSchema>> splitFieldRows(
   return rows;
 }
 
+/// [gridColumns] cut to what a [width]-wide grid holds (8 px gaps). A cell
+/// under [FieldWidgetFactory.minFieldWidth] leaves a labelled field's value
+/// no room: the 140 px label takes the cell and the input shrinks to nothing.
+int fitGridColumns(int gridColumns, double width) {
+  if (!width.isFinite) return gridColumns;
+  final fit = ((width + 8) / (FieldWidgetFactory.minFieldWidth + 8)).floor();
+  return gridColumns.clamp(1, fit < 1 ? 1 : fit);
+}
+
 /// Read-only visibility test — empty fields are skipped so cards render
 /// only the data the entity actually has. Edit mode shows everything so
 /// users can fill blanks in.
@@ -1063,12 +1072,18 @@ class _EntityCardState extends ConsumerState<EntityCard> {
           ),
           palette: palette,
           centered: centered,
-          child: _buildGroupGrid(
-            groupFields,
-            group.gridColumns,
-            entity,
-            palette,
-            cached: useCache,
+          child: LayoutBuilder(
+            builder: (_, box) {
+              final cols = fitGridColumns(group.gridColumns, box.maxWidth);
+              return _buildGroupGrid(
+                groupFields,
+                cols,
+                entity,
+                palette,
+                // The cached row split is for the schema's own column count.
+                cached: useCache && cols == group.gridColumns,
+              );
+            },
           ),
         ),
       );

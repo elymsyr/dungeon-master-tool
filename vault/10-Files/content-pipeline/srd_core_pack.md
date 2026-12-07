@@ -5,7 +5,7 @@ path: flutter_app/lib/domain/entities/schema/builtin/srd_core/srd_core_pack.dart
 layer: domain
 language: dart
 status: stable
-updated: 2026-10-05
+updated: 2026-12-07
 tags: [file]
 ---
 
@@ -40,6 +40,8 @@ tags: [file]
 - **Tags (Pass 1)** — `srd_core/srd_tags.dart`'s `srdTags[slug][name]` overwrites `row['tags']` (2–5 lowercase; ~1.290 cards: items, mounts/vehicles, all spells, monsters, animals, Origin/General/Fighting Style/Epic Boon feats). Class/species/background names there feed [[entity_search]]'s Suggested section (e.g. origin feats carry their backgrounds); the rest are search words the uuid lookup refs can't provide — spell: role + damage type + `ritual` + school; monster: type + subtype + habitat/family + `legendary`/`wild shape`. **`1.8.0`** (2026-10-05). `srd_tags_test` checks every key names a real row and the count stays ≥ 1000.
 - Pass 2 `_resolveRefs`: unknown `_ref` becomes `''` (caught by the integrity test `srd_core_pack_test.dart`).
 - `trinket` slug intentionally unpopulated (SRD 5.2.1 omits the d100 trinket table).
+- `srdCorePackVersion` is **1.9.0** (RAPOR-5 #7–#12 class data). The free package also reseeds when the core version changes.
+- The `wireFeatureGrants` drift list is now **empty**. All 15 drift entries were checked against SRD 5.2.1 and fixed in the data, and `feature_grant_edge_test` expects an empty list. A new drift entry is therefore a content error.
 
 ## Notes
 - Every value authored into a row must be **JSON-encodable with String keys** — `jsonEncode` rejects a Map with int keys, and [[srd_core_package_bootstrap]] encodes each row's `attributes` verbatim. Level tables (`count_by_level`, `extra_attack_count_by_level`) therefore use `{'1': 2}`, not `{1: 2}`; `test/domain/srd_core_json_encodable_test.dart` guards this.

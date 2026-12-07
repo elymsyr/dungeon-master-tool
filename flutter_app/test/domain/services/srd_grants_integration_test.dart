@@ -73,7 +73,8 @@ void main() {
         orElse: () => const <String, dynamic>{},
       );
       expect(rage['max'], 2, reason: 'SRD Rage: 2 uses at level 1');
-      expect(rage['recharge'], 'long_rest');
+      // One use back on a Short Rest, all on a Long Rest (RAPOR-5 #9).
+      expect(rage['recharge'], 'short_rest_one');
     });
 
     test('Barbarian L6: the Rage level table scales uses to 4', () {

@@ -472,8 +472,14 @@ class BundledWorldsInstaller {
     // dünyasını güncellemek yerine ikinci bir kopya açardı.
     String? worldId =
         worlds.where((w) => w.name == worldName).firstOrNull?.id;
+    // Bu dünyada zaten duran kart ve karakter id'leri — aşağıda yeniden
+    // anahtarlanmazlar.
+    final kept = <String>{};
     if (worldId != null) {
       try {
+        for (final c in await _chars.loadAll()) {
+          if (c.worldId == worldId) kept.add(c.id);
+        }
         final prev = await _repo.load(worldId);
         // Kullanıcı haritayı uygulamada düzenlemişse yeniden kurulum onu
         // ezmesin — blueprint'teki pinler yalnız boş haritaya tohumlanır.
@@ -483,6 +489,7 @@ class BundledWorldsInstaller {
         }
         final prevEntities = prev['entities'];
         if (prevEntities is Map) {
+          kept.addAll(prevEntities.keys.cast<String>());
           worldData['entities'] = <String, dynamic>{
             for (final e in prevEntities.cast<String, dynamic>().entries)
               // Eski kurulumun PC entity'leri: artık karakter olarak
@@ -500,10 +507,17 @@ class BundledWorldsInstaller {
     }
 
     worldId ??= const Uuid().v4();
-    // Blueprint id'leri deterministik: aynı dünyayı ikinci kez indirmek aynı
-    // kart id'lerini getirir. Başka bir dünyada duranlar yenilenir; isimle
-    // eşleşen yeniden kurulumda id'ler bu dünyanın kendisi, dokunulmaz.
-    final claimed = await _repo.claimIds(worldId, worldData);
+    // Blueprint id'leri deterministik, her kullanıcıda aynı. Bulutta id tek
+    // başına anahtar: ikinci kullanıcının kartları ve PC'leri ilkininkine
+    // çarpıp buluta çıkmazdı (RAPOR-2 #2). Hepsi bu dünyaya bağlanır; bu
+    // dünyada ham id'yle duranlar (eski kurulum) kalır, yoksa yeniden kurulum
+    // her kartın ikinci kopyasını açardı.
+    final claimed = await _repo.claimIds(worldId, worldData, rekey: [
+      for (final id in result.entities.keys)
+        if (!kept.contains(id)) id,
+      for (final c in result.characters)
+        if (c['id'] is String && !kept.contains(c['id'])) c['id'] as String,
+    ]);
     claimed.data['world_name'] = worldName;
     await _repo.save(worldId, claimed.data);
     // PC'ler de bu kartlara ref veriyor (bahsetme, `_ref`).
@@ -521,8 +535,8 @@ class BundledWorldsInstaller {
   // ── Oyuncu karakterleri ──────────────────────────────────────────────
 
   /// Blueprint'in PC'lerini dünyanın Characters sekmesine, **ownersız**
-  /// yazar. Id'ler blueprint'ten deterministik (uuidv5) geliyor; zaten var
-  /// olan satıra dokunulmaz, yoksa ikinci kurulum DM'in level-up'ını siler.
+  /// yazar. Id'ler dünyaya bağlı ve deterministik (`claimIds` `rekey`); zaten
+  /// var olan satıra dokunulmaz, yoksa ikinci kurulum DM'in level-up'ını siler.
   Future<void> _installCharacters(
     String? worldId,
     List<Map<String, dynamic>> characters,

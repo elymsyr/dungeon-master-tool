@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/cloud_push_service.dart
 layer: application
 language: dart
 status: active
-updated: 2026-10-01
+updated: 2026-12-05
 tags: [file]
 ---
 
@@ -39,6 +39,7 @@ tags: [file]
 - Spec / reference: `docs/online-sync-redesign.md` §2.3 (CDC değil artımlı çekme), §2.8 (düzenleme zamanı), §4.6 (Faz 4a), §4.7 (Faz 4b).
 
 ## Key Logic / Variables
+- **Kurulu paket tombstone'u dünyaya göre (2026-12-05, RAPOR-2 #7).** `sync_tombstones` anahtarı `(table_name, row_id)`; `world_installed_packages` için `row_id` artık `dünya/paket` (`InstalledPackagesDao.deleteOne`/`deleteByWorld`). Yalnız paket id'si olunca aynı paketin iki dünyadan kaldırılışında ikinci kayıt birinciyi eziyor, bir dünyanın bulut satırı kalıyordu. `_sendTombstones` `/`'dan sonrasını paket id'si okur; `/`'sız eski kayıt da çalışır.
 - **Turun sırası:** `cutoff = now()` taramadan **önce** alınır (tur sürerken düzenlenen satır bir sonraki tura kalsın) → tombstone'lar → tablo tablo upsert → damga `cutoff`'a çekilir. Hata çıkarsa damga **ilerlemez**: aynı satırlar bir sonraki turda yeniden gider, upsert idempotent olduğu için zararsız.
 - **`mirrorTables` / `packageTables`:** yerel→bulut eşlemesi bildirimsel iki liste, Faz 5a'da [[cloud_mirror_tables]]'a taşındı (pull aynı bildirimi ters yönde okuyor). Kolon adları çoğunlukla iki tarafta aynı (Drift SQL'i snake_case üretiyor), o yüzden eşleme bir isim listesi + dönüşüm bayrakları: `dateCols` (unix saniye → ISO), `boolCols` (SQLite 0/1 → `boolean`), `mediaCols` (yerel yol → `dmt-content://`), `jsonCols` (TEXT → `jsonb`), `rename` (ayrışan kolon adı), `scope` (tarama kolonu: `world_id` / `package_id` / `id`), `owner` (`owner_id`'nin kaynağı: satırın kendisi / NULL / oturumdaki kullanıcı), `sinceAll` (damgayı yok say).
 - **Paket ebeveyni her tur gider:** `user_packages` satırı çocukların FK hedefi. Damgaya baksaydı, yalnız bir kart değişen turda ebeveyn gitmez ve bulutta satır yoksa çocuklar reddedilirdi. Tek satır, ihmal edilebilir maliyet.

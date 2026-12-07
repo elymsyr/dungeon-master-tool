@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/battle_map_snapshot_builder.dart
 layer: application
 language: dart
 status: stable
-updated: 2026-12-03
+updated: 2026-12-05
 tags: [file]
 ---
 
@@ -33,6 +33,7 @@ tags: [file]
 
 ## Key Logic / Variables
 - **Hidden-token filter**: `if (encounter.hiddenTokenIds.contains(c.id)) continue;` — hidden combatants never enter `tokens` or `tokenSizeMultipliers`, so position/HP/name never leave the DM. `battle_map_notifier.dart`'s own `fullMultipliers` loop skips them the same way (it used to leak hidden ids and their count).
+- **`turnIndex` is re-indexed onto the filtered `tokens`** (RAPOR-3 #5, 2026-12-05): the encounter's index counts every combatant, but the player highlights `tokens[turnIndex]`, so a hidden combatant ahead of the active one shifted the glow onto the wrong token. The active combatant is found by id; a hidden active one sends `-1` (nobody glows, the hidden turn isn't hinted). `wantedTurnGrant` reads the encounter's own index and is unaffected.
 - Token position: from `encounter.tokenPositions[c.id]` (Map `{x,y}`); fallback auto-grid layout `(col+1.5)*gs, (row+1.5)*gs`, wrapping after 4 columns.
 - Entity resolution: `entities[c.entityId]` with a local `charEntities` fallback (PCs not yet injected into the entity provider still resolve → correct image, `isPlayer=true`, HP). `isPlayer = kPlayerCategorySlugs.contains(entity.categorySlug)`.
 - **Token size**: manual `tokenSizeMultipliers[c.id]` wins; else 5e creature size drives a grid-anchored footprint `cells * gridSize / tokenSize` (via `tokenCellSpan`) so the player renders the same whole-cell footprint without leaking size data (just a number).

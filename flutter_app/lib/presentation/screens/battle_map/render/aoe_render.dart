@@ -11,6 +11,7 @@
 // geometry + paint stay identical across surfaces while the transforms drift.
 import 'package:flutter/material.dart';
 
+import '../../../../core/utils/hex_color.dart';
 import '../../../../domain/value_objects/grid_distance.dart';
 import '../../../../domain/value_objects/map_shape.dart';
 
@@ -21,16 +22,14 @@ import '../../../../domain/value_objects/map_shape.dart';
 final Map<String, Color> _hexColorCache = {};
 
 /// Parse `'#rrggbb'` / `'#aarrggbb'` (with or without `#`) to a [Color],
-/// memoized. 6-digit input is treated as fully opaque (`FF` prefix). Exact
-/// port of both painters' prior lambda — no behavior change. Callers resolve
+/// memoized. 6-digit input is treated as fully opaque (`FF` prefix); a
+/// malformed value falls back to grey instead of throwing mid-paint. Callers
+/// resolve
 /// their own default/fallback hex BEFORE calling (DM uses `defaultAoeColorHex`,
 /// player a literal `#ff9800`); keeping that caller-side preserves the
 /// intentional per-tool-default drift between the two surfaces.
-Color hexToColor(String hex) => _hexColorCache.putIfAbsent(hex, () {
-      var clean = hex.replaceFirst('#', '');
-      if (clean.length == 6) clean = 'FF$clean';
-      return Color(int.parse(clean, radix: 16));
-    });
+Color hexToColor(String hex) =>
+    _hexColorCache.putIfAbsent(hex, () => parseHexColor(hex));
 
 /// Fill + stroke an AoE shape using the caller's two reusable Paints, so each
 /// painter keeps its existing allocation lifetime (DM instance fields, player

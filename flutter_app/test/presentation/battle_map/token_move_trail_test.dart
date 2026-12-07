@@ -3,11 +3,14 @@ import 'package:dungeon_master_tool/application/providers/projection_provider.da
 import 'package:dungeon_master_tool/domain/entities/projection/battle_map_snapshot.dart';
 import 'package:dungeon_master_tool/domain/entities/projection/projection_item.dart';
 import 'package:dungeon_master_tool/application/services/event_bus.dart';
+import 'package:dungeon_master_tool/data/database/database_provider.dart';
 import 'package:dungeon_master_tool/domain/entities/session.dart';
 import 'package:dungeon_master_tool/presentation/screens/battle_map/battle_map_notifier.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/test_database.dart';
 
 /// Undo persists token positions; there is no encounter here to save into.
 class _NoSaveCombat extends CombatNotifier {
@@ -250,8 +253,15 @@ void main() {
 
   test("an owner's move reaches the players as trail + ack; while the DM "
       'drags, the ack still goes out', () async {
+    // A new projection gets the drawings at once, and they read the
+    // database-backed entity list.
+    final db = openTestDatabase();
+    addTearDown(db.close);
     final container = ProviderContainer(
-      overrides: [combatProvider.overrideWith((_) => _NoSaveCombat())],
+      overrides: [
+        combatProvider.overrideWith((_) => _NoSaveCombat()),
+        appDatabaseProvider.overrideWithValue(db),
+      ],
     );
     addTearDown(container.dispose);
     final sub = container.listen(battleMapProvider('e1'), (_, _) {});
