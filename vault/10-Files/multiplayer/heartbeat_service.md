@@ -5,14 +5,14 @@ path: flutter_app/lib/data/services/heartbeat_service.dart
 layer: data
 language: dart
 status: stable
-updated: 2026-06-09
+updated: 2026-12-02
 tags: [file]
 ---
 
 # `heartbeat_service.dart`
 
 > [!abstract] Primary Purpose
-> Singleton lifecycle-aware service that keeps `profiles.last_active_at` / `app_version` / `platform` populated (admin-panel columns) for every authenticated session, via a `user_heartbeat` RPC fired on start, on auth events, and on a 15-minute foreground timer.
+> Singleton lifecycle-aware service that keeps `profiles_private.last_active_at` / `app_version` / `platform` populated (moved off `profiles` in migration 127) (admin-panel columns) for every authenticated session, via a `user_heartbeat` RPC fired on start, on auth events, and on a 15-minute foreground timer.
 
 ## Inputs / Outputs
 **Inputs**

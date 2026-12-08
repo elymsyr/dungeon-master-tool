@@ -83,6 +83,27 @@ SELECT vault.create_secret('<aynı hex>', 'dmt_sweep_token');
 ```
 Secret'lardan biri yoksa trigger sessizce atlar; saatlik cron yine boşaltır.
 
+**Bülten ↔ Resend (118):** Resend anahtarı yalnız worker'da; Supabase
+`/newsletter/sync`'i dar bir token'la çağırır (o token sadece bir adresi
+ekler/çıkarır). Resend → API Keys → **Full access** (contacts bunu istiyor):
+```bash
+npx wrangler secret put RESEND_API_KEY
+npx wrangler secret put RESEND_SEGMENT_ID        # opsiyonel
+openssl rand -hex 32                             # aynı değer iki yere
+npx wrangler secret put NEWSLETTER_TOKEN
+```
+```sql
+SELECT vault.create_secret('<aynı hex>', 'dmt_newsletter_token');
+DELETE FROM vault.secrets WHERE name IN ('resend_api_key', 'resend_segment_id');
+```
+Ters yön: Resend → Webhooks → Add endpoint
+`https://dmt-assets.<acct>.workers.dev/newsletter/webhook`, olaylar
+`contact.updated` + `contact.deleted`. Signing secret'ı (`whsec_...`):
+```bash
+npx wrangler secret put RESEND_WEBHOOK_SECRET
+```
+Abonelikten çıkan ya da Resend'de silinen kişinin satırı tablodan silinir.
+
 ### 5. Local test
 ```bash
 npx wrangler dev

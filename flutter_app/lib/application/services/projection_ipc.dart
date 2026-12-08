@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 
+import '../../core/config/app_paths.dart';
 import '../../domain/entities/projection/projection_state.dart';
 
 /// IPC method names. One of these is the `MethodCall.method` over
@@ -51,6 +52,9 @@ class ProjectionIpc {
           'type': 'full',
           'payload': state.toJson(),
           if (lang != null) 'lang': lang,
+          // Alt pencere medyayı bu kullanıcının kökünden çözüyor
+          // (bkz. `followDmUser`).
+          'user': AppPaths.currentUserId,
         }),
       );
       return true;
@@ -124,11 +128,13 @@ class ProjectionIpc {
 
   /// Decode an `apply` payload received by the sub-window. Returns a
   /// `(type, data)` pair where type is `'full'` or `'patch'`.
-  /// (type, payload, DM'in içerik dili — yalnızca tam durumda, yoksa null).
-  static (String, Map<String, dynamic>, String?) decodeApply(dynamic raw) {
+  /// (type, payload, DM'in içerik dili, DM'in kullanıcısı — son ikisi
+  /// yalnızca tam durumda, yoksa null).
+  static (String, Map<String, dynamic>, String?, String?) decodeApply(
+      dynamic raw) {
     final json = jsonDecode(raw as String) as Map<String, dynamic>;
     final type = json['type'] as String;
     final payload = (json['payload'] as Map).cast<String, dynamic>();
-    return (type, payload, json['lang'] as String?);
+    return (type, payload, json['lang'] as String?, json['user'] as String?);
   }
 }

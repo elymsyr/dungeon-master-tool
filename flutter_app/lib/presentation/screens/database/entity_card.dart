@@ -9,6 +9,8 @@ import '../../../core/utils/screen_type.dart';
 import '../../../application/providers/builtin_package_provider.dart';
 import '../../../application/providers/content_translator_provider.dart';
 import '../../../application/providers/entity_provider.dart';
+import '../../../application/providers/free_character_provider.dart'
+    show freeReachedLevelsProvider;
 import '../../../application/providers/shared_entity_provider.dart';
 import '../../../application/providers/projection_provider.dart';
 import '../../../application/providers/role_provider.dart';
@@ -21,11 +23,15 @@ import '../../../domain/entities/schema/entity_category_schema.dart';
 import '../../../domain/entities/schema/field_group.dart';
 import '../../../domain/entities/schema/field_schema.dart';
 import '../../../domain/services/content_translator.dart';
+import '../../../domain/services/free_grants.dart';
+import '../../../domain/services/free_template.dart' show isFreeTemplate;
 import '../../../domain/value_objects/asset_ref.dart';
 import '../../theme/dm_tool_colors.dart';
+import '../characters/free_level_dialogs.dart' show confirmRemoveGranted;
 import '../../widgets/asset_ref_image.dart';
 import '../../widgets/quota_snackbar.dart';
 import '../../widgets/field_widgets/field_widget_factory.dart';
+import '../../widgets/field_widgets/entity_link.dart' show navigateToEntity;
 import '../../widgets/markdown_text_area.dart';
 import '../../widgets/perf/image_cache_size.dart';
 import '../../widgets/projection/projectable.dart';
@@ -54,7 +60,7 @@ final Expando<_SchemaFieldCache> _schemaCache = Expando();
 /// Key: identity of the field-list (stable from _SchemaFieldCache).
 final Expando<List<List<FieldSchema>>> _gridRowsCache = Expando();
 
-List<List<FieldSchema>> _splitRows(
+List<List<FieldSchema>> splitFieldRows(
   List<FieldSchema> fields,
   int gridColumns, {
   bool useCache = true,
@@ -285,6 +291,47 @@ class _EntityCardState extends ConsumerState<EntityCard> {
     }
   }
 
+  /// The level system's context when this card lives in a free world and
+  /// may carry cards (DESIGN §8.7, V30); null elsewhere.
+  GrantContext? _grantContext(Entity entity) {
+    final schema = ref.read(worldSchemaProvider);
+    if (!isFreeTemplate(schema)) return null;
+    final cat = schema.categories
+        .where((c) => c.slug == entity.categorySlug)
+        .firstOrNull;
+    if (cat == null) return null;
+    return GrantContext(
+      carrier: cat,
+      categories: schema.categories,
+      entities: ref.read(entityProvider),
+    );
+  }
+
+  /// A card carrying cards: a change to its lists applies their Grants (no
+  /// summary, V30) and offers to take back labelled cards nothing grants
+  /// any more (V12).
+  Future<void> _settleCarried(
+    GrantContext ctx,
+    Map<String, dynamic> Function(Map<String, dynamic>) change,
+  ) async {
+    final current =
+        _takePendingUpdate() ?? ref.read(entityProvider)[widget.entityId];
+    if (current == null) return;
+    final result = settleGrants(current.fields, change(current.fields), ctx);
+    ref
+        .read(entityProvider.notifier)
+        .update(current.copyWith(fields: result.fields));
+    if (result.stale.isEmpty || !mounted) return;
+    if (await confirmRemoveGranted(
+          context,
+          ids: result.stale,
+          entities: ctx.entities,
+        ) &&
+        mounted) {
+      await _settleCarried(ctx, (f) => withoutCards(f, result.stale, ctx));
+    }
+  }
+
   void _updateField(String fieldKey, dynamic value) {
     _debouncedProviderUpdate((entity) {
       final newFields = Map<String, dynamic>.from(entity.fields);
@@ -332,7 +379,7 @@ class _EntityCardState extends ConsumerState<EntityCard> {
     _syncIfNotFocused(_tagsController, _tagsFocus, tagsStr);
 
     // SRD içerik çevirisi (docs/srd-tr): okuma modunda ad + açıklama.
-    final tx = ref.watch(contentTranslatorProvider).forCard(isSrdCard(entity.linked, entity.source));
+    final tx = ref.watch(contentTranslatorProvider).forCard(isSrdCard(entity.source));
     final scope = entity.categorySlug;
     if (widget.readOnly) {
       final d = tx.tr(scope, entity.description);
@@ -633,6 +680,18 @@ class _EntityCardState extends ConsumerState<EntityCard> {
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
+            OutlinedButton.icon(
+              onPressed: () {
+                final notifier = ref.read(entityProvider.notifier);
+                final pending = _takePendingUpdate();
+                if (pending != null) notifier.update(pending);
+                final id = notifier.duplicate(entity.id);
+                if (id != null) navigateToEntity(ref, id, context: context);
+              },
+              icon: const Icon(Icons.copy_outlined, size: 16),
+              label: Text(L10n.of(context)!.btnDuplicate),
+            ),
+            const SizedBox(width: 8),
             FilledButton.icon(
               onPressed: () {
                 showDialog(
@@ -691,14 +750,15 @@ class _EntityCardState extends ConsumerState<EntityCard> {
       data: cardTheme,
       child: Container(
         color: palette.srdParchment,
-        // PERF: lazy viewport — see the note in character_editor_screen.
-        // `SingleChildScrollView + Column` inflated and painted every field
-        // of the card at once; ListView.builder does only the visible ones
-        // and gives each row a RepaintBoundary.
-        child: ListView.builder(
+        // Not a lazy ListView: see the note in character_editor_screen.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(28, 24, 28, 24),
-          itemCount: children.length,
-          itemBuilder: (_, i) => children[i],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final c in children) RepaintBoundary(child: c),
+            ],
+          ),
         ),
       ),
     );
@@ -708,6 +768,13 @@ class _EntityCardState extends ConsumerState<EntityCard> {
   /// e.g. spell → "Level 2 Evocation (Wizard)", monster → "Large Aberration, Lawful Evil",
   /// magic item → "Wondrous Item, Rare (Requires Attunement)".
   String _buildSubtitle(Entity entity, EntityCategorySchema cat) {
+    // Free template: no built-in slug/key subtitles — a field the user
+    // deleted must not resurface here (D17). Just the category name.
+    if (isFreeTemplate(ref.read(worldSchemaProvider))) {
+      return ref
+          .read(contentTranslatorProvider)
+          .tr(ContentTranslator.schemaScope, cat.name);
+    }
     final f = entity.fields;
     final slug = entity.categorySlug.toLowerCase();
     String relName(String key) {
@@ -782,7 +849,7 @@ class _EntityCardState extends ConsumerState<EntityCard> {
     final fieldValue = entity.fields[field.fieldKey];
     // SRD içerik çevirisi: etiket her modda, değer yalnızca okuma modunda.
     // Çevrilmiş bir değer asla geri yazılmaz (srd-tr K3).
-    final tx = ref.read(contentTranslatorProvider).forCard(isSrdCard(entity.linked, entity.source));
+    final tx = ref.read(contentTranslatorProvider).forCard(isSrdCard(entity.source));
     final shown = widget.readOnly
         ? tx.value(entity.categorySlug, field, fieldValue)
         : fieldValue;
@@ -795,19 +862,59 @@ class _EntityCardState extends ConsumerState<EntityCard> {
         field.fieldType == FieldType.relation &&
         !field.hasEquip;
 
+    // Free world: the card may carry cards (DESIGN §8.5, §8.7).
+    final link = field.fieldType == FieldType.relation;
+    final list = link && field.isList;
+    final grantCtx =
+        link ||
+            field.fieldType == FieldType.autoResources ||
+            field.fieldType == FieldType.progressionTable
+        ? _grantContext(entity)
+        : null;
+
     return FieldWidgetFactory.create(
       schema: tx.field(field),
       value: shown,
       readOnly: widget.readOnly,
-      onChanged: identical(shown, fieldValue)
-          ? (v) => _updateField(field.fieldKey, v)
-          : (_) {},
+      // Free world: checkboxes, resources and HP change outside edit mode.
+      play: isFreeTemplate(ref.read(worldSchemaProvider)),
+      onChanged: !identical(shown, fieldValue)
+          ? (_) {}
+          : link && grantCtx != null
+          ? (v) => _settleCarried(grantCtx, (f) => {...f, field.fieldKey: v})
+          : (v) => _updateField(field.fieldKey, v),
+      grants: grantCtx != null && field.fieldType == FieldType.autoResources
+          ? computeGrants(entity.fields, grantCtx)
+          : null,
+      reachedLevel:
+          grantCtx != null && field.fieldType == FieldType.progressionTable
+          ? ref.watch(freeReachedLevelsProvider)[entity.id]
+          : null,
+      itemCaptions: list && grantCtx != null
+          ? {
+              for (final MapEntry(key: id, value: l)
+                  in grantLabelsOf(entity.fields).entries)
+                id: L10n.of(context)!.freeGrantedFromCard(
+                  grantCtx.entities[l.from]?.name ?? l.from,
+                ),
+            }
+          : null,
       entities: ref.read(entityProvider),
       ref: ref,
       entityFields: entity.fields,
       entityName: entity.name,
       compact: useCompact,
       panelId: widget.panelId,
+      // A free template's skill table reads its stat table from the category.
+      categoryFields: field.fieldType == FieldType.skillTable
+          ? ref
+                    .read(worldSchemaProvider)
+                    .categories
+                    .where((c) => c.slug == entity.categorySlug)
+                    .firstOrNull
+                    ?.fields ??
+                const []
+          : const [],
     );
   }
 
@@ -835,7 +942,7 @@ class _EntityCardState extends ConsumerState<EntityCard> {
     // Satır satır böl — her satırdaki field'lar IntrinsicHeight ile eşit yükseklikte.
     // Cached path uses the stable list identity from _SchemaFieldCache.
     // Filtered (read-only) path skips cache since the list is rebuilt per build.
-    final rows = _splitRows(fields, cols, useCache: cached);
+    final rows = splitFieldRows(fields, cols, useCache: cached);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -887,6 +994,7 @@ class _EntityCardState extends ConsumerState<EntityCard> {
   ) {
     final cache = _getSchemaCache(cat);
     final readOnly = widget.readOnly;
+    final free = isFreeTemplate(ref.read(worldSchemaProvider));
     final fullUngrouped = cache.ungrouped;
     final grouped = cache.grouped;
     final sortedGroups = cache.sortedGroups;
@@ -896,9 +1004,21 @@ class _EntityCardState extends ConsumerState<EntityCard> {
       // grup kartı da aşağıdaki `groupFields.isEmpty` ile tamamen düşer.
       final base = fieldsVisibleToRole(fields, isPlayer: isPlayer);
       if (!readOnly) return base;
-      return base
-          .where((f) => _isFieldVisibleInReadOnly(f, entity.fields[f.fieldKey]))
-          .toList();
+      return base.where((f) {
+        // The Pool stores only spent values; what fills it is granted.
+        if (f.fieldType == FieldType.autoResources) {
+          final ctx = _grantContext(entity);
+          if (ctx == null) return false;
+          final g = computeGrants(entity.fields, ctx);
+          return g.resources.isNotEmpty || g.entries.isNotEmpty;
+        }
+        // Unchecked, it is still there to tick.
+        if (free && f.fieldType == FieldType.boolean_) return true;
+        return _isFieldVisibleInReadOnly(
+          f,
+          entity.fields[f.fieldKey],
+        );
+      }).toList();
     }
 
     final ungrouped = filterVisible(fullUngrouped);
@@ -929,7 +1049,8 @@ class _EntityCardState extends ConsumerState<EntityCard> {
 
       if (widgets.isNotEmpty) widgets.add(const SizedBox(height: 16));
 
-      final centered = _shouldCenterGroup(group.name);
+      // Built-in group names only; a free template's groups are the user's.
+      final centered = !free && _shouldCenterGroup(group.name);
       // Cache row-split only when rendering the unfiltered list (edit mode).
       final useCache = identical(groupFields, fullGroupFields);
 
@@ -1463,6 +1584,11 @@ class EntityCardCollapsibleGroupCardState
   void initState() {
     super.initState();
     _collapsed = widget.group.isCollapsed;
+  }
+
+  /// Opens the group (the free sheet's guide shows a field inside it).
+  void expand() {
+    if (_collapsed) setState(() => _collapsed = false);
   }
 
   @override

@@ -97,6 +97,10 @@ class BattleMapSnapshotBuilder {
       final colorHex = _resolveColor(entity, c, categoryColors);
       final isPlayer = entity != null &&
           kPlayerCategorySlugs.contains(entity.categorySlug);
+      // A monster/NPC's HP is DM-only unless "show all HP" is on: filtered
+      // send-side like the hidden tokens — the player view's `???` is only
+      // cosmetic, the numbers would still sit in `world_projection`.
+      final showHp = isPlayer || encounter.showAllHp;
 
       final manualMult = encounter.tokenSizeMultipliers[c.id];
       final cells = tokenCellSpan(entity, entities);
@@ -109,7 +113,7 @@ class BattleMapSnapshotBuilder {
         id: c.id,
         name: c.name,
         nameScope: entity != null &&
-                isSrdCard(entity.linked, entity.source) &&
+                isSrdCard(entity.source) &&
                 entity.name == c.name
             ? entity.categorySlug
             : null,
@@ -118,8 +122,8 @@ class BattleMapSnapshotBuilder {
         imagePath: imagePath,
         colorHex: colorHex,
         isPlayer: isPlayer,
-        hp: c.hp,
-        maxHp: c.maxHp,
+        hp: showHp ? c.hp : 0,
+        maxHp: showHp ? c.maxHp : 0,
         init: c.init,
         conditions: c.conditions.map((cond) {
           // Resolve the condition entity's first image so the player-side
@@ -153,7 +157,9 @@ class BattleMapSnapshotBuilder {
       gridVisible: encounter.gridVisible,
       feetPerCell: encounter.feetPerCell,
       diagonalRule: encounter.diagonalRule,
-      sceneVectorJson: encounter.sceneVectorJson,
+      // Not `sceneVectorJson`: the raw scene blob carries the GM layer (secret
+      // notes), and nothing on the player side renders it — only the filtered
+      // `shapes` go out.
       shapes: _parseShapes(encounter.sceneVectorJson),
       showAllHp: encounter.showAllHp,
       hideTokenHud: encounter.hideTokenHud,

@@ -11,6 +11,7 @@ import '../dialogs/bug_report_dialog.dart';
 import '../dialogs/confirm_sign_out_dialog.dart';
 import '../dialogs/support_dialog.dart';
 import '../l10n/app_localizations.dart';
+import '../screens/profile/profile_settings_screen.dart';
 import '../theme/dm_tool_colors.dart';
 import 'profile_avatar.dart';
 
@@ -74,8 +75,8 @@ class ProfileMenuButton extends ConsumerWidget {
         switch (value) {
           case 'view':
             context.push('/profile/me');
-          case 'edit':
-            context.push('/profile/me?edit=1');
+          case 'profile_settings':
+            ProfileSettingsScreen.open(context);
           case 'settings':
             ref.read(hubTabIndexProvider.notifier).state = settingsTabIndex;
           case 'support':
@@ -93,7 +94,7 @@ class ProfileMenuButton extends ConsumerWidget {
       itemBuilder: (ctx) => [
         if (auth != null) ...[
           item('view', Icons.person_outline, l10n.profileMenuViewProfile),
-          item('edit', Icons.edit_outlined, l10n.profileMenuEditProfile),
+          item('profile_settings', Icons.manage_accounts_outlined, l10n.profileMenuProfileSettings),
         ],
         item('settings', Icons.settings_outlined, l10n.profileMenuSettings),
         item('support', Icons.favorite_outline, l10n.profileMenuSupport),

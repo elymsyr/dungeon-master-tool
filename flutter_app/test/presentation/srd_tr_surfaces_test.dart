@@ -141,11 +141,12 @@ void main() {
             .srd,
         isFalse);
 
-    // Düzenlenmiş kart homebrew'dur: adı, açıklaması, metni çevrilmez.
+    // Homebrew kart: adı, açıklaması, metni çevrilmez. (Yerinde düzenlenen
+    // SRD kartı kaynağını tutar, çevrilmeye devam eder.)
     final hb = EntitySnapshotBuilder.build(
-        entity: goblin.copyWith(linked: false),
+        entity: goblin.copyWith(linked: false, source: 'Homebrew'),
         schema: schema,
-        entities: {'w1': scimitar.copyWith(linked: false)});
+        entities: {'w1': scimitar.copyWith(linked: false, source: 'Homebrew')});
     final hbRows = {for (final r in hb.fields) r.label: r};
     expect(hb.srd, isFalse);
     expect(hbRows['size']!.parts, [(ContentTranslator.schemaScope, 'Medium')]);
@@ -247,12 +248,14 @@ void main() {
       expect(c.read(contentLanguageProvider), 'tr');
     });
 
-    test('IPC tam durum zarfı dili taşır; yama taşımaz', () {
+    test('IPC tam durum zarfı dili ve kullanıcıyı taşır; yama taşımaz', () {
       const full =
-          '{"type":"full","payload":{"items":[]},"lang":"tr"}';
+          '{"type":"full","payload":{"items":[]},"lang":"tr","user":"u1"}';
       const patch = '{"type":"patch","payload":{}}';
       expect(ProjectionIpc.decodeApply(full).$3, 'tr');
+      expect(ProjectionIpc.decodeApply(full).$4, 'u1');
       expect(ProjectionIpc.decodeApply(patch).$3, isNull);
+      expect(ProjectionIpc.decodeApply(patch).$4, isNull);
     });
   });
 

@@ -370,12 +370,13 @@ class MindMapPainter extends CustomPainter {
       // Label — cached TextPainter
       final fontSize = (13 / scale).clamp(8.0, 60.0);
       final maxW = rect.width - 8 / scale;
-      final cacheKey = '${node.label}_${fontSize.toStringAsFixed(1)}_${maxW.toStringAsFixed(0)}';
+      final textColor = palette.nodeTextOn(bgColor);
+      final cacheKey = '${node.label}_${fontSize.toStringAsFixed(1)}_${maxW.toStringAsFixed(0)}_${textColor.toARGB32()}';
       final tp = _nodeLabelCache.putIfAbsent(cacheKey, () => TextPainter(
         text: TextSpan(
           text: node.label,
           style: TextStyle(
-            color: palette.nodeText,
+            color: textColor,
             fontSize: fontSize,
             fontWeight: FontWeight.w500,
           ),

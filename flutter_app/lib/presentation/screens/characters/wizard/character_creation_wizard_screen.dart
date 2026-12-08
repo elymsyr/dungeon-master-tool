@@ -15,15 +15,20 @@ import '../../../../application/character_creation/weapon_mastery_resolver.dart'
 import '../../../../application/character_creation/wizard_options.dart';
 import '../../../../application/providers/campaign_provider.dart';
 import '../../../../application/providers/character_provider.dart';
+import '../../../../application/providers/entity_provider.dart'
+    show worldSchemaProvider;
+import '../../../../application/providers/free_character_provider.dart';
+import '../../../../data/database/database_provider.dart';
 import '../../../../application/providers/package_provider.dart';
 import '../../../../application/providers/role_provider.dart';
 import '../../../../application/providers/rule_config_provider.dart';
 import '../../../../application/providers/template_provider.dart';
 import '../../../../application/services/srd_core_package_bootstrap.dart'
-    show srdCorePackageName;
+    show isBuiltinPackageName;
 import '../../../../application/services/builtin_srd_entities.dart';
 import '../../../../domain/entities/entity.dart';
 import '../../../../domain/services/entity_ref.dart';
+import '../../../../domain/services/free_template.dart' show isFreeTemplate;
 import '../../../../domain/entities/schema/dnd5e_constants.dart'
     show kDnd5eSkills, kDnd5eSavingThrows;
 import '../../../../domain/entities/schema/entity_category_schema.dart';
@@ -116,7 +121,46 @@ class _CharacterCreationWizardScreenState
     if (draft.worldId.isNotEmpty) return;
     final activeWorld = ref.read(activeCampaignProvider);
     if (activeWorld == null || activeWorld.isEmpty) return;
+    // A free template world takes no wizard character.
+    if (isFreeTemplate(ref.read(worldSchemaProvider))) return;
     ref.read(characterDraftProvider.notifier).setWorld(activeWorld);
+  }
+
+  /// A free world or template takes no wizard (docs/free-template DESIGN
+  /// §10.2): a blank character opens on its own sheet instead.
+  Future<void> _startFree({String? worldId, WorldSchema? template}) async {
+    final l10n = L10n.of(context)!;
+    // Say why the wizard ends here before leaving it.
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.freeNoWizardTitle),
+        content: Text(l10n.freeNoWizardBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.btnCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.btnContinue),
+          ),
+        ],
+      ),
+    );
+    if (go != true || !mounted) return;
+    final schema =
+        template ??
+        await readWorldSchema(ref.read(appDatabaseProvider), worldId!);
+    if (schema == null || !mounted) return;
+    final name = ref.read(characterDraftProvider).name.trim();
+    final c = await createFreeCharacter(
+      ref.read(characterListProvider.notifier),
+      schema: schema,
+      name: name.isEmpty ? l10n.freeNewCharacterName : name,
+      worldId: worldId,
+    );
+    if (mounted) context.pushReplacement('/character/${c.id}');
   }
 
   /// Entity source the wizard reads from. Active campaign's entities when
@@ -274,6 +318,10 @@ class _CharacterCreationWizardScreenState
                             notifier: notifier,
                             worlds: worlds,
                             templates: playerTemplates,
+                            freeTemplates: [
+                              ...?ref.watch(userTemplatesProvider).valueOrNull,
+                            ],
+                            onFreePicked: _startFree,
                             alignments: _alignments,
                             activatingWorld: _activatingWorld,
                             onWorldPicked: _activateWorld,
@@ -1681,6 +1729,12 @@ class _IdentityStep extends StatelessWidget {
   final CharacterDraftNotifier notifier;
   final List<CampaignInfo> worlds;
   final List<WorldSchema> templates;
+
+  /// The user's free templates: picking one (or a free world) leaves the
+  /// wizard through [onFreePicked].
+  final List<WorldSchema> freeTemplates;
+  final Future<void> Function({String? worldId, WorldSchema? template})
+  onFreePicked;
   final List<String> alignments;
   final bool activatingWorld;
   final Future<void> Function(String) onWorldPicked;
@@ -1691,6 +1745,8 @@ class _IdentityStep extends StatelessWidget {
     required this.notifier,
     required this.worlds,
     required this.templates,
+    required this.freeTemplates,
+    required this.onFreePicked,
     required this.alignments,
     required this.activatingWorld,
     required this.onWorldPicked,
@@ -1749,7 +1805,7 @@ class _IdentityStep extends StatelessWidget {
                     draft.templateId.isEmpty ? null : draft.templateId,
                 isExpanded: true,
                 decoration: InputDecoration(labelText: L10n.of(context)!.wizardTemplateRequired),
-                items: templates
+                items: [...templates, ...freeTemplates]
                     .map((t) => DropdownMenuItem(
                           value: t.schemaId,
                           child: Text(
@@ -1761,6 +1817,12 @@ class _IdentityStep extends StatelessWidget {
                     .toList(),
                 onChanged: (v) {
                   if (v == null) return;
+                  final free =
+                      freeTemplates.where((t) => t.schemaId == v).firstOrNull;
+                  if (free != null) {
+                    onFreePicked(template: free);
+                    return;
+                  }
                   final tpl = templates.firstWhere((t) => t.schemaId == v);
                   notifier.setTemplate(id: tpl.schemaId, name: tpl.name);
                 },
@@ -1818,6 +1880,10 @@ class _IdentityStep extends StatelessWidget {
                       ? null
                       : (v) {
                           if (v == null) return;
+                          if (worlds.any((w) => w.id == v && w.isFree)) {
+                            onFreePicked(worldId: v);
+                            return;
+                          }
                           onUserPickedWorld();
                           notifier.setWorld(v);
                           if (v.isNotEmpty) onWorldPicked(v);
@@ -1917,7 +1983,7 @@ class _SourcePackagePicker extends ConsumerWidget {
     final addonNames = packagesAsync.maybeWhen(
       data: (list) => list
           .map((p) => p.name)
-          .where((n) => n != srdCorePackageName)
+          .where((n) => !isBuiltinPackageName(n))
           .toList()
         ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())),
       orElse: () => const <String>[],

@@ -5,7 +5,7 @@ path: supabase/migrations/053_free_media_bucket.sql, 054_transient_share.sql, 05
 layer: backend
 language: sql
 status: stable
-updated: 2026-10-02
+updated: 2026-12-01
 tags: [file]
 ---
 
@@ -45,7 +45,7 @@ tags: [file]
 ## 089 — havuzun iki sınıfa bölünmesi
 - **transient**: per-user cap **kaldırıldı** (`transient_per_user_cap_bytes()` düşürüldü); yerine dosya başına 100 MB emniyet kapağı `transient_max_file_bytes()`. Havuz 10 GB → **5 GB** (`transient_pool_cap_bytes()`), LRU aynen sürüyor.
 - **pinned**: `pub_assets(sha256 PK, ext, bytes, mime_type)` + `pub_asset_refs(sha256, owner_id, ref_key)`. Key şeması `pub/{sha}.{ext}` — içerik-adresli, iki kişi aynı görseli yayınlasa tek kopya. Cap'ler `pinned_pool_cap_bytes()` (5 GB) ve `pinned_per_user_cap_bytes()` (500 MB/yayıncı).
-- **Refcount sayaç değil SAYIMdır**: `pub_asset_refs` satırları. Düşüş `pub_asset_release(ref_key, sha?)` ile ama silme kararı `trg_drop_orphan_pub_asset` (AFTER DELETE) trigger'ında — çünkü `owner_id` `auth.users`'a CASCADE'li ve hesap silme RPC'ye hiç uğramaz. Son ref gidince obje `transient_evict_queue`'ya tam `r2_key` ile yazılır, Worker sweep'i siler.
+- **Refcount sayaç değil SAYIMdır**: `pub_asset_refs` satırları. Düşüş `pub_asset_release(ref_key, sha?)` ile (113'ten beri yalnız girişli çağıranın kendi ref'leri; eskiden NULL `auth.uid()` sahiplik filtresini kaldırıyordu) ama silme kararı `trg_drop_orphan_pub_asset` (AFTER DELETE) trigger'ında — çünkü `owner_id` `auth.users`'a CASCADE'li ve hesap silme RPC'ye hiç uğramaz. Son ref gidince obje `transient_evict_queue`'ya tam `r2_key` ile yazılır, Worker sweep'i siler.
 - `get_pub_upload_allowed` (service_role) Worker PUT kapısı; `get_r2_pool_stats()` (admin) havuz doluluğu.
 
 ## 088 — paylaşım gövdesi sınırları
@@ -62,7 +62,7 @@ tags: [file]
 ## 100 — paket medyası da bulutta (Faz 5e)
 - **Tek tablo, kardeş değil:** `world_media.package_id` (→ `user_packages` ON DELETE CASCADE), `world_id` nullable, `world_media_one_scope` CHECK (`num_nonnulls(world_id, package_id) = 1`). PK `(world_id, sha256)` düştü; yerine kapsam başına UNIQUE (`world_media_world_sha_key`, `world_media_package_sha_key` — NULL'lar çakışmaz). Ad tarihsel kaldı. Gerekçe: kişi başı 1 GB bütün kapsamların toplamı, 5g karakteri de buraya ekleyecek; kardeş tablo kotayı, tahliyeyi ve imzayı çoğaltırdı.
 - `media_r2_key(world, package, sha, ext)` key yerleşiminin tek tanımı (`worlds/{id}/…` | `packages/{id}/…`): trigger, imza RPC'leri ve dolaylı olarak worker. `_media_scope_owner(scope, id, uid)` sahiplik + id kalıbı (`^[A-Za-z0-9_-]{1,100}$`), hep true/false (NULL `IF NOT` kapısından geçerdi).
-- RLS: dünya satırı üyeler okur / sahip siler (değişmedi); paket satırını yalnız paketin sahibi okur ve siler (`world_media: scope read` / `world_media: scope owner delete`).
+- RLS: dünya satırını sahip siler; okuma 113'ten beri yalnız DM (`is_world_dm` — eskiden her üye bütün SHA'ları görüp DM'in paylaşmadığı görselleri de imzalatabiliyordu; oyuncu paylaşılan kartların SHA'larıyla definer `media_sign_get` üzerinden imza alır); paket satırını yalnız paketin sahibi okur ve siler (`world_media: scope read` / `world_media: scope owner delete`).
 - `_media_usage` paket medyasını da kullanıcıya sayar (`LEFT JOIN worlds` + `user_packages`). `enqueue_world_media_evict` key'i `media_r2_key`'den alır; `r2_evict_pop`'a `packages/` canlılık dalı. Yerele alma = `user_packages` satırının silinmesi → CASCADE → kuyruk → cron.
 - RPC'ler kapsamlı: `media_reserve` / `media_confirm` (`_scope`, `_id`), `media_sign_put` / `media_sign_get` (tam `r2_key` döner). 099'un dört dünya RPC'si düştü — deploy sırası: 100, hemen worker, sonra uygulama.
 - Doğrulama: `verify_100.sql` (`100 OK`) — şema, tek kapsam CHECK'i, paket rezervasyonu/onayı, kapsam karışmaması, key'i bozan id, imza, RLS, iki kapsamın tek kota sayısı, CASCADE → kuyruk, yeniden canlanan obje. `verify_099.sql` 100'ün adlarına geçti. 001→100 temiz Postgres 16'da hatasız; 100 iki kez koşunca da.
@@ -74,5 +74,5 @@ tags: [file]
 
 ## 104 — R2 temizliği hemen (pg_net)
 - `world_media` üzerinde `trg_world_media_kick_sweep` (AFTER DELETE, FOR EACH STATEMENT, `REFERENCING OLD TABLE AS gone`) → `kick_r2_evict_sweep()`: satır silindiyse `net.http_post` ile worker'ın `/admin/evict-sweep?limit=500`'ünü çağırır. Bütün silme yolları (dünya/paket/karakter yerele alma, hesap silme, sahibin elle silmesi) tek trigger'dan geçer; `dmt.evict_kicked` transaction-yerel bayrağıyla transaction başına en çok bir istek.
-- URL ve token Vault'ta (`dmt_worker_url`, `dmt_sweep_token`); biri yoksa ya da `pg_net` kurulu değilse sessizce atlar. Token worker'ın `SWEEP_TOKEN`'ı — `ADMIN_TOKEN` DB'ye konmaz (`/admin/purge-all`'ı da açıyor). `pg_net` commit'ten sonra gönderir, rollback'te düşer, yeniden denemez: saatlik cron yedek.
+- URL ve token Vault'ta (`dmt_worker_url`, `dmt_sweep_token`); biri yoksa ya da `pg_net` kurulu değilse sessizce atlar. Token worker'ın `SWEEP_TOKEN`'ı — `ADMIN_TOKEN` DB'ye konmaz (katalog yazma ve `/admin/purge-user`'ı da açıyor). `pg_net` commit'ten sonra gönderir, rollback'te düşer, yeniden denemez: saatlik cron yedek.
 - Doğrulama: `verify_104.sql` (`104 OK`; Vault secret'ı yoksa "yalnız cron" notice'i) — boş DELETE istek atmaz, dünya + paket CASCADE'i tek istek. Lokal stub'da `net` / `vault` şemaları sahte; 001→104 hatasız, 104 iki kez de, `verify_094`–`103` yeşil.

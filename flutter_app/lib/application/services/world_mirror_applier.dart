@@ -20,7 +20,8 @@ import '../providers/entity_share_provider.dart';
 import '../providers/world_characters_provider.dart';
 import '../providers/package_link_provider.dart';
 import '../providers/package_provider.dart';
-import '../providers/role_provider.dart' show currentWorldRoleProvider;
+import '../providers/role_provider.dart'
+    show currentWorldRoleProvider, fetchOwnWorldRole;
 import '../providers/turn_control_provider.dart';
 import '../providers/world_membership_provider.dart';
 import '../../data/database/database_provider.dart';
@@ -28,6 +29,7 @@ import '../../data/database/app_database.dart' hide WorldCharacterRow;
 import 'entity_share_prepare.dart' show sharedEntityRowToRaw;
 import 'package_sync_service.dart';
 import 'pending_write_buffer.dart';
+import 'self_leave_detector.dart';
 import 'world_meta_sync.dart';
 import 'world_mirror_service.dart';
 import 'world_sync_service.dart';
@@ -110,6 +112,9 @@ class WorldMirrorApplier {
   /// down by a role-cache invalidation.
   late final ActiveCampaignNotifier _campaign;
 
+  /// Kimliksiz `world_members` DELETE'i (RAPOR-4 #7) → kendi üyeliğimiz.
+  late final SelfLeaveDetector _selfLeave;
+
   WorldMirrorApplier({
     required this.ref,
     required this.mirror,
@@ -117,6 +122,18 @@ class WorldMirrorApplier {
   }) {
     _campaign = ref.read(activeCampaignProvider.notifier);
     _batcher = _EventBatcher(window: _kBatchWindow, onFlush: _flushBatch);
+    _selfLeave = SelfLeaveDetector(
+      fetchRole: (worldId) {
+        final uid = ref.read(authProvider)?.uid;
+        if (uid == null) throw StateError('oturum yok');
+        return fetchOwnWorldRole(worldId, uid);
+      },
+      onLeft: (worldId) async {
+        final priorRole = _roleOf(worldId);
+        _campaign.refreshWorldCaches(worldId);
+        await _handleSelfLeft(worldId, priorRole);
+      },
+    );
   }
 
   /// Açık dünyada provider'ın beklediği çözülmüş rol, değilse önbellek.
@@ -145,6 +162,7 @@ class WorldMirrorApplier {
   Future<void> stop() async {
     _disposed = true;
     _sharedTimer?.cancel();
+    _selfLeave.dispose();
     await _sub?.cancel();
     _sub = null;
     _batcher.dispose();
@@ -496,8 +514,8 @@ class WorldMirrorApplier {
   /// `visibleEntityProvider` / sidebar rebuilds on every players-tab
   /// activity. Personal channel covers self-on-other-device events.
   Future<void> _applyMembersEvent(WorldSyncEvent e) async {
-    // world_members PK is (world_id, user_id) — so DELETE oldRecord carries
-    // user_id under default REPLICA IDENTITY.
+    // world_members PK (world_id, user_id) iken DELETE oldRecord user_id
+    // taşır; vekil anahtardan sonra (RAPOR-4 #7) yalnız `id` — aşağıda.
     final eventUid =
         (e.newRecord['user_id'] ?? e.oldRecord['user_id']) as String?;
     final notifier =
@@ -512,7 +530,15 @@ class WorldMirrorApplier {
           return notifier.bootstrap(force: true);
         });
       case PostgresChangeEvent.delete:
-        if (eventUid != null) notifier.applyLeave(eventUid);
+        if (eventUid == null) {
+          // RAPOR-4 #7: world_members vekil anahtarlı olunca DELETE yalnız
+          // `id` taşır. Kimin çıktığı bilinmiyor: listeyi tazele, kendi
+          // üyeliğimizi sunucudan doğrula (eski sunucuda bu dal çalışmaz).
+          unawaited(notifier.bootstrap(force: true));
+          _selfLeave.schedule(e.worldId);
+          return;
+        }
+        notifier.applyLeave(eventUid);
       default:
         break;
     }
@@ -528,23 +554,29 @@ class WorldMirrorApplier {
     // so the applier must not invalidate (or read) via its own `ref` after.
     _campaign.refreshWorldCaches(e.worldId);
     if (e.eventType != PostgresChangeEvent.delete) return;
+    await _handleSelfLeft(e.worldId, priorRole);
+  }
+
+  /// Kendi üyelik satırım silindi. [priorRole] önbellek tazelenmeden önce
+  /// okunur (trash mı purge mü).
+  Future<void> _handleSelfLeft(String worldId, WorldRole priorRole) async {
     // Make Offline echo: kendi membership satırım cascade ile silindi ama
     // DM lokal dünyayı offline olarak tutmak istiyor. Trash/purge'ü atla.
-    if (mirror.isExpectedUnpublish(e.worldId)) {
-      await _campaign.handleExpectedUnpublish(e.worldId);
+    if (mirror.isExpectedUnpublish(worldId)) {
+      await _campaign.handleExpectedUnpublish(worldId);
       return;
     }
     // DM cross-device: DM on device A deleted the world → server cascade
     // dropped my membership row here on device B. Soft-delete (trash) so
     // the user can still restore. Player path stays as hard purge.
     if (priorRole == WorldRole.dm) {
-      await _trashLocalWorld(e.worldId);
+      await _trashLocalWorld(worldId);
       return;
     }
     try {
-      final role = await _campaign.recheckWorldRole(e.worldId);
+      final role = await _campaign.recheckWorldRole(worldId);
       if (role == WorldRole.none) {
-        await purgeLocalWorld(e.worldId);
+        await purgeLocalWorld(worldId);
       }
     } catch (err, st) {
       debugPrint('_applyMembersEvent role re-check error: $err\n$st');

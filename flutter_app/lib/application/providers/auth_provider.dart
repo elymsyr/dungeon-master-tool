@@ -12,8 +12,10 @@ import 'package:supabase_flutter/supabase_flutter.dart'
         AuthChangeEvent,
         AuthException,
         OAuthProvider,
+        OAuthResponse,
         Supabase,
-        User;
+        User,
+        UserIdentity;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config/supabase_config.dart';
@@ -229,13 +231,49 @@ class AuthNotifier extends StateNotifier<AuthState?> {
     }
   }
 
+  static const patreon = OAuthProvider('custom:patreon');
+
+  /// Bağlı kimlik ([OAuthProvider.name] ile, ör. 'custom:patreon', 'github');
+  /// rozet otomasyonları (migration 120–122) buna bakar.
+  UserIdentity? linkedIdentity(OAuthProvider provider) =>
+      Supabase.instance.client.auth.currentUser?.identities
+          ?.where((i) => i.provider == provider.name)
+          .firstOrNull;
+
+  /// Sağlayıcı bağlantısını kaldırır; trigger o kaynaktan gelen rozetleri
+  /// siler (Patreon email eşleşiyorsa geri verir). Oturum yenilenir ki
+  /// identities güncellensin. Tek kimlik kaldırılamaz, Supabase hata döner.
+  Future<String?> unlinkProvider(OAuthProvider provider) async {
+    final identity = linkedIdentity(provider);
+    if (identity == null) return null;
+    try {
+      final auth = Supabase.instance.client.auth;
+      await auth.unlinkIdentity(identity);
+      await auth.refreshSession();
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
+    }
+  }
+
   /// Sign in with an OAuth provider (Google, GitHub, etc.) via PKCE flow.
   /// Uses deep links on mobile and a local HTTP server on desktop.
-  Future<String?> signInWithOAuth(OAuthProvider provider) async {
+  /// [link] = true: oturum açık kullanıcıya sağlayıcıyı kimlik olarak bağlar
+  /// (Patreon gibi) — aynı yönlendirme akışı, sadece URL farklı.
+  Future<String?> signInWithOAuth(OAuthProvider provider,
+      {bool link = false}) async {
     if (Platform.isAndroid || Platform.isIOS) {
-      return _signInWithOAuthMobile(provider);
+      return _signInWithOAuthMobile(provider, link);
     }
-    return _signInWithOAuthDesktop(provider);
+    return _signInWithOAuthDesktop(provider, link);
+  }
+
+  Future<OAuthResponse> _oauthUrl(
+      OAuthProvider provider, String redirectTo, bool link) {
+    final auth = Supabase.instance.client.auth;
+    return link
+        ? auth.getLinkIdentityUrl(provider, redirectTo: redirectTo)
+        : auth.getOAuthSignInUrl(provider: provider, redirectTo: redirectTo);
   }
 
   /// Mobile: open browser with deep-link redirect.
@@ -249,12 +287,10 @@ class AuthNotifier extends StateNotifier<AuthState?> {
   /// short grace period is given for supabase_flutter to process the deep link.
   /// If the deep link never arrives (e.g. redirect URL not configured in
   /// the Supabase dashboard), the user gets a clear error message.
-  Future<String?> _signInWithOAuthMobile(OAuthProvider provider) async {
+  Future<String?> _signInWithOAuthMobile(
+      OAuthProvider provider, bool link) async {
     try {
-      final res = await Supabase.instance.client.auth.getOAuthSignInUrl(
-        provider: provider,
-        redirectTo: _authRedirect,
-      );
+      final res = await _oauthUrl(provider, _authRedirect, link);
 
       // Listen for the auth result BEFORE launching the browser so we never
       // miss the event.
@@ -314,34 +350,39 @@ class AuthNotifier extends StateNotifier<AuthState?> {
 
   /// Desktop: start a temporary local HTTP server to catch the callback,
   /// then exchange the auth code for a session.
-  Future<String?> _signInWithOAuthDesktop(OAuthProvider provider) async {
+  Future<String?> _signInWithOAuthDesktop(
+      OAuthProvider provider, bool link) async {
     HttpServer? server;
     try {
       server = await HttpServer.bind('localhost', 0);
       final redirectUrl = 'http://localhost:${server.port}/auth/callback';
 
-      final res = await Supabase.instance.client.auth.getOAuthSignInUrl(
-        provider: provider,
-        redirectTo: redirectUrl,
-      );
+      final res = await _oauthUrl(provider, redirectUrl, link);
 
       await launchUrl(Uri.parse(res.url), mode: LaunchMode.externalApplication);
 
-      final request = await server.first;
+      // Closing the browser tab never calls back; the timeout frees the buttons.
+      final request = await server.first.timeout(const Duration(minutes: 5));
       final code = request.uri.queryParameters['code'];
 
-      final iconBase64 = await _loadIconBase64();
-      request.response
-        ..statusCode = 200
-        ..headers.contentType = ContentType.html
-        ..write(_buildSuccessHtml(iconBase64));
+      if (code != null) {
+        final iconBase64 = await _loadIconBase64();
+        request.response
+          ..headers.contentType = ContentType.html
+          ..write(_buildSuccessHtml(iconBase64));
+      } else {
+        request.response.write(
+            'Sign-in was not completed. You can close this tab and return to the app.');
+      }
       await request.response.close();
       await server.close();
       server = null;
 
-      if (code != null) {
-        await Supabase.instance.client.auth.exchangeCodeForSession(code);
+      if (code == null) {
+        final q = request.uri.queryParameters;
+        return q['error_description'] ?? q['error'] ?? 'OAuth callback without code';
       }
+      await Supabase.instance.client.auth.exchangeCodeForSession(code);
 
       return null;
     } on AuthException catch (e) {

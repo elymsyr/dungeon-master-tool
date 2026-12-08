@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/connection_error_view.dart';
 import '../../widgets/profile_avatar.dart';
+import '../../widgets/supporter_badge.dart';
 import 'new_chat_picker_screen.dart';
 import 'social_shell.dart';
 
@@ -85,10 +86,10 @@ void _showConversationContextMenu({
             ProfileAvatar(fallbackText: username, size: 22),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
+              child: BadgedName(
                 '@$username',
+                userId: memberId,
                 style: const TextStyle(fontSize: 12),
-                overflow: TextOverflow.ellipsis,
               ),
             ),
             if (isMemberAdmin)
@@ -596,6 +597,11 @@ String _dmOtherName(Conversation conv, String? myId) {
   return conv.memberUsernames.join(', ');
 }
 
+/// The other member of a 1:1 chat (null for groups), for their badge.
+String? _dmOtherId(Conversation conv, String? myId) => conv.isGroup
+    ? null
+    : conv.memberIds.where((id) => id != myId).firstOrNull;
+
 bool _isDifferentDay(DateTime a, DateTime b) {
   final la = a.toLocal();
   final lb = b.toLocal();
@@ -846,8 +852,9 @@ class _SearchableUserPickerDialogState
                             p.displayName ?? p.username,
                             style: const TextStyle(fontSize: 13),
                           ),
-                          subtitle: Text(
+                          subtitle: BadgedName(
                             '@${p.username}',
+                            userId: p.userId,
                             style: TextStyle(
                               fontSize: 11,
                               color: palette.sidebarLabelSecondary,
@@ -925,10 +932,9 @@ class _ConvTile extends ConsumerWidget {
                       Row(
                         children: [
                           Expanded(
-                            child: Text(
+                            child: BadgedName(
                               displayTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              userId: _dmOtherId(conversation, myId),
                               style: TextStyle(
                                 fontSize: 14.5,
                                 fontWeight: hasUnread
@@ -1123,10 +1129,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    BadgedName(
                       title.isEmpty ? '(empty)' : title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      userId: _dmOtherId(
+                        widget.conversation,
+                        widget.myUserId,
+                      ),
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -1356,8 +1364,9 @@ class _MessageBubble extends StatelessWidget {
             if (showAuthor && message.authorUsername != null)
               Padding(
                 padding: const EdgeInsets.only(left: 10, bottom: 3),
-                child: Text(
+                child: BadgedName(
                   '@${message.authorUsername}',
+                  userId: message.authorId,
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,

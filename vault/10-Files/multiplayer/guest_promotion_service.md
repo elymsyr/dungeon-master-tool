@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/guest_promotion_service.dart
 layer: application
 language: dart
 status: stable
-updated: 2026-09-14
+updated: 2026-12-02
 tags: [file]
 ---
 
@@ -139,6 +139,9 @@ Hesap silme ([[account_deletion_service]]) yerel ağacı silmiyor, misafir kök�
 Bir dördüncü adım taşımanın **öncesinde**, DB hâlâ açıkken koşar: `releaseAccountCharacters(db, uid)` — `claimGuestCharacters`'ın simetriği, `world_characters.owner_id`'yi NULL'lar. Karakter sekmesi own-only (`owner_id == uid`, ya da oturum kapalıyken `owner_id == null`), dolayısıyla silinmiş bir uid'e ait satırlar diskte durup hiçbir ekranda görünmüyordu — rapor: "world ve package kaldı ama karakterler gitti". Serbest bırakma anlamıyla karışma riski burada yok: sahip hesap artık mevcut değil. Çağrı [[account_deletion_service]] `finishAccountDeletion` içinde.
 
 Aynı yerde, yine DB açıkken, `restoreGuestPaths(db, uid)` koşar — `rewriteGuestPaths`'in tersi. Terfi mutlak medya yollarını `{kök}/worlds` → `{kök}/users/{id}/worlds` diye çevirdiği için, demote dosyaları geri taşısa da gövdelerdeki yollar silinen hesap ağacını göstermeye devam ediyordu (portreler, battle map arka planları, mindmap resimleri kırık). İki yön aynı sweep'i (`_replaceInEveryTextColumn`) alt-ağaç bazında kullanıyor, o yüzden ikisi de idempotent.
+
+### Tohumdan ibaret misafir DB'si terfi edilmez (2026-12-02)
+Kayıtlı oturumla soğuk açılışta `startup_sync_gate` SRD bootstrap'ını `activate`'ten **önce**, yani misafir DB'si üzerinde çalıştırıyor. Bir emeklilikten sonra kökte yeni, yalnız SRD tohumu taşıyan bir `dmt.sqlite` oluşuyordu; `hasGuestData` sadece dosyaya baktığı ve O6 talebi düşürdüğü için her açılış onu "terfi" ediyor, her seferinde "taşındı" toast'ı çıkıyor ve `guest_archive/` altına yeni bir klasör düşüyordu (raporcunun cihazında bir günde 7). `activate` artık `canPromote`'un yanında `guestHasUserContent(db)`'ye de bakıyor: `worlds`, `world_characters`, `user_templates` ya da yerleşik olmayan bir `packages` satırı yoksa devir yok. Sorgu hata verirse `true` — eski davranış, misafirin işi bırakılmaz. Test: `a seed-only guest database`.
 
 ## Notes
 - **Portre kapsamı (2026-09-02).** Karakter portresi devrin diğer medyasından iki noktada ayrılıyor: dosya `characters/` altında **düz** duruyor (`{id}_{ad}.webp`, item klasörü yok) ve yol bir kolonda değil `world_characters.payload_json` gövdesinde. Suite bunu hiç kurmuyordu — mevcut vakalar portreyi `characters/Barrowmoor/media/ilse.png` diye dünya şeklinde tutuyor. Eklenen vaka (`a character portrait — flat under characters/, inside the payload blob`) tam bu şekli kuruyor ve geçiyor; raporcunun veri kökünde de promote edilmiş hesabın 14 portre yolunun hepsi diskte mevcut. Yani `KNOWN_ISSUES`'daki "hesap açınca portreler kayboluyor" bu katmanda tekrar üretilemiyor.

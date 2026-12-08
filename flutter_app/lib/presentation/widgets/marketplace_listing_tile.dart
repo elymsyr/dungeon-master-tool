@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/utils/world_languages.dart';
@@ -7,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import 'listing_banner_card.dart' show iconForListingType, labelForListingType;
 import 'metadata_list_tile.dart';
+import 'supporter_badge.dart';
 
 /// Renders a marketplace [MarketplaceListing] using the SAME widget the item
 /// uses in its native hub list, so a published world/package/character looks
@@ -77,7 +79,7 @@ List<String> _tagList(MarketplaceListing listing) {
 bool _isMature(MarketplaceListing listing) =>
     listing.contentRating == 'mature';
 
-class _BannerTile extends StatelessWidget {
+class _BannerTile extends ConsumerWidget {
   final MarketplaceListing listing;
   final DmToolColors palette;
   final VoidCallback? onTap;
@@ -91,8 +93,10 @@ class _BannerTile extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context)!;
+    // Null (not a shrunk badge) so non-supporters don't get the leading gap.
+    final hasBadge = watchSupporterTiers(ref, listing.ownerId).isNotEmpty;
     return InkWell(
       borderRadius: palette.br,
       onTap: onTap,
@@ -107,6 +111,12 @@ class _BannerTile extends StatelessWidget {
           icon: iconForListingType(listing.itemType),
           name: listing.title,
           subtitle: _metaLine(listing),
+          subtitleLeading: hasBadge
+              ? SupporterBadge(
+                  userId: listing.ownerId,
+                  padding: EdgeInsets.zero,
+                )
+              : null,
           description: listing.description ?? '',
           tags: _tagList(listing),
           coverImagePath: '',
@@ -183,12 +193,22 @@ class _TemplateRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    _metaLine(listing),
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: palette.sidebarLabelSecondary,
-                    ),
+                  Row(
+                    children: [
+                      SupporterBadge(
+                        userId: listing.ownerId,
+                        padding: const EdgeInsets.only(right: 4),
+                      ),
+                      Flexible(
+                        child: Text(
+                          _metaLine(listing),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: palette.sidebarLabelSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   if ((listing.description ?? '').isNotEmpty) ...[
                     const SizedBox(height: 4),

@@ -27,13 +27,13 @@ import '../../widgets/listing_banner_card.dart';
 import '../../widgets/marketplace_listing_tile.dart';
 import '../../widgets/pill_tab_bar.dart';
 import '../../widgets/profile_avatar.dart';
+import '../../widgets/supporter_badge.dart';
 
 /// Kullanıcı profili ekranı. `userId` "me" olursa şu anki auth user.
 /// Başka bir kullanıcının profiliyse Follow / Message butonları gösterilir.
 class ProfileScreen extends ConsumerStatefulWidget {
   final String userId;
-  final bool openEditOnLoad;
-  const ProfileScreen({super.key, required this.userId, this.openEditOnLoad = false});
+  const ProfileScreen({super.key, required this.userId});
 
   @override
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
@@ -104,13 +104,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ],
               ),
             );
-          }
-          // Auto-trigger edit if requested via query string
-          if (isMe && widget.openEditOnLoad && !_editTriggered) {
-            _editTriggered = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) ProfileEditDialog.show(context, existing: profile);
-            });
           }
           return _ProfileBody(profile: profile, isMe: isMe);
         },
@@ -198,8 +191,9 @@ class _ProfileHeader extends StatelessWidget {
                 size: 96,
               ),
               const SizedBox(height: 12),
-              Text(
+              BadgedName(
                 profile.displayName ?? profile.username,
+                userId: profile.userId,
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: palette.tabActiveText),
               ),
               Text('@${profile.username}',

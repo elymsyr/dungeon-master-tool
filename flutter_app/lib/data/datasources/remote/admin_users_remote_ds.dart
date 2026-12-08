@@ -72,6 +72,28 @@ class BannedUserEntry {
       );
 }
 
+class NewsletterSubscriber {
+  final String id;
+  final String email;
+  final String source;
+  final DateTime createdAt;
+
+  const NewsletterSubscriber({
+    required this.id,
+    required this.email,
+    required this.source,
+    required this.createdAt,
+  });
+
+  factory NewsletterSubscriber.fromRow(Map<String, dynamic> row) =>
+      NewsletterSubscriber(
+        id: row['id'] as String,
+        email: row['email'] as String,
+        source: row['source'] as String,
+        createdAt: parseIsoOrNow(row['created_at']),
+      );
+}
+
 class RestrictedUserEntry {
   final String userId;
   final String? email;
@@ -346,6 +368,24 @@ class AdminUsersRemoteDataSource {
 
   Future<void> unbanUser(String userId) async {
     await _client.rpc('unban_user', params: {'p_target': userId});
+  }
+
+  /// Bülten (116) — admin listesi / silme.
+  Future<List<NewsletterSubscriber>> fetchNewsletterSubscribers() async {
+    final res = await _client.rpc('get_newsletter_subscribers');
+    return (res as List).cast<Map<String, dynamic>>().map(NewsletterSubscriber.fromRow).toList();
+  }
+
+  Future<void> removeNewsletterSubscriber(String id) async {
+    await _client.rpc('remove_newsletter_subscriber', params: {'p_id': id});
+  }
+
+  /// Bülten — oturum açık kullanıcının kendi aboneliği.
+  Future<bool> myNewsletterStatus() async =>
+      await _client.rpc('newsletter_status_self') == true;
+
+  Future<void> setMyNewsletter(bool subscribed) async {
+    await _client.rpc(subscribed ? 'newsletter_subscribe_self' : 'newsletter_unsubscribe_self');
   }
 
   Future<List<BannedUserEntry>> fetchBannedUsers() async {

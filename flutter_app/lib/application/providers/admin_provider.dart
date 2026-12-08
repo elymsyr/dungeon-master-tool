@@ -188,6 +188,21 @@ final adminAuditLogProvider =
   return ds.fetchAuditLog();
 });
 
+/// Admin: bülten aboneleri — en yeni başta.
+final adminNewsletterProvider =
+    FutureProvider.autoDispose<List<NewsletterSubscriber>>((ref) async {
+  final isAdmin = await ref.watch(isAdminProvider.future);
+  if (!isAdmin) return const [];
+  return ref.watch(adminUsersDataSourceProvider).fetchNewsletterSubscribers();
+});
+
+/// Kullanıcı tarafı: oturum açık hesabın e-postası bültene abone mi.
+final myNewsletterProvider = FutureProvider.autoDispose<bool>((ref) async {
+  if (!SupabaseConfig.isConfigured) return false;
+  if (ref.watch(authProvider) == null) return false;
+  return ref.watch(adminUsersDataSourceProvider).myNewsletterStatus();
+});
+
 /// Kullanıcı tarafı: mevcut oturumun online restriction durumu. Auth state
 /// değişince otomatik refresh olur (banned user flow'una benzer).
 ///

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/utils/capped_decode.dart';
 import '../../../core/utils/parse_utils.dart';
 import '../../../domain/entities/marketplace_listing.dart';
 
@@ -117,7 +118,7 @@ class MarketplaceListingsRemoteDataSource {
     required String payloadPath,
   }) async {
     final bytes = await _client.storage.from(_bucket).download(payloadPath);
-    final jsonStr = utf8.decode(gzip.decode(bytes));
+    final jsonStr = utf8.decode(gunzipCapped(bytes));
     final payload = jsonDecode(jsonStr) as Map<String, dynamic>;
     try {
       await _client.rpc('increment_listing_downloads', params: {'p_id': listingId});

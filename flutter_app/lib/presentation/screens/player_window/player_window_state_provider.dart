@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../application/providers/content_translator_provider.dart';
+import '../../../application/services/content_store.dart';
+import '../../../core/config/app_paths.dart';
 
 import '../../../domain/entities/projection/battle_map_snapshot.dart';
 import '../../../domain/entities/projection/projection_item.dart';
@@ -115,6 +117,17 @@ final playerProjectionStateProvider =
 /// kökü `contentLanguageProvider`'ı bununla override eder
 /// ([projectionLanguageOverrides]).
 final projectionContentLanguageProvider = StateProvider<String>((_) => 'en');
+
+/// Ayrı motorun kendi `AppPaths`'i kullanıcısız başlıyor (`dataRoot/cache`);
+/// DM'in `dmt-content://` görselleri ise `users/{uid}/cache/content` altında.
+/// Tam durumla gelen DM kullanıcısına geçilmezse o görseller (ör. karakter
+/// tokenı) çözülmüyor, baş harfe düşüyordu. Store kökü sağlayıcıda bir kez
+/// okunduğu için kullanıcı değişince yeniden kuruluyor.
+Future<void> followDmUser(WidgetRef ref, String? userId) async {
+  if (userId == AppPaths.currentUserId) return;
+  await AppPaths.setUser(userId);
+  ref.invalidate(contentStoreProvider);
+}
 
 /// Yerel projeksiyon motorlarının `ProviderScope` override'ları.
 final projectionLanguageOverrides = [

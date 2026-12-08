@@ -1,7 +1,7 @@
 name: dungeon_master_tool
 description: "D&D Dungeon Master Tool — Schema-driven campaign management for tabletop RPGs."
 publish_to: 'none'
-version: 19.1.1
+version: 20.0.0
 
 environment:
   sdk: ^3.11.4
@@ -101,7 +101,12 @@ flutter:
   generate: true
   assets:
     - assets/app_icon_transparent.png
+    # Supporter badge art (supporter_badge.dart).
+    - assets/badges/
     - assets/profanity/
+    # Help wiki pages (help_wiki_dialog.dart); de/fr fall back to en.
+    - assets/help/en/
+    - assets/help/tr/
     # Palette + dice fonts, subsetted (`tool/fonts/bundle_fonts.py`).
     # google_fonts loads them from here; runtime fetching is off (main.dart).
     - assets/fonts/

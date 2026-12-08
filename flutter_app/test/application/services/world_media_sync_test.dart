@@ -53,7 +53,7 @@ void main() {
     cloud = await FakePostgrest.start(uid: uid);
     http = HttpClient();
     tmp = await Directory.systemTemp.createTemp('world_media_sync_');
-    index = ContentRefIndex(() => db);
+    index = ContentRefIndex(() => db, roots: () => [tmp.path]);
     final store = ContentStore(Directory(p.join(tmp.path, 'content')));
     sync = WorldMediaSync(
       client: cloud.client,

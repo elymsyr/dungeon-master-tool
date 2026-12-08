@@ -25,6 +25,7 @@ import '../../theme/dm_tool_colors.dart';
 import '../../widgets/connection_error_view.dart';
 import '../../widgets/listing_banner_card.dart';
 import '../../widgets/profile_avatar.dart';
+import '../../widgets/supporter_badge.dart';
 import 'social_shell.dart';
 
 // ── Sealed type for attached listings ───────────────────────────────
@@ -547,14 +548,13 @@ class _DiscoverUserTile extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  Text(
+                  BadgedName(
                     '@${profile.username}',
+                    userId: profile.userId,
                     style: TextStyle(
                       fontSize: 11,
                       color: palette.sidebarLabelSecondary,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                   if (profile.bio != null && profile.bio!.isNotEmpty) ...[
                     const SizedBox(height: 2),
@@ -791,8 +791,9 @@ class _PostCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    BadgedName(
                       '@${post.authorUsername ?? 'unknown'}',
+                      userId: post.authorId,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,

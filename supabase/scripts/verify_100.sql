@@ -148,11 +148,12 @@ BEGIN
   ASSERT v_ok, '2.11 başkası paketin onayını verdi';
 
   -- ══ 4 — RLS ════════════════════════════════════════════════════════════
-  -- Oyuncu sahibin dünyasının üyesi: dünyanın satırını görür, paketinkini değil.
+  -- Oyuncu sahibin dünyasının üyesi: ne paketin ne de (113'ten beri) dünyanın
+  -- medya listesini görür.
   ASSERT (SELECT count(*) FROM public.world_media WHERE package_id = 'p100') = 0,
     '4.1 DÜNYANIN OYUNCUSU SAHİBİN PAKET MEDYASINI GÖRDÜ';
-  ASSERT (SELECT count(*) FROM public.world_media WHERE world_id = 'w100') = 1,
-    '4.2 üye dünyanın medyasını göremiyor';
+  ASSERT (SELECT count(*) FROM public.world_media WHERE world_id = 'w100') = 0,
+    '4.2 OYUNCU DÜNYANIN MEDYA LİSTESİNİ GÖRDÜ';
   DELETE FROM public.world_media WHERE package_id = 'p100';
   GET DIAGNOSTICS v_n = ROW_COUNT;
   ASSERT v_n = 0, '4.3 BAŞKASI PAKETİN MEDYASINI SİLDİ';

@@ -30,12 +30,15 @@ import '../../core/utils/screen_type.dart';
 import '../dialogs/bug_report_dialog.dart';
 import '../dialogs/import_package_dialog.dart';
 import '../dialogs/rule_config_dialog.dart';
+import '../dialogs/template_update_dialog.dart';
+import '../../domain/services/free_template.dart' show isFreeTemplate;
 import 'hub/settings_tab.dart';
 import 'hub/worlds_tab.dart';
 import '../l10n/app_localizations.dart';
 import '../../application/providers/visible_entity_provider.dart';
 import '../theme/dm_tool_colors.dart';
 import '../widgets/app_icon_image.dart';
+import '../widgets/help_icon_button.dart';
 import '../widgets/world_open_splash.dart';
 import '../widgets/characters_sidebar.dart';
 import '../widgets/dice/dice_fab.dart';
@@ -71,11 +74,15 @@ class _MainScreenState extends ConsumerState<MainScreen>
   /// olan HER child'ı build ettiği için, bir kart seçimi için atılan setState
   /// yedi ağır alt ağacı birden yeniden inşa ediyordu. Artık yalnız
   /// `DatabaseScreen`'i saran ValueListenableBuilder tetikleniyor.
-  final ValueNotifier<({String? id, String? panel})> _selectedEntity =
-      ValueNotifier<({String? id, String? panel})>((id: null, panel: null));
+  final ValueNotifier<({String? id, String? panel, int seq})> _selectedEntity =
+      ValueNotifier((id: null, panel: null, seq: 0));
 
   void _selectEntity(String? id, {String? panel}) {
-    _selectedEntity.value = (id: id, panel: panel);
+    _selectedEntity.value = (
+      id: id,
+      panel: panel,
+      seq: _selectedEntity.value.seq + 1,
+    );
   }
 
   // Left sidebar state
@@ -508,6 +515,16 @@ class _MainScreenState extends ConsumerState<MainScreen>
 
   @override
   Widget build(BuildContext context) {
+    // Free template update check once the world finished loading. Listened
+    // before the splash return below: the splash build must hold it too.
+    ref.listen<bool>(activeCampaignLoadingProvider, (prev, next) {
+      if (prev == true && !next) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(offerTemplateUpdate(context, ref));
+        });
+      }
+    });
+
     // Cross-device hydrate gate: completeLoad awaits cloud applyInitialState
     // before flipping this flag. Without the splash here, battlemap / mindmap
     // / map tabs mount against stale local snapshot and the post-hydrate
@@ -645,6 +662,9 @@ class _MainScreenState extends ConsumerState<MainScreen>
     ref.watch(dmDiceLogProvider.select((_) => 0));
 
     final editMode = ref.watch(editModeProvider);
+    // Rule settings tune the built-in rules engine; a free template has none.
+    final showRules =
+        editMode && !isFreeTemplate(ref.watch(worldSchemaProvider));
 
     // "View" on the projected snackbar → player view window.
     ref.listen<bool?>(projectionPanelNavigationProvider, (_, value) {
@@ -677,12 +697,13 @@ class _MainScreenState extends ConsumerState<MainScreen>
       // build ediliyor. Sekme ilk ziyaretinde zaten mount edilip saklanıyor.
       prewarm: screen != ScreenType.phone,
       children: [
-        ValueListenableBuilder<({String? id, String? panel})>(
+        ValueListenableBuilder<({String? id, String? panel, int seq})>(
           valueListenable: _selectedEntity,
           builder: (_, sel, _) => DatabaseScreen(
             editMode: editMode,
             selectedEntityId: sel.id,
             selectedEntityPanel: sel.panel,
+            selectionSeq: sel.seq,
             onEntitySelected: (id) => _selectEntity(id),
           ),
         ),
@@ -768,6 +789,13 @@ class _MainScreenState extends ConsumerState<MainScreen>
           // Save indicator — unified local + cloud + live-link status.
           const SaveSyncIndicator(),
           const SizedBox(width: 4),
+          // Help wiki at the page of the open tab (order = tabLabels).
+          HelpIconButton(
+            page: const [
+              'codex', 'session', 'mind-map', 'world-map',
+              'pdf-soundpad', 'pdf-soundpad', 'characters',
+            ].elementAtOrNull(_tabIndex) ?? 'worlds',
+          ),
           // Edit Mode toggle
           IconButton(
             icon: Icon(
@@ -835,7 +863,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
                     ),
                 PopupMenuItem(value: 'player_view', child: Row(children: [const Icon(Icons.tv, size: 18), const SizedBox(width: 8), Text(l10n.sessionPlayerScreen)])),
                 PopupMenuItem(value: 'import', child: Row(children: [const Icon(Icons.inventory_2, size: 18), const SizedBox(width: 8), Text(l10n.importPackage)])),
-                if (editMode)
+                if (showRules)
                   PopupMenuItem(value: 'rules', child: Row(children: [const Icon(Icons.tune, size: 18), const SizedBox(width: 8), Text(L10n.of(context)!.ruleSettingsTitle)])),
                 const PopupMenuDivider(),
                 PopupMenuItem(value: 'settings', child: Row(children: [const Icon(Icons.info_outline, size: 18), const SizedBox(width: 8), Text(l10n.tabSettings)])),
@@ -853,7 +881,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
               onPressed: () => ImportPackageDialog.show(context),
             ),
             // Rule Settings (template-level numeric rules) — edit mode only.
-            if (editMode)
+            if (showRules)
               IconButton(
                 icon: const Icon(Icons.tune, size: 20),
                 tooltip: L10n.of(context)!.ruleSettingsTitle,

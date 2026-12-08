@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/content_transfer/content_archive.dart
 layer: application
 language: dart
 status: active
-updated: 2026-10-09
+updated: 2026-12-03
 tags: [file]
 ---
 
@@ -17,7 +17,7 @@ tags: [file]
 ## Inputs / Outputs
 **Inputs**
 - `exportContentArchive(codec, type, path, {id, name})` — seçili item'ı bulup yazar; `id` yoksa `name` ile eşleşir (`PackageInfo` id taşımıyor).
-- `ContentArchive.open(path)` — zip'in JSON girdilerini okur; medya baytları zip'te kalır.
+- `ContentArchive.open(path)` — zip'in JSON girdilerini okur; medya baytları zip'te kalır. JSON girdileri `CappedOutputStream` (`core/utils/capped_decode.dart`) ile parça parça açılır; 256 MB'ı geçen girdi (zip bombası) `unreadable` hatası verir.
 
 **Outputs**
 - Diskte `.dmtz` dosyası; `ContentArchive.item` ([[content_item]]'daki `ContentItemPayload`); `ContentArchiveImportResult(ref, mediaWritten, mediaSkipped)`.
@@ -38,6 +38,7 @@ media/<yol>     baytlar; manifest.data_root'a göreli
 - System flow: [[Sync-and-Realtime]]
 
 ## Key Logic / Variables
+- **Medya tavanı** (2026-12-03): girdi diske `_CappedFileStream` ile manifestin bildirdiği `size` kadar açılır, fazlası (zip bombası) `InflateLimitException` → dosya silinir, `mediaSkipped`. Bildirilen toplam `kMaxArchiveMediaBytes` (8 GiB) üstündeyse `applyTo` `unreadable` fırlatır. `size` `.dmtz`'nin ilk sürümünden (2026-09-21) beri yazılıyor.
 - **Yol taşınabilirliği için yeni kod yok.** Manifest export eden makinenin `dataRoot`'unu yazıyor, import `LocalMediaLocalizer.rebase` ile kendi köküne çeviriyor.
 - Export medyayı **diskten akıtır** (`ZipFileEncoder.addFile`), belleğe almaz. Manifest yalnız gerçekten pakete giren dosyaları listeler; kaybolmuş bir dosya import tarafında "eksik" sayılmasın.
 - `manifest.format` bilinmiyorsa **sessiz kabul yok** — `unsupportedFormat` atar. `kContentArchiveFormat = 1`.
@@ -47,6 +48,6 @@ media/<yol>     baytlar; manifest.data_root'a göreli
 
 ## Notes
 - **ponytail:** aynı yolda farklı içerikli yerel bir dosya varsa üzerine yazılmıyor. Yol `worlds/<isim>/media/...` olduğu için, isim çakışmasından `(2)` olarak açılan bir import yerel dünyanın resmini ezerdi. Tavan: o durumda import edilen kopya yereldeki resmi gösterir. Gerçek çözüm import sırasında dünya klasörünü de yeniden adlandırmak — dünya kimliği işiyle (Faz 2.5) ucuzluyor.
-- **ponytail:** mobilde kaydetme diyaloğu yok — `FilePicker.saveFile` orada baytları istiyor, biz diske akıtıyoruz. Dosya Documents'a yazılıp yolu snackbar'da gösterilir; paylaşım sayfası (`share_plus`) istenirse eklenir.
+- Mobilde de kaydetme diyaloğu açılır: arşiv geçici dosyaya yazılır, `FilePicker.saveFile(bytes:)` seçilen konuma kaydeder (bkz. [[content_archive_menu]]).
 - "Kopya olarak içe aktar" **yok**: `world_entities` birincil anahtarı global `{id}` olduğu için yeni id'li bir kopya, upsert sırasında var olan dünyanın entity satırlarını kendine çekerdi. Aynı gizli hata `WorldRepositoryImpl.copy`'de de duruyor.
 - Test: `test/application/services/content_transfer/content_archive_test.dart` — export/import **iki farklı `AppPaths.dataRoot`** arasında; resmin baytları ve yeniden yazılan yol doğrulanıyor.

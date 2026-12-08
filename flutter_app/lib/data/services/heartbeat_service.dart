@@ -8,7 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/constants.dart' show appVersion;
 import '../../core/services/log_buffer.dart';
 
-/// Keeps `profiles.last_active_at` / `app_version` / `platform` populated
+/// Keeps `profiles_private.last_active_at` / `app_version` / `platform` populated
 /// (admin panel columns) for every authenticated session.
 ///
 /// Triggers a `user_heartbeat` RPC on:

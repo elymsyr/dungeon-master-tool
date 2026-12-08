@@ -22,8 +22,11 @@ import '../../widgets/pill_tab_bar.dart';
 import 'audit_log_tab.dart';
 import 'bug_reports_tab.dart';
 import 'content_moderation_tab.dart';
+import 'newsletter_admin_tab.dart';
 import 'notifications_admin_tab.dart';
+import 'promoted_links_admin_tab.dart';
 import 'restricted_users_tab.dart';
+import 'supporter_badges_admin_tab.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Admin paneli — PillTabBar ile 4 sekme: Dashboard / Users / Banned / Storage.
@@ -73,6 +76,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
           PillTab(id: 'dashboard', icon: Icons.dashboard_outlined, label: L10n.of(context)!.adminTabDashboard),
           PillTab(id: 'users', icon: Icons.people_outline, label: L10n.of(context)!.adminTabUsers),
           PillTab(id: 'notifications', icon: Icons.campaign_outlined, label: L10n.of(context)!.notifAdminTab),
+          PillTab(id: 'newsletter', icon: Icons.mark_email_read_outlined, label: L10n.of(context)!.newsletterAdminTab),
+          PillTab(id: 'promoted', icon: Icons.star_outline, label: L10n.of(context)!.supportPromoted),
+          PillTab(id: 'badges', icon: Icons.workspace_premium_outlined, label: L10n.of(context)!.badgeAdminTab),
           PillTab(id: 'content', icon: Icons.forum_outlined, label: L10n.of(context)!.adminTabContent),
           PillTab(id: 'reports', icon: Icons.bug_report_outlined, label: L10n.of(context)!.adminTabReports),
           PillTab(id: 'banned', icon: Icons.block_outlined, label: L10n.of(context)!.adminTabBanned),
@@ -97,6 +103,12 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
           case 'notifications':
             content = const NotificationsAdminTab();
             break;
+          case 'promoted':
+            content = const PromotedLinksAdminTab();
+            break;
+          case 'badges':
+            content = const SupporterBadgesAdminTab();
+            break;
           case 'content':
             content = const ContentModerationTab();
             break;
@@ -108,6 +120,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
             break;
           case 'restricted':
             content = const RestrictedUsersTab();
+            break;
+          case 'newsletter':
+            content = const NewsletterAdminTab();
             break;
           case 'audit':
             content = const AuditLogTab();
@@ -440,7 +455,8 @@ class _AdminCard extends StatelessWidget {
         border: Border.all(color: palette.featureCardBorder),
         borderRadius: palette.cbr,
       ),
-      child: child,
+      // ListTile ink must paint above the card's background colour.
+      child: Material(type: MaterialType.transparency, child: child),
     );
   }
 }

@@ -31,7 +31,9 @@ class UserSessionNotifier extends StateNotifier<bool> {
     final promotion = GuestPromotionService(dataRoot: AppPaths.dataRoot);
     // **O4** folded the three questions into one: not promoted yet, nobody else
     // has spent the guest tree, and there is something in it.
-    final promoting = promotion.canPromote(userId);
+    // Before activation the open database is still the guest one.
+    final promoting = promotion.canPromote(userId) &&
+        await promotion.guestHasUserContent(_ref.read(appDatabaseProvider));
     var promoted = promoting;
 
     if (promoting) {

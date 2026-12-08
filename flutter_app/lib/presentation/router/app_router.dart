@@ -12,6 +12,7 @@ import '../screens/landing/landing_screen.dart';
 import '../screens/main_screen.dart';
 import '../screens/package_screen.dart';
 import '../screens/profile/profile_screen.dart';
+import '../screens/profile/profile_settings_screen.dart';
 import '../screens/templates/template_editor_screen.dart';
 import 'route_access.dart';
 
@@ -47,11 +48,17 @@ final appRouter = GoRouter(
       path: '/package',
       builder: (context, state) => const PackageScreen(),
     ),
+    // Before /profile/:userId, or 'settings' would match as a user id.
+    GoRoute(
+      path: ProfileSettingsScreen.path,
+      builder: (context, state) => ProfileSettingsScreen(
+        scrollToConnections: state.uri.queryParameters['section'] == 'connections',
+      ),
+    ),
     GoRoute(
       path: '/profile/:userId',
       builder: (context, state) => ProfileScreen(
         userId: state.pathParameters['userId'] ?? 'me',
-        openEditOnLoad: state.uri.queryParameters['edit'] == '1',
       ),
     ),
     GoRoute(

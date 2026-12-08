@@ -382,9 +382,6 @@ class ProjectionController extends StateNotifier<ProjectionState> {
       canvasWidth: snapshot.canvasWidth,
       canvasHeight: snapshot.canvasHeight,
       mapPath: snapshot.mapPath,
-      // Carry the vector scene blob from the encounter so it survives this
-      // tokens-only merge (Phase 0 transport — nothing renders it yet).
-      sceneVectorJson: snapshot.sceneVectorJson,
       showAllHp: snapshot.showAllHp,
       hideTokenHud: snapshot.hideTokenHud,
       tokenSizeMultipliers: snapshot.tokenSizeMultipliers,
@@ -407,8 +404,6 @@ class ProjectionController extends StateNotifier<ProjectionState> {
     _pushBattleMapPatch(itemId, {
       'tokens': snapshot.tokens.map((t) => t.toJson()).toList(),
       'turnIndex': snapshot.turnIndex,
-      if (snapshot.sceneVectorJson.isNotEmpty)
-        'sceneVectorJson': snapshot.sceneVectorJson,
       'showAllHp': snapshot.showAllHp,
       'hideTokenHud': snapshot.hideTokenHud,
       'tokenSizeMultipliers': snapshot.tokenSizeMultipliers,

@@ -19,6 +19,20 @@ import '../services/first_party_art_service.dart';
 
 const _uuid = Uuid();
 
+/// True when a package row's stateJson carries a free template (K6: such a
+/// package never goes online or to the marketplace).
+bool isFreePackageState(String stateJson) =>
+    PackageRepositoryImpl._decodeState(stateJson)?[
+        PackageRepositoryImpl._freeSchemaKey] !=
+    null;
+
+/// True when the package was created without the SRD: its screen then shows
+/// no SRD reference cards (packages made before this always show them).
+bool isSrdOptOutPackageState(String stateJson) =>
+    PackageRepositoryImpl._decodeState(stateJson)?[
+        PackageRepositoryImpl._srdOptOutKey] ==
+    true;
+
 /// PR-D4 v12 rewrite. Packages now route through `PackagesDao` (Packages +
 /// PackageSchemas + PackageEntities) and trash through `TrashDao`. The old
 /// `package_local_ds.dart` sidecar JSON store is gone.
@@ -61,8 +75,15 @@ class PackageRepositoryImpl implements PackageRepository {
   }
 
   @override
+  Future<Map<String, dynamic>> loadMetadata(String packageName) async {
+    final existing = await _findByName(packageName);
+    final meta = existing == null ? null : _decodeState(existing.stateJson)?['metadata'];
+    return meta is Map ? Map<String, dynamic>.from(meta) : <String, dynamic>{};
+  }
+
+  @override
   Future<void> save(String packageName, Map<String, dynamic> data) async {
-    if (packageName == srdCorePackageName) {
+    if (isBuiltinPackageName(packageName)) {
       // Built-in pack is regenerated from code on every app start.
       return;
     }
@@ -91,7 +112,7 @@ class PackageRepositoryImpl implements PackageRepository {
 
   @override
   Future<void> delete(String packageName) async {
-    if (packageName == srdCorePackageName) {
+    if (isBuiltinPackageName(packageName)) {
       // Built-in pack — protected. UI also blocks Delete; this is the
       // belt-and-suspenders fallback for any non-UI caller.
       return;
@@ -148,7 +169,7 @@ class PackageRepositoryImpl implements PackageRepository {
 
   @override
   Future<String> create(String packageName,
-      {domain.WorldSchema? template}) async {
+      {domain.WorldSchema? template, bool includeSrd = true}) async {
     final existing = await _findByName(packageName);
     if (existing != null) {
       throw StateError('Package already exists: $packageName');
@@ -160,6 +181,10 @@ class PackageRepositoryImpl implements PackageRepository {
     await _db.packagesDao.upsertPackage(PackagesCompanion.insert(
       id: packageId,
       name: packageName,
+      stateJson: Value(jsonEncode({
+        if (schema?.freeRootId != null) _freeSchemaKey: schema!.toJson(),
+        if (!includeSrd) _srdOptOutKey: true,
+      })),
     ));
 
     if (schema != null) {
@@ -193,7 +218,7 @@ class PackageRepositoryImpl implements PackageRepository {
     String entityId,
     Map<String, dynamic> row,
   ) async {
-    if (packageName == srdCorePackageName) return;
+    if (isBuiltinPackageName(packageName)) return;
     final existing = await _findByName(packageName);
     if (existing == null) {
       throw StateError('Package not found: $packageName');
@@ -208,7 +233,7 @@ class PackageRepositoryImpl implements PackageRepository {
 
   @override
   Future<void> deleteEntity(String packageName, String entityId) async {
-    if (packageName == srdCorePackageName) return;
+    if (isBuiltinPackageName(packageName)) return;
     final existing = await _findByName(packageName);
     if (existing == null) return;
     final packageId = existing.id;
@@ -223,7 +248,7 @@ class PackageRepositoryImpl implements PackageRepository {
     String packageName,
     Map<String, dynamic> patch,
   ) async {
-    if (packageName == srdCorePackageName) return;
+    if (isBuiltinPackageName(packageName)) return;
     if (patch.isEmpty) return;
     final existing = await _findByName(packageName);
     if (existing == null) {
@@ -311,7 +336,7 @@ class PackageRepositoryImpl implements PackageRepository {
     required String sourceName,
     required String destinationName,
   }) async {
-    if (destinationName == srdCorePackageName) {
+    if (isBuiltinPackageName(destinationName)) {
       throw StateError('Cannot overwrite the built-in package');
     }
     final existing = await _findByName(destinationName);
@@ -458,17 +483,6 @@ class PackageRepositoryImpl implements PackageRepository {
       };
     }
 
-    // All packages share the built-in D&D 5e v2 template (SRD). The stored
-    // package_schemas row is ignored on purpose — the template always
-    // resolves to the live built-in schema so packages never drift or
-    // surface a "No template found" state.
-    final builtin = generateBuiltinDnd5eV2Schema().schema;
-    final worldSchemaMap =
-        deepCopyJson(builtin.toJson()) as Map<String, dynamic>;
-    const templateId = builtinDnd5eV2SchemaId;
-    final templateHash = schemaRow?.templateHash;
-    const templateOriginalHash = builtinDnd5eV2OriginalHash;
-
     // Unpack the stateJson sidecar (metadata, marketplace fields, etc.) so
     // callers see the dynamic state they wrote via save().
     final stateBlob = <String, dynamic>{};
@@ -481,6 +495,27 @@ class PackageRepositoryImpl implements PackageRepository {
       } catch (_) {}
     }
 
+    // A free template package opens with its own template
+    // (docs/free-template/DESIGN.md §15.1). Every other package shares the
+    // built-in D&D 5e v2 template (SRD): the stored package_schemas row is
+    // ignored on purpose — the template always resolves to the live built-in
+    // schema so packages never drift or surface a "No template found" state.
+    final free = stateBlob.remove(_freeSchemaKey);
+    final Map<String, dynamic> worldSchemaMap;
+    final String templateId;
+    final String? templateOriginalHash;
+    if (free is Map) {
+      worldSchemaMap = Map<String, dynamic>.from(free);
+      templateId = worldSchemaMap['schemaId'] as String;
+      templateOriginalHash = worldSchemaMap['originalHash'] as String?;
+    } else {
+      final builtin = generateBuiltinDnd5eV2Schema().schema;
+      worldSchemaMap = deepCopyJson(builtin.toJson()) as Map<String, dynamic>;
+      templateId = builtinDnd5eV2SchemaId;
+      templateOriginalHash = builtinDnd5eV2OriginalHash;
+    }
+    final templateHash = schemaRow?.templateHash;
+
     return {
       ...stateBlob,
       'package_id': pkg.id,
@@ -492,6 +527,24 @@ class PackageRepositoryImpl implements PackageRepository {
       'template_hash': ?templateHash,
       'template_original_hash': templateOriginalHash,
     };
+  }
+
+  /// stateJson key holding a free template package's whole schema — the
+  /// package_schemas columns can't carry `freeRootId` / `presets` (K5: no
+  /// Drift bump). Same idea as a world's `_world_schema` in settings_json.
+  static const _freeSchemaKey = '_world_schema';
+
+  /// stateJson key: the package was created without the SRD (same name as
+  /// a world's opt-out in settings_json).
+  static const _srdOptOutKey = '_srdCoreOptOut';
+
+  static Map<String, dynamic>? _decodeState(String json) {
+    try {
+      final decoded = jsonDecode(json);
+      return decoded is Map ? Map<String, dynamic>.from(decoded) : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   static const _typedTopKeys = <String>{
@@ -514,6 +567,19 @@ class PackageRepositoryImpl implements PackageRepository {
     for (final entry in data.entries) {
       if (_typedTopKeys.contains(entry.key)) continue;
       stateBlob[entry.key] = entry.value;
+    }
+    final schema = data['world_schema'];
+    if (schema is Map && schema['freeRootId'] != null) {
+      stateBlob[_freeSchemaKey] = schema;
+    }
+    if (schema == null || !stateBlob.containsKey(_srdOptOutKey)) {
+      // Metadata-only save: the free template and the SRD choice ride in
+      // stateJson, keep them.
+      final row = await _db.packagesDao.getById(packageId);
+      final old = row == null ? null : _decodeState(row.stateJson);
+      for (final k in [if (schema == null) _freeSchemaKey, _srdOptOutKey]) {
+        if (old?[k] != null) stateBlob[k] = old![k];
+      }
     }
     final stateJsonStr = jsonEncode(stateBlob);
 
@@ -563,7 +629,11 @@ class PackageRepositoryImpl implements PackageRepository {
         final templateOriginalHash =
             data['template_original_hash'] as String?;
         await _db.packagesDao.upsertSchema(PackageSchemasCompanion.insert(
-          id: pickStr('schemaId', 'schema_id', _uuid.v4()),
+          // Free: one row per package — packages made from the same template
+          // share its schemaId and would take each other's row (PK is id).
+          id: schemaData['freeRootId'] != null
+              ? packageId
+              : pickStr('schemaId', 'schema_id', _uuid.v4()),
           packageId: packageId,
           name: Value(schemaData['name'] as String? ?? ''),
           version: Value(schemaData['version'] as String? ?? '1.0'),
@@ -598,7 +668,7 @@ class PackageRepositoryImpl implements PackageRepository {
   /// Package adını değiştir — DB kolonunu güncelle + klasörü yeniden adlandır.
   @override
   Future<void> renamePackage(String oldName, String newName) async {
-    if (oldName == srdCorePackageName) {
+    if (isBuiltinPackageName(oldName)) {
       throw StateError('Cannot rename the built-in package');
     }
     final existing = await _findByName(oldName);

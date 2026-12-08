@@ -23,6 +23,11 @@ abstract class CampaignRepository {
   /// tam yükleme oradaki en büyük donma kaynağıydı. World yoksa boş map.
   Future<Map<String, dynamic>> loadMetadata(String worldId);
 
+  /// Yalnız `world_schema` — [load]'ınkiyle aynı harita, kartları okumadan.
+  /// Açık olmayan dünyanın şeması buradan (bulut push'unun sır listesi).
+  /// World yoksa null.
+  Future<Map<String, dynamic>?> loadSchema(String worldId);
+
   /// [worldId]'ye import edilmiş paketler (id, name, version). World'ün
   /// yoksa boş döner. Yayınlanan bir world'ün marketplace kartında import
   /// edilen paketleri özetlemek için kullanılır.

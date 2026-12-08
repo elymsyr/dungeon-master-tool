@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:dungeon_master_tool/application/services/guest_promotion_service.dart';
+import 'package:dungeon_master_tool/application/services/srd_core_package_bootstrap.dart';
 import 'package:dungeon_master_tool/data/database/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -896,6 +897,31 @@ void main() {
         expect(entity.imagePath, isNot(contains('users')));
         expect(File(entity.imagePath).existsSync(), isTrue,
             reason: 'yol taşınan dosyayı göstermeli');
+      } finally {
+        await db.close();
+      }
+    });
+  });
+
+  // The guest file a cold start with a saved session re-creates and seeds
+  // before `activate` runs: promoting it was a toast on every launch.
+  group('a seed-only guest database', () {
+    test('built-in packages are not user content; a world is', () async {
+      await Directory(p.dirname(guestDb().path)).create(recursive: true);
+      final db = openTestDatabaseAt(guestDb());
+      try {
+        await db.into(db.packages).insert(
+              PackagesCompanion.insert(id: 'b1', name: srdCorePackageName),
+            );
+        await db.into(db.packages).insert(
+              PackagesCompanion.insert(id: 'b2', name: srdFreePackageName),
+            );
+        expect(await service.guestHasUserContent(db), isFalse);
+
+        await db.into(db.worlds).insert(
+              WorldsCompanion.insert(id: 'w1', worldName: 'Barrowmoor'),
+            );
+        expect(await service.guestHasUserContent(db), isTrue);
       } finally {
         await db.close();
       }

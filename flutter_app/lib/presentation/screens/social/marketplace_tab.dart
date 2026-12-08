@@ -19,6 +19,7 @@ import '../../widgets/connection_error_view.dart';
 import '../../widgets/marketplace_listing_tile.dart';
 import '../../widgets/official_packages_catalog_view.dart';
 import '../../widgets/profile_avatar.dart';
+import '../../widgets/supporter_badge.dart';
 import '../../widgets/soundpack_catalog_view.dart';
 import 'social_shell.dart';
 
@@ -101,8 +102,13 @@ class _MarketplaceFeed extends ConsumerWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: kCardMaxWidth),
-          child: ListView(
+          // Not a lazy ListView: its few, very uneven children made the
+          // guessed extent (and so the scrollbar and speed) keep changing.
+          // The RepaintBoundary keeps a scroll frame to a recomposite.
+          child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(hPad, 20, hPad, 24),
+        child: RepaintBoundary(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _FilterBar(filters: filters, palette: palette),
           const SizedBox(height: 12),
@@ -169,6 +175,7 @@ class _MarketplaceFeed extends ConsumerWidget {
             const SoundpackCatalogView(),
           ],
         ],
+        )),
           ),
         ),
       ),
@@ -582,14 +589,13 @@ class _PlayerTile extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  Text(
+                  BadgedName(
                     '@${profile.username}',
+                    userId: profile.userId,
                     style: TextStyle(
                       fontSize: 10,
                       color: palette.sidebarLabelSecondary,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),

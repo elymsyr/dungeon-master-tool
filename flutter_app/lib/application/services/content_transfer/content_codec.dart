@@ -9,16 +9,22 @@ import 'package:path/path.dart' as p;
 
 import '../../../core/config/app_paths.dart';
 import '../../../data/database/app_database.dart';
+import '../../../data/database/daos/user_templates_dao.dart';
 import '../../../data/database/database_provider.dart';
 import '../../../domain/entities/character.dart';
+import '../../../domain/entities/schema/world_schema.dart';
+import '../../../domain/services/free_template.dart';
 import '../../../domain/value_objects/asset_ref.dart';
 import '../../../domain/value_objects/world_section_stamps.dart';
 import '../../providers/campaign_provider.dart';
 import '../../providers/character_provider.dart';
 import '../../providers/package_provider.dart';
+import '../../providers/template_provider.dart';
 import '../../providers/ui_state_provider.dart';
+import '../content_ref_index.dart';
 import '../content_store.dart';
 import '../local_media_localizer.dart';
+import '../mention_text.dart';
 import '../pending_write_buffer.dart';
 import '../srd_core_package_bootstrap.dart';
 import 'content_item.dart';
@@ -84,7 +90,7 @@ class ContentCodec {
     }
 
     for (final pkg in await _db.packagesDao.getAll()) {
-      if (pkg.name == srdCorePackageName) continue;
+      if (isBuiltinPackageName(pkg.name)) continue;
       out.add(ContentItemRef(
         type: ContentItemType.package,
         id: pkg.id,
@@ -101,6 +107,16 @@ class ContentCodec {
         name: c.templateName,
         updatedAt: c.updatedAt,
         renamedAt: c.renamedAt,
+      ));
+    }
+
+    for (final json in await UserTemplatesDao(_db).allJson()) {
+      final t = WorldSchema.fromJson(jsonDecode(json) as Map<String, dynamic>);
+      out.add(ContentItemRef(
+        type: ContentItemType.template,
+        id: t.schemaId,
+        name: t.name,
+        updatedAt: DateTime.tryParse(t.updatedAt) ?? DateTime.now(),
       ));
     }
 
@@ -143,6 +159,13 @@ class ContentCodec {
         final row = await _db.worldCharactersDao.getById(ref.id);
         if (row == null) return null;
         payload = jsonDecode(row.payloadJson) as Map<String, dynamic>;
+      case ContentItemType.template:
+        final json = (await UserTemplatesDao(_db).allJson())
+            .map((j) => jsonDecode(j) as Map<String, dynamic>)
+            .where((t) => t['schemaId'] == ref.id)
+            .firstOrNull;
+        if (json == null) return null;
+        payload = json;
     }
 
     return ContentItemPayload(
@@ -227,12 +250,16 @@ class ContentCodec {
   /// çevrilir.
   Future<void> applyItem(ContentItemPayload item) async {
     await _flushPending();
-    final payload =
-        LocalMediaLocalizer.rebase(item.payload, item.dataRoot, userBase)
-            as Map<String, dynamic>;
-    final extras =
-        LocalMediaLocalizer.rebase(item.extras, item.dataRoot, userBase)
-            as Map<String, dynamic>;
+    final shipped = {
+      for (final m in item.media)
+        if (resolveMedia(m.path) case final f?) p.normalize(f.path),
+    };
+    final payload = await dropForeignPaths(
+        LocalMediaLocalizer.rebase(item.payload, item.dataRoot, userBase),
+        shipped) as Map<String, dynamic>;
+    final extras = await dropForeignPaths(
+        LocalMediaLocalizer.rebase(item.extras, item.dataRoot, userBase),
+        shipped) as Map<String, dynamic>;
 
     switch (item.ref.type) {
       case ContentItemType.world:
@@ -241,7 +268,88 @@ class ContentCodec {
         await _applyPackage(item.ref, payload);
       case ContentItemType.character:
         await _applyCharacter(item.ref, payload);
+      case ContentItemType.template:
+        await _applyTemplate(payload);
     }
+  }
+
+  /// Gelen item'da arşivle gelmeyen ([shipped] dışında) ama BU cihazda var
+  /// olan mutlak yolları boşaltır — resimse ya da bir medya kökündeyse.
+  ///
+  /// Gönderen yol olarak alıcının diskindeki bir dosyayı yazabilir (başka bir
+  /// dünyanın görseli, `~/Pictures/...`). [LocalMediaLocalizer] resim yolunu
+  /// içeriğin klasörüne kopyalıyor, [ContentRefIndex] medya kökündeki dosyayı
+  /// buluta çıkarıyor: dosya, online dünyada oyunculara giderdi. Meşru bir
+  /// item'da böyle yol olmaz — dışa aktarma her resmi içeriğin kendi klasörüne
+  /// alıp arşive koyuyor. Diskte olmayan yol zararsız, ona dokunulmaz.
+  @visibleForTesting
+  static Future<Object?> dropForeignPaths(
+    Object? tree,
+    Set<String> shipped,
+  ) async {
+    final candidates = <String>{};
+    void collect(Object? n) {
+      if (n is String) {
+        if (_absoluteLocal(n)) candidates.add(n);
+        mapMarkdownImageRefs(n, (ref) {
+          if (_absoluteLocal(ref)) candidates.add(ref);
+          return null;
+        });
+      } else if (n is List) {
+        n.forEach(collect);
+      } else if (n is Map) {
+        n.values.forEach(collect);
+      }
+    }
+
+    collect(tree);
+    final foreign = <String>{};
+    for (final c in candidates) {
+      final path = p.normalize(c);
+      if (shipped.contains(path)) continue;
+      final risky = _imageExt.hasMatch(path) ||
+          ContentRefIndex.mediaRoots()
+              .any((r) => p.isWithin(p.normalize(r), path));
+      if (risky && await File(path).exists()) foreign.add(c);
+    }
+    if (foreign.isEmpty) return tree;
+
+    Object? rewrite(Object? n) {
+      if (n is String) {
+        if (foreign.contains(n)) return '';
+        return mapMarkdownImageRefs(
+            n, (ref) => foreign.contains(ref) ? '' : null);
+      }
+      if (n is List) return [for (final v in n) rewrite(v)];
+      if (n is Map) {
+        return <String, dynamic>{
+          for (final e in n.entries) '${e.key}': rewrite(e.value),
+        };
+      }
+      return n;
+    }
+
+    debugPrint('[ContentCodec] arşivle gelmeyen yerel yol düşürüldü: '
+        '${foreign.length}');
+    return rewrite(tree);
+  }
+
+  static bool _absoluteLocal(String s) =>
+      s.isNotEmpty && AssetRef(s).isLocal && p.isAbsolute(s);
+
+  static final RegExp _imageExt =
+      RegExp(r'\.(png|jpe?g|webp|gif|bmp)$', caseSensitive: false);
+
+  /// Aynı id'li template varsa dosyadaki haliyle değiştirilir. Yalnız free
+  /// template kabul edilir — yerleşik template taşınmaz.
+  Future<void> _applyTemplate(Map<String, dynamic> payload) async {
+    final schema = WorldSchema.fromJson(payload);
+    if (!isFreeTemplate(schema)) {
+      throw const FormatException('not a free template');
+    }
+    await UserTemplatesDao(_db)
+        .upsert(schema.schemaId, jsonEncode(schema.toJson()));
+    _ref.invalidate(userTemplatesProvider);
   }
 
   Future<void> _applyWorld(
@@ -381,7 +489,7 @@ class ContentCodec {
     ContentItemRef ref,
     Map<String, dynamic> payload,
   ) async {
-    if (ref.name == srdCorePackageName) return;
+    if (isBuiltinPackageName(ref.name)) return;
     final existing = await _db.packagesDao.getById(ref.id);
     var name = existing?.name ?? ref.name;
 
@@ -489,6 +597,11 @@ class ContentCodec {
           Directory(AppPaths.charactersDir),
           entries,
           nameFilter: (f) => p.basename(f).startsWith('${ref.id}_'),
+        );
+      case ContentItemType.template:
+        await _collectDir(
+          Directory(LocalMediaLocalizer.templateDir(ref.id)),
+          entries,
         );
     }
     await _collectContentBlobs(payloadTrees, entries);

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import '../theme/markdown_theme.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import '../../domain/entities/app_notification.dart';
+import '../utils/external_link.dart';
 
 /// Shared markdown styling for notification bodies, derived from the palette.
 MarkdownStyleSheet notificationMarkdownStyle(DmToolColors palette) {
@@ -35,20 +35,91 @@ class MarkdownBlockView extends StatelessWidget {
       styleSheet: notificationMarkdownStyle(palette).withDmBlockquote(context),
       onTapLink: (text, href, title) async {
         if (href == null) return;
-        final uri = Uri.tryParse(href);
-        if (uri != null) {
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-        }
+        await launchExternalLink(href);
       },
     );
   }
 }
 
+/// Image block (also the banner), full width at its natural aspect ratio (or a
+/// fixed cropped [height]). An uncapped banner is capped to a square: landscape
+/// shows whole, portrait is cropped.
+/// [onTap], when set, wins over the link (inbox card opens the notification);
+/// otherwise a linked image opens its link externally, an unlinked one is inert.
+class ImageBlockView extends StatelessWidget {
+  final ImageBlock block;
+  final BorderRadius? radius;
+  final VoidCallback? onTap;
+
+  /// Fixed height, cropped to fill (inbox list strip). Null = natural size.
+  final double? height;
+
+  const ImageBlockView({
+    super.key,
+    required this.block,
+    this.radius,
+    this.onTap,
+    this.height,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Theme.of(context).extension<DmToolColors>()!;
+    Widget image = Image.network(
+      block.url,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: height,
+      errorBuilder: (context, _, _) => Container(
+        height: height ?? 72,
+        color: palette.htmlCodeBg,
+        alignment: Alignment.center,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.broken_image_outlined,
+                size: 18, color: palette.sidebarLabelSecondary),
+            const SizedBox(width: 6),
+            Text(
+              L10n.of(context)!.notifImageLoadFailed,
+              style: TextStyle(
+                  fontSize: 12, color: palette.sidebarLabelSecondary),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (block.banner && height == null) {
+      final inner = image;
+      image = LayoutBuilder(
+        builder: (context, c) => ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: c.maxWidth),
+          child: inner,
+        ),
+      );
+    }
+    if (radius != null) {
+      image = ClipRRect(borderRadius: radius!, child: image);
+    }
+    final link = block.link;
+    final tap = onTap ??
+        (link == null
+            ? null
+            : () => launchExternalLink(link));
+    if (tap == null) return image;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(onTap: tap, child: image),
+    );
+  }
+}
+
 /// Poll block — single (radio) or multiple (checkbox) choice + submit.
+/// A null [onSubmit] (guest) shows the poll locked with a sign-in hint.
 class PollBlockView extends StatefulWidget {
   final PollBlock block;
   final List<int> initial;
-  final Future<void> Function(List<int> choice) onSubmit;
+  final Future<void> Function(List<int> choice)? onSubmit;
 
   const PollBlockView({
     super.key,
@@ -84,7 +155,7 @@ class _PollBlockViewState extends State<PollBlockView> {
     setState(() => _busy = true);
     try {
       final choice = _selected.toList()..sort();
-      await widget.onSubmit(choice);
+      await widget.onSubmit!(choice);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -95,6 +166,7 @@ class _PollBlockViewState extends State<PollBlockView> {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final l10n = L10n.of(context)!;
     final answered = widget.initial.isNotEmpty;
+    final locked = widget.onSubmit == null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,7 +184,7 @@ class _PollBlockViewState extends State<PollBlockView> {
           for (int i = 0; i < widget.block.options.length; i++)
             CheckboxListTile(
               value: _selected.contains(i),
-              onChanged: _busy
+              onChanged: _busy || locked
                   ? null
                   : (v) => setState(() =>
                       v == true ? _selected.add(i) : _selected.remove(i)),
@@ -126,7 +198,7 @@ class _PollBlockViewState extends State<PollBlockView> {
           RadioGroup<int>(
             groupValue: _selected.isEmpty ? null : _selected.first,
             onChanged: (v) {
-              if (_busy) return;
+              if (_busy || locked) return;
               setState(() => _selected = v == null ? {} : {v});
             },
             child: Column(
@@ -134,6 +206,7 @@ class _PollBlockViewState extends State<PollBlockView> {
                 for (int i = 0; i < widget.block.options.length; i++)
                   RadioListTile<int>(
                     value: i,
+                    enabled: !locked,
                     title: Text(widget.block.options[i],
                         style: TextStyle(fontSize: 13, color: palette.tabActiveText)),
                     contentPadding: EdgeInsets.zero,
@@ -144,7 +217,9 @@ class _PollBlockViewState extends State<PollBlockView> {
           ),
         Align(
           alignment: Alignment.centerRight,
-          child: TextButton(
+          child: locked
+              ? _SignInHint(l10n.notifSignInToAnswer)
+              : TextButton(
             onPressed: (_busy || _selected.isEmpty) ? null : _submit,
             child: _busy
                 ? const SizedBox(
@@ -157,11 +232,11 @@ class _PollBlockViewState extends State<PollBlockView> {
   }
 }
 
-/// Free-text input block + submit.
+/// Free-text input block + submit. A null [onSubmit] (guest) locks it.
 class InputBlockView extends StatefulWidget {
   final InputBlock block;
   final String initial;
-  final Future<void> Function(String text) onSubmit;
+  final Future<void> Function(String text)? onSubmit;
 
   const InputBlockView({
     super.key,
@@ -195,7 +270,7 @@ class _InputBlockViewState extends State<InputBlockView> {
     if (text.isEmpty || _busy) return;
     setState(() => _busy = true);
     try {
-      await widget.onSubmit(text);
+      await widget.onSubmit!(text);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -206,6 +281,7 @@ class _InputBlockViewState extends State<InputBlockView> {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final l10n = L10n.of(context)!;
     final answered = widget.initial.isNotEmpty;
+    final locked = widget.onSubmit == null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,7 +297,7 @@ class _InputBlockViewState extends State<InputBlockView> {
           ),
         TextField(
           controller: _ctrl,
-          enabled: !_busy,
+          enabled: !_busy && !locked,
           minLines: widget.block.multiline ? 2 : 1,
           maxLines: widget.block.multiline ? 5 : 1,
           style: TextStyle(fontSize: 13, color: palette.tabActiveText),
@@ -233,7 +309,9 @@ class _InputBlockViewState extends State<InputBlockView> {
         ),
         Align(
           alignment: Alignment.centerRight,
-          child: TextButton(
+          child: locked
+              ? _SignInHint(l10n.notifSignInToAnswer)
+              : TextButton(
             onPressed: _busy ? null : _submit,
             child: _busy
                 ? const SizedBox(
@@ -242,6 +320,29 @@ class _InputBlockViewState extends State<InputBlockView> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Stands in for the submit button when a guest can see but not answer.
+class _SignInHint extends StatelessWidget {
+  final String text;
+  const _SignInHint(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Theme.of(context).extension<DmToolColors>()!;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.lock_outline, size: 14, color: palette.sidebarLabelSecondary),
+          const SizedBox(width: 4),
+          Text(text,
+              style: TextStyle(fontSize: 12, color: palette.sidebarLabelSecondary)),
+        ],
+      ),
     );
   }
 }

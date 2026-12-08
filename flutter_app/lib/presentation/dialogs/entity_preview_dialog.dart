@@ -77,17 +77,17 @@ class _PreviewBody extends StatelessWidget {
     // ikinci render yolu — filtreyi burada da uygulamak zorunlu.
     final isPlayer = ref.watch(isPlayerViewProvider);
     // SRD içerik çevirisi — kartın okuma moduyla aynı, yalnızca görüntü.
-    final tx = ref.watch(contentTranslatorProvider).forCard(isSrdCard(entity.linked, entity.source));
+    final tx = ref.watch(contentTranslatorProvider).forCard(isSrdCard(entity.source));
     final slug = entity.categorySlug;
     final name = tx.tr(slug, entity.name);
     final description = tx.tr(slug, entity.description);
+    Object? valueOf(FieldSchema f) => entity.fields[f.fieldKey];
     final fields = [
       for (final f in fieldsVisibleToRole(
         category?.fields ?? const [],
         isPlayer: isPlayer,
       ))
-        if (f.visibility != FieldVisibility.private_ &&
-            !_isEmpty(entity.fields[f.fieldKey]))
+        if (f.visibility != FieldVisibility.private_ && !_isEmpty(valueOf(f)))
           f,
     ];
     return SingleChildScrollView(
@@ -149,13 +149,14 @@ class _PreviewBody extends StatelessWidget {
           for (final f in fields)
             FieldWidgetFactory.create(
               schema: tx.field(f),
-              value: tx.value(slug, f, entity.fields[f.fieldKey]),
+              value: tx.value(slug, f, valueOf(f)),
               readOnly: true,
               onChanged: (_) {},
               entities: entities,
               ref: ref,
               entityFields: entity.fields,
               entityName: entity.name,
+              categoryFields: category?.fields ?? const [],
             ),
         ],
       ),

@@ -23,7 +23,6 @@
 --   tabloyu bana getir.
 --
 --   Sonra elle: Storage bucket'ları (wipe_storage.sh) ve R2 (catalog/ HARİÇ).
---   Worker'ın /admin/purge-all ucunu KULLANMA — catalog/'u da siler.
 -- ============================================================================
 
 DROP TABLE IF EXISTS pg_temp.wipe_targets;

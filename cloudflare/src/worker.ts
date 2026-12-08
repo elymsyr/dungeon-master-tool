@@ -32,13 +32,23 @@
 import { JwtError, verifyJwt } from './jwt';
 import { presignR2, type R2Credentials } from './presign';
 import {
+  handleNewsletterSync,
+  handleResendWebhook,
+  type NewsletterEnv,
+} from './newsletter';
+import { handlePatreonUserinfo, handlePatreonWebhook, type PatreonEnv } from './patreon';
+import { handleGithubWebhook, type GithubEnv } from './github';
+import {
   checkAssetAccess,
   checkPubUploadAllowed,
   mediaSignGet,
   mediaSignPut,
+  mediaVerifyApply,
+  mediaVerifyBatch,
   popEvictQueue,
   type MediaScope,
 } from './rls';
+import { planMediaVerify } from './media_verify';
 
 /// Platform rate limiter binding'i. Sayaç edge'de tutulur — KV write
 /// harcamaz, kota dolunca kaybolmaz. Limitler wrangler.toml'da.
@@ -46,7 +56,7 @@ interface RateLimiter {
   limit(o: { key: string }): Promise<{ success: boolean }>;
 }
 
-export interface Env {
+export interface Env extends NewsletterEnv, PatreonEnv, GithubEnv {
   R2_BUCKET: R2Bucket;
   CATALOG_RL: RateLimiter; // public /catalog GET, IP başına
   DL_RL: RateLimiter; // /assets GET, kullanıcı başına
@@ -138,12 +148,18 @@ export default {
 
   // Cron (wrangler.toml [triggers]) — kuyruğu kimse boşaltmazsa R2'da yetim
   // obje birikir ve havuz sayacı gerçeği göstermez. Manuel tetik hâlâ duruyor.
+  // Doğrulama ayrı try'da: biri düşerse öteki yine çalışsın.
   async scheduled(_event: ScheduledController, env: Env): Promise<void> {
     try {
       const res = await sweepEvictQueue(env, 500);
       console.log('evict_sweep_cron', res.popped, res.deleted);
     } catch (err) {
       console.error('evict_sweep_cron_failed', err);
+    }
+    try {
+      await sweepMediaVerify(env, 200);
+    } catch (err) {
+      console.error('media_verify_cron_failed', err);
     }
   },
 };
@@ -159,11 +175,25 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   if (url.pathname === '/admin/evict-sweep') {
     return handleEvictSweep(request, env);
   }
-  if (url.pathname === '/admin/purge-all') {
-    return handleAdminPurgeAll(request, env);
-  }
   if (url.pathname === '/admin/purge-user') {
     return handleAdminPurgeUser(request, env);
+  }
+
+  if (url.pathname === '/newsletter/sync') {
+    return handleNewsletterSync(request, env);
+  }
+  if (url.pathname === '/newsletter/webhook') {
+    return handleResendWebhook(request, env);
+  }
+
+  if (url.pathname === '/patreon/userinfo') {
+    return handlePatreonUserinfo(request);
+  }
+  if (url.pathname === '/patreon/webhook') {
+    return handlePatreonWebhook(request, env);
+  }
+  if (url.pathname === '/github/webhook') {
+    return handleGithubWebhook(request, env);
   }
 
   if (url.pathname === '/world-media/sign') {
@@ -216,8 +246,15 @@ async function handleDownload(
       // Marketplace medyası herkese açık içeriktir — listing'ler zaten anon
       // taranabiliyor (079). Kapı JWT'nin kendisi; per-obje RLS'i yok.
       allowed = true;
-    } else if (r2Key.startsWith('worlds/') || r2Key.startsWith('packages/')) {
-      // Dünya ve paket medyası bu yoldan hiç servis edilmez — imzalı URL'le R2'den.
+    } else if (
+      r2Key.startsWith('worlds/') ||
+      r2Key.startsWith('packages/') ||
+      r2Key.startsWith('characters/')
+    ) {
+      // Dünya, paket ve karakter medyası bu yoldan hiç servis edilmez — imzalı
+      // URL'le R2'den. Karakterinki de: `get_asset_access` yalnız
+      // `community_assets`'e bakıyor, oraya herkes istediği anahtarla kendi
+      // adına satır ekleyebiliyor.
       allowed = false;
     } else {
       allowed = await checkAssetAccess(
@@ -329,14 +366,25 @@ async function handleUpload(
     return jsonResponse(400, { error: 'empty_body' });
   }
 
-  await env.R2_BUCKET.put(r2Key, request.body, {
-    httpMetadata: { contentType },
-    customMetadata: {
-      uploader: userId,
-      sha256: sha256.toLowerCase(),
-      pinned: 'true',
-    },
-  });
+  // R2 gövdenin özetini kendisi doğrular: rezervasyon herhangi bir var olan
+  // sha'ya alınabildiği için, kontrol olmadan biri başkasının objesinin
+  // üzerine farklı bir dosya yazabilirdi. Tutmazsa R2 yazmaz (10037).
+  try {
+    await env.R2_BUCKET.put(r2Key, request.body, {
+      sha256: pubSha,
+      httpMetadata: { contentType },
+      customMetadata: {
+        uploader: userId,
+        sha256: pubSha,
+        pinned: 'true',
+      },
+    });
+  } catch (err) {
+    if (err instanceof Error && err.message.endsWith('(10037)')) {
+      return jsonResponse(400, { error: 'sha256_mismatch' });
+    }
+    throw err;
+  }
 
   return jsonResponse(200, {
     ok: true,
@@ -390,12 +438,12 @@ async function handleCatalog(
     case 'GET':
       return handleCatalogGet(request, env, catalogKey, r2Key);
     case 'PUT':
-      if (!checkAdminAuth(request, env)) {
+      if (!(await checkAdminAuth(request, env))) {
         return jsonResponse(401, { error: 'admin_auth_required' });
       }
       return handleCatalogPut(request, env, r2Key);
     case 'DELETE':
-      if (!checkAdminAuth(request, env)) {
+      if (!(await checkAdminAuth(request, env))) {
         return jsonResponse(401, { error: 'admin_auth_required' });
       }
       await env.R2_BUCKET.delete(r2Key);
@@ -455,15 +503,22 @@ async function handleCatalogPut(
 
 // ── Admin gate ───────────────────────────────────────────────────────────────
 // ADMIN_TOKEN secret yoksa endpoint kapalı. Token Bearer ile gelir.
-function checkAdminAuth(
+// Karşılaştırma sabit zamanlı: iki tarafın da özeti alınır, böylece ne içerik
+// ne uzunluk zamanlamadan sızar.
+async function checkAdminAuth(
   request: Request,
   env: Env,
   expected = env.ADMIN_TOKEN,
-): boolean {
+): Promise<boolean> {
   if (!expected || expected.length < 16) return false;
   const header = request.headers.get('Authorization') ?? '';
   if (!header.startsWith('Bearer ')) return false;
-  return header.slice(7) === expected;
+  const enc = new TextEncoder();
+  const [given, wanted] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(header.slice(7))),
+    crypto.subtle.digest('SHA-256', enc.encode(expected)),
+  ]);
+  return crypto.subtle.timingSafeEqual(given, wanted);
 }
 
 // /admin/evict-sweep — r2_evict_queue'dan N satır al, R2'da sil. Kuyruğa
@@ -478,8 +533,8 @@ async function handleEvictSweep(
     return jsonResponse(405, { error: 'method_not_allowed' });
   }
   if (
-    !checkAdminAuth(request, env) &&
-    !checkAdminAuth(request, env, env.SWEEP_TOKEN)
+    !(await checkAdminAuth(request, env)) &&
+    !(await checkAdminAuth(request, env, env.SWEEP_TOKEN))
   ) {
     return jsonResponse(401, { error: 'admin_auth_required' });
   }
@@ -520,64 +575,29 @@ async function sweepEvictQueue(
   return { popped: popped.length, deleted };
 }
 
-// /admin/purge-all — TÜM R2 objelerini siler (fresh reset için).
-// Cursor-paginated R2 list + batch delete. DB ile uyumu çağıran kişinin
-// sorumluluğunda: community_assets/free_media_assets tarafı da ayrıca
-// boşaltılmalı, aksi halde DB'de yetim ref kalır.
-async function handleAdminPurgeAll(
-  request: Request,
-  env: Env,
-): Promise<Response> {
-  if (request.method !== 'POST') {
-    return jsonResponse(405, { error: 'method_not_allowed' });
+// Onaylanmış ama doğrulanmamış medyayı R2'de HEAD'le (129). Tutan satır
+// verified_at alır, nesnesi olmayan silinir (tahliye kuyruğu trigger'la
+// beslenir). Kanarya yoksa ya da ilk turda her şey "yok" ise hiçbir şey yazılmaz.
+async function sweepMediaVerify(env: Env, limit: number): Promise<void> {
+  const rows = await mediaVerifyBatch(
+    env.SUPABASE_URL,
+    env.SUPABASE_SERVICE_ROLE_KEY,
+    limit,
+  );
+  if (!rows.some((r) => !r.canary)) return;
+  const plan = await planMediaVerify(rows, (key) => env.R2_BUCKET.head(key));
+  if (plan.abort) {
+    console.error('media_verify_aborted', plan.abort);
+    return;
   }
-  if (!checkAdminAuth(request, env)) {
-    return jsonResponse(401, { error: 'admin_auth_required' });
-  }
-  // dry=1 → sayım, silme yok (smoke test).
-  const dry = new URL(request.url).searchParams.get('dry') === '1';
-
-  let cursor: string | undefined;
-  let total = 0;
-  let deleted = 0;
-  const batchSize = 200; // R2 delete tek tek; bigger list batch ile döner.
-  // R2 list 1000 max; her sayfayı silip cursor ile devam et.
-  // Süre limiti: Worker default ~30sn. Çok büyük bucket için endpoint
-  // birden fazla kez çağrılır (cursor parametresi opsiyonel).
-  const startCursor = new URL(request.url).searchParams.get('cursor') ?? undefined;
-  cursor = startCursor;
-  // Tek invocation içinde 5 sayfa (≈5000 obje) işle, sonra cursor döndür.
-  for (let page = 0; page < 5; page++) {
-    const listed = await env.R2_BUCKET.list({ cursor, limit: 1000 });
-    total += listed.objects.length;
-    if (!dry) {
-      // Toplu silme yok; sırayla sil. batchSize kadar paralel.
-      for (let i = 0; i < listed.objects.length; i += batchSize) {
-        const slice = listed.objects.slice(i, i + batchSize);
-        await Promise.all(
-          slice.map((o) =>
-            env.R2_BUCKET.delete(o.key)
-              .then(() => {
-                deleted++;
-              })
-              .catch((err) => console.error('purge_delete_failed', o.key, err)),
-          ),
-        );
-      }
-    }
-    if (!listed.truncated) {
-      cursor = undefined;
-      break;
-    }
-    cursor = listed.cursor;
-  }
-  return jsonResponse(200, {
-    ok: true,
-    listed: total,
-    deleted: dry ? 0 : deleted,
-    dry,
-    next_cursor: cursor ?? null,
-  });
+  if (plan.ok.length === 0 && plan.bad.length === 0) return;
+  const res = await mediaVerifyApply(
+    env.SUPABASE_URL,
+    env.SUPABASE_SERVICE_ROLE_KEY,
+    plan.ok,
+    plan.bad,
+  );
+  console.log('media_verify_cron', res.verified, res.removed);
 }
 
 // /admin/purge-user — kullanıcının kullanıcı-prefix'li R2 objelerini siler.
@@ -585,7 +605,7 @@ async function handleAdminPurgeAll(
 // katmanın `{userId}/...` prefix'i: dünya ve paket medyası (`worlds/`,
 // `packages/`) hesap silinince worlds / user_packages CASCADE → world_media →
 // kuyruk yoluyla zaten gidiyor.
-// Pattern: handleAdminPurgeAll cursor + batch delete, prefix-scoped.
+// Cursor-paginated R2 list + batch delete, prefix-scoped.
 // Body: { "user_id": "<uuid>" }. Auth: Bearer ADMIN_TOKEN — VEYA sub'ı
 // `user_id`'ye eşit bir kullanıcı JWT'si (self-service hesap silme; kullanıcı
 // yalnızca kendi prefix'ini silebilir, admin token'ı istemciye inmez).
@@ -595,6 +615,21 @@ async function handleAdminPurgeUser(
 ): Promise<Response> {
   if (request.method !== 'POST') {
     return jsonResponse(405, { error: 'method_not_allowed' });
+  }
+  // Kimlik önce: girişsiz biri gövdeyi ayrıştırtamasın.
+  const isAdmin = await checkAdminAuth(request, env);
+  let sub: string | null = null;
+  if (!isAdmin) {
+    const authHeader = request.headers.get('Authorization') ?? '';
+    if (!authHeader.startsWith('Bearer ')) {
+      return jsonResponse(401, { error: 'missing_token' });
+    }
+    try {
+      sub = (await verifyJwt(authHeader.slice(7), env.SUPABASE_URL)).sub;
+    } catch (err) {
+      const reason = err instanceof JwtError ? err.reason : 'invalid_token';
+      return jsonResponse(401, { error: reason });
+    }
   }
   let body: { user_id?: unknown };
   try {
@@ -607,20 +642,8 @@ async function handleAdminPurgeUser(
   if (!/^[0-9a-fA-F-]{20,64}$/.test(userId)) {
     return jsonResponse(400, { error: 'invalid_user_id' });
   }
-  if (!checkAdminAuth(request, env)) {
-    const authHeader = request.headers.get('Authorization') ?? '';
-    if (!authHeader.startsWith('Bearer ')) {
-      return jsonResponse(401, { error: 'missing_token' });
-    }
-    try {
-      const payload = await verifyJwt(authHeader.slice(7), env.SUPABASE_URL);
-      if (payload.sub !== userId) {
-        return jsonResponse(403, { error: 'forbidden' });
-      }
-    } catch (err) {
-      const reason = err instanceof JwtError ? err.reason : 'invalid_token';
-      return jsonResponse(401, { error: reason });
-    }
+  if (!isAdmin && sub !== userId) {
+    return jsonResponse(403, { error: 'forbidden' });
   }
   const dry = new URL(request.url).searchParams.get('dry') === '1';
 

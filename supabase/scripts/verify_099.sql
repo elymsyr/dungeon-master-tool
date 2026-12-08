@@ -12,7 +12,8 @@
 --   2. Rezervasyon: yalnız sahip; limit aşan atlanır; tekrar rezervasyon
 --      onaysızı yeniden döner, onaylıyı atlar.
 --   3. İmza RPC'leri: put yalnız sahibe, get yalnız üyeye ve yalnız onaylıya.
---   4. RLS: üye okur, yabancı okumaz; silme yalnız sahibin.
+--   4. RLS: medya listesini oyuncu (113'ten beri) ve yabancı okumaz; silme
+--      yalnız sahibin.
 --   5. Kişi başı ve toplam tavan — aşan parti hiç satır yazmaz.
 --   6. Silme → kuyruk; yeniden canlanan obje silinmez; dünya CASCADE'i.
 -- ============================================================================
@@ -130,8 +131,8 @@ BEGIN
   ASSERT v_ok, '2.9 oyuncu onay verebildi';
 
   -- ══ 4 — RLS ════════════════════════════════════════════════════════════
-  ASSERT (SELECT count(*) FROM public.world_media WHERE world_id = 'w099') = 2,
-    '4.1 üye dünyanın medya listesini okuyamıyor';
+  ASSERT (SELECT count(*) FROM public.world_media WHERE world_id = 'w099') = 0,
+    '4.1 OYUNCU DÜNYANIN MEDYA LİSTESİNİ GÖRDÜ';
   DELETE FROM public.world_media WHERE world_id = 'w099';
   GET DIAGNOSTICS v_n = ROW_COUNT;
   ASSERT v_n = 0, '4.2 OYUNCU DÜNYANIN MEDYASINI SİLDİ';
@@ -201,7 +202,9 @@ BEGIN
 
   -- Toplam tavan pub/ tarafını da bağlıyor.
   PERFORM set_config('role', 'postgres', true);
-  UPDATE public.world_media SET bytes = public.media_total_cap_bytes() - 50
+  -- 129: havuz yalnız R2'de doğrulanmış baytı sayıyor.
+  UPDATE public.world_media SET bytes = public.media_total_cap_bytes() - 50,
+         verified_at = now()
    WHERE world_id = 'w099c';
   PERFORM set_config('role', 'authenticated', true);
   v_ok := FALSE;

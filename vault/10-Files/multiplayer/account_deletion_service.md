@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/account_deletion_service.dart
 layer: application
 language: dart
 status: stable
-updated: 2026-09-23
+updated: 2026-12-02
 tags: [file]
 ---
 
@@ -28,7 +28,7 @@ tags: [file]
 
 ## Dependencies & Links
 - Depends on: [[auth_provider]], [[user_session_provider]], [[worker]], [[rpc-reference]] (`delete_my_account`, migration **083** + **084** düzeltmesi).
-- Used by: [[delete_account_dialog]] ← `settings_tab.dart` (Settings sekmesinin **en altındaki** danger zone; oturum açıkken görünür).
+- Used by: [[delete_account_dialog]] ← `profile_settings_screen.dart` (Profil Ayarları ekranının **en altındaki** danger zone; profil menüsünden açılır).
 - Domain map: [[Multiplayer-and-Online]] · [[Backend-Infra]]
 
 ## Key Logic / Variables
@@ -50,5 +50,5 @@ tags: [file]
 083'ün "her şey CASCADE" varsayımı iki kolonda yanlıştı — ikisi de **SET NULL** ve ikisi de NULL'ı kabul etmeyen bir kural altında. `world_characters.owner_id` SET NULL olunca dünyasız karakter `(NULL, NULL)`'a düşüp `chk_world_chars_not_both_null`'ı deviriyor (`23514` — ilk gerçek silme denemesi tam burada durdu); `admin_audit_log.admin_id` ise NOT NULL olduğu için admin bir hesapta `23502` verirdi. İkisi de RPC içinde **silinerek** çözüldü; kolon tanımlarına dokunulmadı, çünkü SET NULL davranışı ("karakter serbest bırakıldı", "admin kaydı anonimleşti") başka akışlarda doğru.
 
 ## Notes
-- Ban ile ilişkisi: `banned_users` satırı da cascade ile gider, yani banlı kullanıcı hesabını silip yeniden kayıt olabilir. Ban e-posta değil `user_id` bazlı olduğu için bu mevcut durumun devamı; 083 başlığında not düşüldü.
+- Ban ile ilişkisi: `banned_users` satırı da cascade ile gider, yani banlı kullanıcı hesabını silip yeniden kayıt olabilir — 114'ten beri ancak elindeki access token geçerliyken (≤ 1 sa), çünkü ban Auth'ta da işliyor ve giriş yapamıyor. Ban e-posta değil `user_id` bazlı olduğu için bu mevcut durumun devamı; 083 başlığında not düşüldü.
 - Onay tek dialog, yazarak doğrulama yok — ürün kararı: "tek tuş yeterli".

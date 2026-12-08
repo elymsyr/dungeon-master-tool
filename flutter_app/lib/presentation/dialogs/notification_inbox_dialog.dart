@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../application/providers/auth_provider.dart';
 import '../../application/providers/notifications_provider.dart';
 import '../../core/utils/relative_time.dart';
 import '../../domain/entities/app_notification.dart';
@@ -28,6 +29,15 @@ class NotificationInboxDialog extends ConsumerStatefulWidget {
 
 class _NotificationInboxDialogState
     extends ConsumerState<NotificationInboxDialog> {
+  @override
+  void initState() {
+    super.initState();
+    // Guests have no realtime feed (081), so opening the inbox refreshes it.
+    Future.microtask(() {
+      if (mounted) ref.invalidate(notificationsProvider);
+    });
+  }
+
   Future<void> _markAllRead() async {
     final list = ref.read(notificationsProvider).valueOrNull;
     if (list == null) return;
@@ -80,7 +90,7 @@ class _NotificationInboxDialogState
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: palette.cbr),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520, maxHeight: 640),
+        constraints: const BoxConstraints(maxWidth: 720, maxHeight: 820),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 12, 8),
           child: Column(
@@ -157,14 +167,17 @@ class _NotificationRow extends ConsumerWidget {
   final AppNotification notification;
   const _NotificationRow(this.notification);
 
+  Future<void> _markRead(WidgetRef ref) async {
+    if (notification.read) return;
+    final ds = ref.read(notificationsDataSourceProvider);
+    try {
+      await ds.markRead(notification.id);
+    } catch (_) {/* best-effort */}
+    ref.invalidate(notificationsProvider);
+  }
+
   Future<void> _open(BuildContext context, WidgetRef ref) async {
-    if (!notification.read) {
-      final ds = ref.read(notificationsDataSourceProvider);
-      try {
-        await ds.markRead(notification.id);
-      } catch (_) {/* best-effort */}
-      ref.invalidate(notificationsProvider);
-    }
+    await _markRead(ref);
     if (context.mounted) {
       await _NotificationDetailDialog.show(context, notification);
     }
@@ -175,14 +188,9 @@ class _NotificationRow extends ConsumerWidget {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final unread = !notification.read;
 
-    return Material(
-      color: palette.featureCardBg,
-      shape: RoundedRectangleBorder(
-        borderRadius: palette.cbr,
-        side: BorderSide(color: palette.featureCardBorder),
-      ),
-      child: InkWell(
-        borderRadius: palette.cbr,
+    final banner = notification.banner;
+    final row = InkWell(
+        borderRadius: banner == null ? palette.cbr : null,
         onTap: () => _open(context, ref),
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -218,12 +226,34 @@ class _NotificationRow extends ConsumerWidget {
             ],
           ),
         ),
+      );
+
+    return Material(
+      color: palette.featureCardBg,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: palette.cbr,
+        side: BorderSide(color: palette.featureCardBorder),
       ),
+      child: banner == null
+          ? row
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ImageBlockView(
+                  block: banner,
+                  height: 96,
+                  onTap: () => _open(context, ref),
+                ),
+                row,
+              ],
+            ),
     );
   }
 }
 
-/// Full notification view: title + ordered blocks (markdown / poll / input).
+/// Full notification view: full-width banner (if any), title, then ordered
+/// blocks (markdown / poll / input / image).
 class _NotificationDetailDialog extends ConsumerWidget {
   final AppNotification notification;
   const _NotificationDetailDialog(this.notification);
@@ -294,9 +324,11 @@ class _NotificationDetailDialog extends ConsumerWidget {
               orElse: () => this.notification,
             ) ??
         this.notification;
+    // A guest has no uid to answer with: polls / inputs are shown locked.
+    final canAnswer = ref.watch(authProvider) != null;
 
     final blockWidgets = <Widget>[];
-    for (final b in notification.blocks) {
+    for (final b in notification.bodyBlocks) {
       switch (b) {
         case MarkdownBlock():
           blockWidgets.add(MarkdownBlockView(block: b));
@@ -304,68 +336,84 @@ class _NotificationDetailDialog extends ConsumerWidget {
           blockWidgets.add(PollBlockView(
             block: b,
             initial: _pollInitial(notification, b.id),
-            onSubmit: (choice) =>
-                _submitBlock(context, ref, b.id, {'choice': choice}),
+            onSubmit: canAnswer
+                ? (choice) => _submitBlock(context, ref, b.id, {'choice': choice})
+                : null,
           ));
         case InputBlock():
           blockWidgets.add(InputBlockView(
             block: b,
             initial: _inputInitial(notification, b.id),
-            onSubmit: (text) =>
-                _submitBlock(context, ref, b.id, {'text': text}),
+            onSubmit: canAnswer
+                ? (text) => _submitBlock(context, ref, b.id, {'text': text})
+                : null,
           ));
+        case ImageBlock():
+          blockWidgets.add(ImageBlockView(block: b, radius: palette.cbr));
       }
     }
 
+    final banner = notification.banner;
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: palette.cbr),
+      clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520, maxHeight: 640),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 12, 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        constraints: const BoxConstraints(maxWidth: 720, maxHeight: 820),
+        child: Stack(
+          children: [
+            // One scroll for banner + body, so a tall banner never squeezes the body.
+            SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Text(notification.title,
-                        style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: palette.tabActiveText)),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close, size: 20),
-                    onPressed: () => Navigator.pop(context),
+                  // Banner sits outside the padding: always edge to edge.
+                  if (banner != null) ImageBlockView(block: banner),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          // Room for the pinned close button when there's no banner.
+                          padding: const EdgeInsets.only(right: 36),
+                          // Same size as markdown "#", so body headings never outgrow it.
+                          child: Text(notification.title,
+                              style: notificationMarkdownStyle(palette).h1),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text(formatRelative(notification.createdAt),
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  color: palette.sidebarLabelSecondary)),
+                        ),
+                        const SizedBox(height: 8),
+                        for (final w in blockWidgets) ...[
+                          w,
+                          const SizedBox(height: 6),
+                        ],
+                      ],
+                    ),
                   ),
                 ],
               ),
-              Padding(
-                padding: const EdgeInsets.only(left: 0, bottom: 4),
-                child: Text(formatRelative(notification.createdAt),
-                    style: TextStyle(
-                        fontSize: 11, color: palette.sidebarLabelSecondary)),
-              ),
-              const SizedBox(height: 8),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.only(right: 8, bottom: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final w in blockWidgets) ...[
-                        w,
-                        const SizedBox(height: 6),
-                      ],
-                    ],
-                  ),
+            ),
+            // Pinned over the banner; dark backdrop keeps it visible on any image.
+            Positioned(
+              top: 8,
+              right: 8,
+              child: IconButton(
+                icon: const Icon(Icons.close, size: 20),
+                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.black54,
+                  foregroundColor: Colors.white,
                 ),
+                onPressed: () => Navigator.pop(context),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

@@ -10,6 +10,7 @@ import '../l10n/app_localizations.dart';
 import '../utils/open_dm.dart';
 import '../theme/dm_tool_colors.dart';
 import '../widgets/profile_avatar.dart';
+import '../widgets/supporter_badge.dart';
 
 /// Listing sahibine o ilana gelen başvuruları gösteren dialog. Her
 /// başvurucu için avatar + username + mesaj + Mesaj gönder butonu.
@@ -98,8 +99,9 @@ class _ApplicantRow extends ConsumerWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
+                      child: BadgedName(
                         app.applicantDisplayName ?? '@${app.applicantUsername ?? '?'}',
+                        userId: app.applicantId,
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,

@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../application/providers/character_provider.dart'
+    show characterListProvider;
+import '../../application/providers/entity_provider.dart';
+import '../../application/providers/free_character_provider.dart';
 import '../../application/providers/role_provider.dart';
+import '../../domain/services/free_template.dart' show isFreeTemplate;
 import '../theme/dm_tool_colors.dart';
 import 'world_characters_view.dart';
 import '../l10n/app_localizations.dart';
@@ -23,15 +28,23 @@ class CharacterAddButton extends ConsumerWidget {
   /// disable; pass the active world name to enable.
   final String? activeWorld;
 
+  /// Opens a new free character where the host shows characters (the
+  /// sidebar, the player tab); null pushes the full-screen route.
+  final ValueChanged<String>? onOpen;
+
   const CharacterAddButton({
     super.key,
     required this.palette,
     required this.activeWorld,
     this.dense = false,
+    this.onOpen,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // A free template world takes no wizard: a blank sheet (DESIGN §10.2).
+    final schema = ref.watch(worldSchemaProvider);
+    final free = isFreeTemplate(schema);
     final hasWorld = activeWorld != null && activeWorld!.isNotEmpty;
     return PopupMenuButton<String>(
       tooltip: L10n.of(context)!.charAddTooltip,
@@ -68,6 +81,21 @@ class CharacterAddButton extends ConsumerWidget {
             ),
       onSelected: (v) async {
         switch (v) {
+          case 'create' when free:
+            final worldId = await ref.read(activeCampaignIdProvider.future);
+            if (!context.mounted || worldId == null) return;
+            final c = await createFreeCharacter(
+              ref.read(characterListProvider.notifier),
+              schema: schema,
+              name: L10n.of(context)!.freeNewCharacterName,
+              worldId: worldId,
+            );
+            if (!context.mounted) return;
+            if (onOpen != null) {
+              onOpen!(c.id);
+            } else {
+              context.push('/character/${c.id}');
+            }
           case 'create':
             context.push('/character/new');
           case 'import':

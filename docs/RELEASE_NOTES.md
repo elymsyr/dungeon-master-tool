@@ -1,9 +1,141 @@
 # Release Notes
 
+## Dungeon Master Tool v20.0.0 — Your Own Rules
+
+**Release date:** 8 December 2026
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/stable-v20.0.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
+
+This is the first stable release of Dungeon Master Tool. You can now build your own game system and run a world on it, with character sheets, level up and rests that follow your rules. Players who join an online world are approved by the DM, the help is now a wiki inside the app, and supporters get badges next to their names. Your data is not changed, so this version installs over v19.1.1 and over the v20.0.0 release candidates.
+
+---
+
+### Highlights
+
+- **Your own templates (beta)** — define your own categories, fields, layouts, tables and level tables, and build worlds and packages on them.
+- **Custom Character sheets for your system** — grants, a resource pool, level up, rest buttons and a step-by-step creation guide, all from your template.
+- **SRD 5.2.1 as a free template** — a ready-made template and package you can copy and change.
+- **Join requests** — the DM approves each player who joins with an invite code.
+- **Help wiki** — the in-app help is now a wiki with a contents tree and linked pages.
+- **Supporter badges** — a badge next to your name for starring the project on GitHub or supporting it on Patreon.
+
+---
+
+### Your own rules (beta)
+
+#### Templates
+Open **Templates**, then copy the SRD free template or start from an empty one. Worlds and packages built on your template follow its categories and fields. Rules are not applied automatically: the app moves cards and numbers the way the template says, and you read the rest.
+
+#### Characters and combat
+The character sheet, level up, rests and encounter columns come from your template. Each class-like category can level on its own or together with the character. Dice fields on a card roll with the 3D dice when you tap them.
+
+#### SRD 5.2.1 free template
+The ready-made template and package carry the SRD 5.2.1 content. Copy them and change anything, or play them as they are. No account or network needed.
+
+#### Beta limits
+Worlds and packages on your own template stay on your device: no multiplayer, and the packages cannot go to the marketplace. The format may still change; your templates, worlds and packages will be carried over, never dropped.
+
+---
+
+### Online play and the second screen
+
+#### Join requests
+Entering an invite code now sends a request. The player joins after the DM accepts it.
+
+#### Casting and projection
+Battle maps now show on a cast screen, and the projection window on Linux no longer stays black.
+
+---
+
+### Help and notifications
+
+#### Help wiki
+The help dialogs are replaced by one wiki with a contents tree and linked pages. It is in English and Turkish; German and French show the English pages.
+
+#### Notifications
+You can read notifications without an account, and they can show banners and images.
+
+---
+
+### Supporters and badges
+
+- **GitHub badges** — *Stargazer* for starring the repository, *Pathfinder* for forking it, *Contributor* for two of your issues closed as completed. You can hold several. Link your GitHub account in the app (signing in with GitHub links it already); if you have no linked account, a public email that matches works too.
+- **Patreon badge** — every tier, Free included, earns one. Link your Patreon account, or use the same email, and the badge is added automatically. Tiers unlock no features.
+- **Profile** — choose which badges show next to your name in **Profile settings**.
+
+---
+
+### Smaller improvements
+
+- **Copy a card** — a new **Copy** button in edit mode makes your own copy of a card.
+- **SRD and package cards** — editing one in a world now changes that card instead of making a copy. Package updates no longer reach an edited card.
+- **Support screen** — a section for promoted links, and the Patreon tiers and badge steps in one place.
+- **Mind map** — node text now picks a readable color for its background.
+- **Android** — a Play-ready `.aab` is built alongside the `.apk`.
+- **Website** — the site is now at dungeon-master-tool.com.
+- **l10n** — new keys in English, Turkish, German and French.
+
+---
+
+### Bug fixes
+
+- **Scrolling** — character sheets, cards and the marketplace no longer jump or change speed while scrolling.
+- **Casting** — battle maps not showing on a cast screen is fixed.
+- **Linux** — a black screen in the projection window is fixed.
+- **Privacy** — moderation and presence details are no longer visible on public profiles.
+- **Security** — fixes from a security audit: stricter checks on the asset server's sign-in tokens and size limits on imported files.
+- **Guest accounts** — signing in no longer takes over a guest database that only holds the starting data.
+
+---
+
+### Deprecations & removals
+
+- **Help dialogs** — replaced by the help wiki.
+
+---
+
+### Upgrade notes
+
+- **App version bump:** `19.1.1` → `20.0.0`. The app is stable from this version on; it no longer says Beta.
+- **Release candidates:** the app did not offer v20.0.0 to the release candidate builds. If you run one, download v20.0.0 manually.
+- **Back up first:** export your worlds as `.dmtz` before you install, as you would before any big update.
+- **iOS and macOS:** iOS builds are still not signed with an Apple developer account and macOS builds still need the `xattr` command; the steps are on the website.
+
+---
+
+### Known issues
+
+The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Open at the time of this release:
+
+- **Free templates (beta)** — no multiplayer or marketplace; the character creation guide is not translated; item charges are not a pool resource.
+- **Map pin labels and the combat log are not translated**: a map pin keeps the name it had when it was placed, and combat log lines stay in English.
+- **The 3D dice can be slow on some phones**: the dice use a lighter look on phones, but this has not been checked on a real device yet. The first roll from the character sheet, without opening the dice menu first, can pause briefly.
+- **Links inside a copied package point to the original**: in a copy of a package, a link to another card written inside text still opens the card in the source package.
+- **A player's mind map does not reach their second device**: a player's own mind map in a world stays on the device where it was made.
+- **Battle map display toggles are inconsistent**: helpers such as *Show all HP* and *Clean tokens* each behave in their own way. They will be moved to a single standard.
+- **Banning is not possible**: you cannot hide SRD content from players ("there is no Fireball in this world"). Sharing marks only add content. They cannot take it away.
+
+---
+
+### Support the project
+
+Dungeon Master Tool is free and open source, and it stays that way. If it saves you prep time:
+
+- **Star it on GitHub** — stars help other DMs find it. Link your GitHub account in the app and you get the *Stargazer* badge.
+- **Help put it on the App Store** — Patreon pledges go first to the $99 a year Apple developer account, so the app can be installed from the App Store on iPhone, iPad and Mac. Tiers unlock no features; the only extra is a badge.
+- **Also:** [thanks.dev](https://thanks.dev/u/gh/elymsyr) · [GroupFinder library](https://groupfinder.eu/library/dungeon-master-tool)
+
+[Star on GitHub](https://github.com/elymsyr/dungeon-master-tool) · [Patreon](https://www.patreon.com/elymsyr)
+
+---
+
+*Thanks for playing. Roll well.*
+
+---
+
 ## Dungeon Master Tool v19.1.1 — Copies That Keep the Original (Beta)
 
 **Release date:** October 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v19.1.1) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v19.1.1) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 This is a bug-fix release. Copying a world no longer empties the original, and downloading the same world or package twice no longer empties the first download. Card edits made in quick succession are no longer lost. Your data is not changed, so this version installs over v19.1.0.
 
@@ -53,7 +185,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v19.1.0 — Pictures in Your Notes (Beta)
 
 **Release date:** October 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v19.1.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v19.1.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 This release lets you put images inside any text field, between the lines you write. The battle map token menu can now add conditions and remove a token, and the encounter panel can be resized. Worlds open faster, and the app's fonts now come with the app instead of being downloaded. Your data is not changed, so this version installs over v19.0.0.
 
@@ -134,7 +266,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v19.0.0 — In Your Language (Beta)
 
 **Release date:** October 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v19.0.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v19.0.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 This release brings the whole SRD 5.2.1 into Turkish. Spells, monsters, magic items, classes, species, feats and rules can now be shown in Turkish, with a new setting that is separate from the app language. Movement trails on the battle map now stay for the whole round. Your data is not changed: cards are still stored in English, so this version installs over v18.5.1.
 
@@ -240,7 +372,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v18.5.1 — Shared Trails (Beta)
 
 **Release date:** October 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v18.5.1) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v18.5.1) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 This release makes movement trails on the battle map the same for everyone at the table, and makes drawing on the battle map feel like drawing on the mind map. When the DM moves a token, players now see its trail too. A player's quick moves keep their real shape on every screen, and undo works the same way on both sides. Your data is not changed, so this version installs over v18.5.0.
 
@@ -314,7 +446,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v18.5.0 — One Table (Beta)
 
 **Release date:** October 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v18.5.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v18.5.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 This release turns the Session tab into one screen: the battle map fills it, and the encounter panel and event log sit on top. Online players' dice rolls now show up in the DM's event log. When a player moves their token on their turn, the dashed trail now appears on the DM's screen and the player's screen too. Players can view the world's settings without being able to change them. Your data is not changed, so this version installs over v18.4.0.
 
@@ -394,7 +526,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v18.4.0 — Your Turn (Beta)
 
 **Release date:** October 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v18.4.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v18.4.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 This release lets online players move their own token on their turn. A dragged token now leaves a trail that shows how far it walked, and the last move can be undone. The battle map pen gets the same colour picker as the mind map pen. Your data is not changed, so this version installs over v18.3.0.
 
@@ -475,7 +607,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v18.3.0 — Draw and Combine (Beta)
 
 **Release date:** October 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v18.3.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v18.3.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 This release lets you draw freehand on the mind map and join two maps into one battle map. Settings for a world, package or character now open from a single button, and the screens themselves have a button for them. Aegis Act 1 moves to `0.22.0` with the sea chapter: two ships, 23 new cards and a battle map for each ship. Your data is not changed, so this version installs over v18.2.0.
 
@@ -575,7 +707,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v18.2.0 — Find It Faster (Beta)
 
 **Release date:** October 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v18.2.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v18.2.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 This release makes it easier to find the card you want when you add one to another card: search now reads tags, categories and card text, and cards that fit the character are suggested at the top. Dice get ten new named styles with a 3D preview in Settings. Aegis Act 1 moves to `0.19.0` with a new side job, **Maskeli İş**, its own battle map, and artwork for every card. Your data is not changed, so this version installs over v18.1.0.
 
@@ -660,7 +792,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v18.1.0 — Dice on the Table (Beta)
 
 **Release date:** October 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v18.1.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v18.1.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 This release adds a 3D dice roller. A dice button sits in the bottom-right corner of every world screen and of the character sheet, and the dice tumble across your screen and land on the result. Skills and saving throws on a character sheet roll with one tap. Aegis Act 1 moves to `0.17.0` with three quests and ten new cards, and the mobile battle map toolbar is easier to use on a touch screen. Your data is not changed, so this version installs over v18.0.0.
 
@@ -756,7 +888,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v18.0.0 — Online, Everywhere You Play (Beta)
 
 **Release date:** October 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v18.0.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v18.0.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 This release brings back full online sync. A world, a package or a character you put online is kept in the cloud and stays the same on every device you sign in on, and a multiplayer world's pictures now reach players even when the DM is offline. LAN sync is gone. To move content without an account, use the new `.dmtz` export and import. Your local data carries over on first launch. Update every device in your group, players included.
 
@@ -898,7 +1030,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v17.1.2 — Pins, Pictures and Battlemaps (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v17.1.2) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v17.1.2) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 A small polish release for the map screen. Pin previews now show the location's real text instead of a clipped one-liner, full-screen pictures actually fill the screen, and picking a battlemap from a location offers every map that location has — including its per-era variants — with no duplicates. Nothing to reinstall.
 
@@ -943,7 +1075,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v17.1.1 — A Map for Elymsyr (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v17.1.1) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v17.1.1) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 A content and map release. Bundled worlds can now ship with their map already drawn and pinned, and Aegis Act 1 uses it: the city of Elymsyr arrives as a top-down map with its quarters marked. Aegis also gets the Votumar pass — the castle's cast is named, five cards are new, and the Commander is no longer there. Map pins read better on light backgrounds, and a pin can now open its card directly. Re-download Aegis Act 1 from **Marketplace → Official** to get all of it.
 
@@ -1010,7 +1142,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v17.1.0 — Pictures for Every Piece of Gear (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v17.1.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v17.1.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 A content release. The built-in SRD now has artwork for its everyday equipment and animals: weapons, armor, tools, adventuring gear, packs, mounts, vehicles and beasts. Before, only spells, monsters, classes and other headline cards had pictures. Aegis Act 1 also gets a writing pass: its cards now describe how things stand and leave what happens next to the DM. Nothing to do on your side. The new SRD art appears on its own after you update.
 
@@ -1070,7 +1202,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v17.0.0 — Every Screen in Your Language (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v17.0.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v17.0.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 A cleanup release. Screens that still showed English no matter which language you picked now read in Turkish, German and French too, and two ways of losing work are fixed: homebrew made while signed out no longer disappears when you sign in, and deleting a world no longer reports a failure after it succeeded. The two Cairn packages are gone from the official catalog, which is why this is a major version. Aegis Act 1 also gets one more location map.
 
@@ -1152,7 +1284,7 @@ The v16.4.0 known issue *"Combat is frozen in a world with no campaign data"* tu
 ## Dungeon Master Tool v16.4.0 — You Decide What Players See (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v16.4.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v16.4.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 The previous release shared whole categories with your players the moment you published a world: every homebrew class, species, background, feat, spell and piece of equipment went out at once, and you took cards back one by one afterwards. That rule is gone. Nothing reaches a player unless you mark that card yourself, and you can mark cards long before the world ever goes online. Alongside it, a player who joins with a code now gets your world's schema, so shared cards finally render with all of their fields.
 
@@ -1239,7 +1371,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v16.3.1 — Where Your Data Lives (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v16.3.1) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v16.3.1) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 A repair release. On Windows the app kept its database and media inside Documents, which on most machines is a OneDrive folder — every write queued for sync and every read waited on a download, so importing a world could lock up the machine. That moves once, automatically, on first launch. The rest is drawing with a stylus, pinch-zoom landing where you pinched, pictures reaching the player screen, and a heavily rebalanced Aegis.
 
@@ -1312,7 +1444,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v16.3.0 — Getting Around the Character Sheet (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v16.3.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v16.3.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 A long character sheet is a lot of scrolling, so there is now a jump pad that takes you straight to any section. The other half of this release is the subclass you picked in the creation wizard finally showing up on the sheet — before, the page looked like you had never chosen one and the level-up planner asked again at level 3.
 
@@ -1391,7 +1523,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v16.2.0 — Worlds Fit in a Zip (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v16.2.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v16.2.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Importing a world no longer needs a folder picker. A `.zip` with the same layout installs directly, which is the only way this was ever going to work on a phone — Android and iOS cannot pick a folder at all, so that option no longer sits in the list doing nothing there.
 
@@ -1444,7 +1576,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v16.1.0 — Players Can Actually Build Your Characters (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v16.1.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v16.1.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 If you wrote your own classes, species or backgrounds and then took the world online, your players never saw any of it — they joined with the plain 5e library and built characters against rules that do not exist in your world. Taking a world online now hands them your rule cards automatically, and tells you exactly what went and what stayed behind. Monsters and magic items still stay yours until you share them yourself.
 
@@ -1516,7 +1648,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v16.0.0 — Content That Arrives Complete (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v16.0.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v16.0.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Everything you install now brings its pictures with it. Store packages had been shipping without card art, community downloads pulled their images only when you happened to scroll past a card, and nothing was ever cleaned up when you deleted a package again. This release fixes all three ends of that chain, makes the bundled D&D 5e SRD content optional when you create a world, and puts Half-Elf back on the species list.
 
@@ -1626,7 +1758,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v15.10.0 — Subclasses That Actually Do Something (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.10.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.10.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Pick a subclass from one of the bundled third-party packs and, until now, your character sheet stayed empty. This release makes those subclasses put their features on the sheet, gives every resource counter a readable name instead of a slug, and caps how many cards a database panel keeps open so phones stop drowning in tabs.
 
@@ -1705,7 +1837,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v15.9.0 — Phone-First Database (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.9.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.9.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 This release rebuilds how you move between cards on a phone: the tab bar is gone, and a new history button gets you back to anything you looked at recently. Alongside it, character creation stops showing every piece of SRD content twice and finally applies the grants that packaged subclasses promise.
 
@@ -1773,7 +1905,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v15.8.0 — Player-Safe Shares (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.8.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.8.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 This release makes sharing a card with your players safe by default: DM-only content is stripped from the copy the players receive. It also finishes the character creation wizard's equipment and tool handling, so a freshly made character arrives with the gear and proficiencies its class and background promise.
 
@@ -1840,7 +1972,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v15.7.0 — The Aegis Module (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.7.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.7.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 This release ships the first installable world module, Aegis Act 1, and fixes a couple of rough edges in the database and media import paths.
 
@@ -1896,7 +2028,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v15.6.0 — Import, Share, and Stream Media (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.6.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.6.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 This release adds three new capabilities: importing world folders directly from your device, sharing individual entities with other players, and streaming media on demand during a session. All three work offline-first and require no account for local use.
 
@@ -1969,7 +2101,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v15.5.0 — Publishing Tells You the Truth (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.5.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.5.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Publishing to the Marketplace used to be able to succeed with pictures missing — the listing looked fine to you and opened blank for whoever downloaded it. It no longer does that: if any image cannot be uploaded, publishing stops and tells you how many failed, in your own language. Nothing you have to do; the change applies to your next publish.
 
@@ -2027,7 +2159,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v15.4.0 — Peek at Any Card (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.4.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.4.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Long-press almost anything that names a card — a class, a spell in the wizard, a feat, an entry in the `+` picker — and you get the full card without leaving what you were doing. Previews now show the card's picture too. Package screens also stopped sharing each other's filters.
 
@@ -2093,7 +2225,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v15.3.2 — Class Cards Get Their Picture (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.3.2) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.3.2) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 The twelve built-in D&D classes now have illustrations like every other card, and installing a large official package no longer risks the app running out of memory partway through. Nothing you have to do — the class art is in the app, and the download fix applies to the next package you install.
 
@@ -2149,7 +2281,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v15.3.1 — Card Art Actually Arrives (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.3.1) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.3.1) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 v15.3.0 shipped card art for the official packages, but most of it never made it onto your device: installing a package asked for a thousand-plus images one at a time, the server started refusing partway through, and the ones it refused were silently skipped. A package now downloads its art as a single file, so it either arrives or fails loudly. Reinstall any official package you downloaded on v15.3.0 to get its missing pictures.
 
@@ -2191,7 +2323,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v15.3.0 — Card Art (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.3.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.3.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Cards have pictures now. Every monster, spell, magic item, feat, species, subspecies, subclass and background in the built-in D&D SRD ships with its own illustration, and the 21 official packages in **Marketplace → Official** bring another 6,166 between them. All of the art is AI-generated, and the app says so wherever it is offered. Nothing else about your content changes — the images sit on the cards you already have.
 
@@ -2266,7 +2398,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v15.2.0 — Cairn Second Edition (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.2.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.2.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 A content release. Cairn — a lightweight, classless fantasy adventure game — is now available as two official packages you can download from **Marketplace → Official**: the second-edition rulebook content and a separate collection of community-contributed relics, spellbooks and equipment. Both are free, CC BY-SA 4.0, and install alongside your 5e content without touching it. Alongside that, imported player characters now show their species and class as real links, and pinning works inside package editors again.
 
@@ -2331,7 +2463,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v15.1.1 — Marketplace Downloads Fixed (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.1.1) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.1.1) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 A repair release. Downloading anything from the Marketplace was broken on the published builds — worlds silently refused to install, packages failed with an error, and no cover images ever appeared. All three had the same cause and are fixed. Adventure PDFs are also no longer downloaded by the app; the install dialog now links out to the publisher instead.
 
@@ -2396,7 +2528,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v15.1.0 — Pinned Entities, Two New Worlds, Guest Character Release (Beta)
 
 **Release date:** September 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.1.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/beta-v15.1.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Two new D&D 5E adventures are up in the Marketplace, guests can release a character without an account, and the entities you use most can be pinned to the top of the database sidebar. Character sheets and entity lists also open noticeably faster.
 
@@ -2501,7 +2633,7 @@ The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Dungeon Master Tool v15.0.0 — Bundled World Pipeline, Class Resources, Offline SRD (Beta)
 
 **Release date:** August 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v15.0.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v15.0.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 This release rebuilds how ready-made worlds get into the app. Bundled adventures now install their player characters, maps, tokens and handouts properly instead of dropping half of them on the floor, and their text cross-links to the entities it mentions. Character sheets gain a real Class Resources tracker for Rage, Bardic Inspiration, Channel Divinity and the rest, and the full SRD 5.2.1 package now ships inside the app so first-run content works with no network. NPC and monster sheets pick up free-text description, traits, spellcasting and equipment fields alongside the existing structured references.
 
@@ -2638,7 +2770,7 @@ The full, continuously updated list lives in [docs/KNOWN_ISSUES.md](docs/KNOWN_I
 ## Dungeon Master Tool v14.4.0 — Marketplace Official Filter, Content Rating, Battle Map Polish (Beta)
 
 **Release date:** August 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v14.4.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v14.4.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Marketplace listings now support an official filter and 18+ content rating, making it easier to find curated content and avoid surprises. On the battle map side, strokes, measurement lines, and clear buttons now render correctly regardless of which layer you're working on.
 
@@ -2699,7 +2831,7 @@ Strokes, measurement lines, and clear buttons were previously drawn on a fixed l
 ## Dungeon Master Tool v14.3.0 — Account Deletion, Password Reset, Cross-World Import (Beta)
 
 **Release date:** August 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v14.3.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v14.3.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 You can now delete your account and all associated data directly from Settings. When you do, your local worlds, characters, and packages stay on your device as a guest — only the cloud account and remote data are removed. Password reset via email is also in, and you can import characters across worlds and create free templates. A security audit of the deletion flow fixed several edge cases around ownership checks, storage pagination, and reauthentication.
 
@@ -2775,7 +2907,7 @@ Character templates can now be created without a paid plan, making it easier to 
 ## Dungeon Master Tool v14.2.0 — Vertical Era Bar, World Map Pinning, Battle Map Fixes, Performance (Beta)
 
 **Release date:** August 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v14.2.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v14.2.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 The era bar on the world map is now vertical and collapsible, every Tier 1 and Tier 2 category can be pinned to the world map, relation chips on entity cards actually navigate to the linked entity, and copying a package no longer destroys the original. The battle map token size slider finally scales all tokens, trackpad scroll triggers zoom on all map surfaces, and the entity selector dialog is keyboard-friendly. Performance work under the hood — database index, provider restructuring, character editor caching, hub list virtualization — makes large worlds snappier. No migrations needed.
 
@@ -2880,7 +3012,7 @@ The entity selector dialog now auto-focuses the search field on open. In multi-s
 ## Dungeon Master Tool v14.1.2 — Mobile Import Fix, Guest Promotion Dedup, Edit Mode Icons (Beta)
 
 **Release date:** August 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v14.1.2) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v14.1.2) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Patch release fixing two bugs introduced in earlier versions and a small UI polish item. The import package dialog no longer overflows on mobile devices, and guest-to-account promotion no longer creates duplicate SRD packages. The edit mode toggle icons have been swapped so entering edit mode shows a pencil and exiting shows an eye. No migrations needed.
 
@@ -2928,7 +3060,7 @@ Patch release fixing two bugs introduced in earlier versions and a small UI poli
 ## Dungeon Master Tool v14.1.1 — LAN Sync Fix, Settings Dialog Fix, Package Dedup, Auth Page Redesign (Beta)
 
 **Release date:** August 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v14.1.1) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v14.1.1) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Patch release fixing two issues introduced in v14.1.0 and adding two quality improvements. Worlds synced over LAN now show their cover image in the hub without needing to open Settings first, and the settings dialog stays open after Save so you can continue editing instead of re-opening it. Duplicate package entries are now cleaned up on launch, and a unique index prevents them from accumulating again. The authentication success page has been redesigned with a warmer, parchment-inspired aesthetic. No cloud migrations needed.
 
@@ -2979,7 +3111,7 @@ Patch release fixing two issues introduced in v14.1.0 and adding two quality imp
 ## Dungeon Master Tool v14.1.0 — Copy & Rename, LAN Rename Sync (Beta)
 
 **Release date:** August 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v14.1.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v14.1.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Patch release with three user-facing features and several quality-of-life fixes. You can now **copy and rename** worlds, packages, and characters straight from the hub — and renames travel across devices over LAN sync. The database category picker is sorted by tier, external hyperlinks in entity cards finally open, and the era timeline stops collapsing on mobile. No migrations needed.
 
@@ -3056,7 +3188,7 @@ The "Add to Database" category picker replaces the dropdown with a tier-based li
 ## Dungeon Master Tool v14.0.0 — Stable, Local-First, No More Cloud Sync
 
 **Release date:** August 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v14.0.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v14.0.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 The beta program is over and cloud sync is gone. This release makes three things permanent: **your content lives on your device**, **LAN sync is how it moves**, and **every feature is available to everyone from day one** — no waiting list, no slot counter, no account required for offline use. Online play still works, but players now receive only what the DM actively shares, not the entire world.
 
@@ -3184,7 +3316,7 @@ Browse listings and install official content without signing in. Sign in when yo
 ## Dungeon Master Tool v13.1.0 — HP Dice Roller, Entity Deletion Fix, Linux Projection Fix (Beta)
 
 **Release date:** August 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v13.1.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v13.1.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Patch release, and the theme is **combat tracker polish and platform stability**. The encounter HP editor now has a dice button that rolls a creature's HP dice spec (e.g. 2d8+2) and fills both HP and Max HP in one tap. Deleting an entity from the database now closes its tab instead of leaving an empty "Entity not found" page. The mind map's invisible arrowheads are gone — edges now end as clean bezier curves. Stopping a Second Screen projection on Linux no longer crashes the app: the sub-window is hidden and re-shown on the next activate instead of being destroyed. No migrations needed.
 
@@ -3245,7 +3377,7 @@ Patch release, and the theme is **combat tracker polish and platform stability**
 ## Dungeon Master Tool v13.0.1 — Combat Tracker Initiative Fixes, Mind Map Right-Click Fixes, Note Titles (Beta)
 
 **Release date:** August 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v13.0.1) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v13.0.1) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Patch release, and the theme is **the table running without fighting the tool**. Initiative in the combat tracker now behaves the way you expect: combatants join at their flat modifier, "Roll Initiative" rolls fresh every time, and a score you type in the encounter table sticks and re-sorts on the spot. The mind map lets you right-click a connection even inside a workspace, notes can be renamed while you edit them, and clearing a soundpad ambience slot no longer inherits the previous track's volume. Nothing to install by hand — no migrations.
 
@@ -3321,7 +3453,7 @@ Patch release, and the theme is **the table running without fighting the tool**.
 ## Dungeon Master Tool v13.0.0 — Local Sync, No-Account Mode, PDF Library, Package Links, Pack Content Repair (Beta)
 
 **Release date:** August 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v13.0.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v13.0.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Major release, and the theme is **getting your content where you need it without going through the cloud**. Local Sync moves worlds, packages and characters straight between your own devices over Wi-Fi. The app now has a real no-account mode instead of a compile-time one. Each world gets its own PDF library that the DM can share with the table. Packages can link other packages instead of duplicating them, and the 19 official Open5e packs went through a full content repair pass — thousands of corrected values. Nothing to install by hand: the two in-app content migrations run transparently on first load.
 
@@ -3497,7 +3629,7 @@ The cost of keeping a local copy is duplicated bytes, so removal paths now clean
 ## Dungeon Master Tool v12.1.1 — Soundmap Music Stops on Hub Exit (Beta)
 
 **Release date:** June 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v12.1.1) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v12.1.1) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Patch release. Fixes a single bug: music and ambience playing through the Soundmap kept running after the DM or player returned to the Hub screen. No new features, no migrations.
 
@@ -3541,7 +3673,7 @@ Patch release. Fixes a single bug: music and ambience playing through the Soundm
 ## Dungeon Master Tool v12.0.2 — Package Online Sync, Beta Backstop, Dark-Theme Readability (Beta)
 
 **Release date:** June 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v12.0.2) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v12.0.2) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Patch release. One feature, one gating hardening, two readability fixes. Packages get their own **Online** section in the settings dialog — personal device-to-device cloud sync, the package-tab counterpart to the existing world "Make Online" flow. The beta gate on cloud actions is now also enforced at the provider level so UI paths that skip the pre-check (e.g. the phone overflow toggle) fail with a clear message instead of an opaque server error. Two dark-palette fixes restore unreadable text in structured editors and entity-card markdown.
 
@@ -3567,7 +3699,7 @@ Patch release. One feature, one gating hardening, two readability fixes. Package
 ## Dungeon Master Tool v12.0.1 — Beta Gating, SRD Reference Overlay, Equipment Pick Fix (Beta)
 
 **Release date:** June 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v12.0.1) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v12.0.1) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Patch release. Three bug fixes and two internal improvements. "Make Online" and "Share to Marketplace" now correctly require beta membership (previously the client let any signed-in user trigger these actions and the request failed server-side with an opaque error). The package editor now overlays the full built-in SRD entity catalog as read-only reference rows, so conditions, damage types, spell lists, and other Tier-0 lookups render even when the package being edited carries none of that content. A scoped-key fix in the character resolver prevents class and background equipment picks from overwriting each other when both use the same group ID.
 
@@ -3610,7 +3742,7 @@ Patch release. Three bug fixes and two internal improvements. "Make Online" and 
 ## Dungeon Master Tool v12.0.0 — SRD Content Consolidation, Unified Banner Art, Open5e Import Quality, Final Anon Lockdown (Beta)
 
 **Release date:** June 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v12.0.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v12.0.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Major release. The bundled D&D 5e content gets a **consolidation pass**: the redundant standalone SRD 5.1 / 5.2 Open5e packs are dropped (the built-in `srd_core` already covers ~99% of them via the 2024 renames + generic base items), the two Open5e "Originals" packs merge into one, and the 14 magic items + 7 spells that were only available in those packs are **ported into the built-in `srd_core` pack** (now **v1.0.3**) so nothing is lost. Card banner art is rebuilt around a **single shared 5:2 geometry** so worlds, packages, templates, marketplace, and game-listing cards all render banners identically on mobile and desktop, with re-cropped/optimized source art and per-banner attribution. The Open5e importer gets two quality fixes — **monster entity-name sanitization** and **chargen rule-mechanic wiring** that was silently dropping feat/background effects — and migration **074** closes the last anonymous attack surface flagged by the Supabase linter. No local DB migrations.
 
@@ -3660,7 +3792,7 @@ Major release. The bundled D&D 5e content gets a **consolidation pass**: the red
 ## Dungeon Master Tool v11.2.0 — Official-Pack Characters Resolve Everywhere, Typed Feat Prerequisites, Email Confirmation Fix, RPC Security Hardening (Beta)
 
 **Release date:** June 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v11.2.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v11.2.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Patch release on top of v11.1.0. Closes the loop opened in v11.1.0: a character built from an **official / imported package** now resolves its packaged refs on **every card surface**, not just inside the wizard — the editor, header stat chips, and resolver all layer the character's `source_packages` on top of the bundled SRD through one shared helper, so worldless official-content characters stop rendering empty header chips and count-but-empty granted fields. Feat prerequisites graduate to **typed `prereq_clauses`** (ability-OR, spellcasting, armor/weapon proficiency) honored in both the wizard and the level-up resolver, and the Open5e importer now emits those clauses plus feat ASI bumps, conservative feat effect grants, and structured background equipment choices. Two infrastructure fixes ride along: **email confirmation** moves to a hosted `token_hash` page (the old PKCE `?code=` link never confirmed), and migrations **072/073** pin function `search_path` and strip anon `EXECUTE` from every `SECURITY DEFINER` RPC. No local DB migrations; the Open5e packs are rebuilt with subspecies reclassification reflected in the manifest counts.
 
@@ -3713,7 +3845,7 @@ Patch release on top of v11.1.0. Closes the loop opened in v11.1.0: a character 
 ## Dungeon Master Tool v11.1.0 — Imported-Pack Chargen, First-Class Subspecies, Hub Filters (Beta)
 
 **Release date:** June 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v11.1.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v11.1.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Patch release on top of v11.0.0. Closes the gap between the **Open5e import pipeline** (shipped in v10.1.0) and the **character creation wizard**: packaged content — subclasses, origin feats, spell lists, weapon masteries, feat prerequisites — now resolves into chargen instead of being silently dropped. The cause was a single shape mismatch: built-in SRD content stores resolved entity-id strings, while imported packs store cross-pack `softRef` envelopes (`{slug, name}`) the wizard's `is String` reads ignored. One shared resolver (`entity_ref.dart`) now reads both everywhere. **Subspecies** become a first-class category (subclass-parity), the hub gains **list filters**, and the Open5e build tool recovers spell→class linkage missing from the v2 dataset. No DB migrations; the local schema self-heals the new category at load.
 
@@ -3764,7 +3896,7 @@ Patch release on top of v11.0.0. Closes the gap between the **Open5e import pipe
 ## Dungeon Master Tool v11.0.0 — Battle Map Becomes a VTT: AoE Templates, 5e Diagonals, Creature-Size Tokens, Vector Annotations (Beta)
 
 **Release date:** June 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v11.0.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v11.0.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Major release. The battle map graduates into a proper **VTT**. Five feature areas land together: area-of-effect templates (cone / line / sphere / cube / sector), 5e diagonal measurement rules, creature-size token auto-scaling, vector shape annotations on layered surfaces, and a set of per-player projection controls (Show All HP, Hide Token HUD, hidden DM-only tokens, DM-driven viewport sync). Everything renders identically on the DM canvas and the projected player view through a shared geometry core, and the projection snapshot schema bumps to v4 (additive, backward-compatible). No DB migrations — new encounter state rides the existing `combat_state` JSON.
 
@@ -3816,7 +3948,7 @@ Major release. The battle map graduates into a proper **VTT**. Five feature area
 ## Dungeon Master Tool v10.2.0 — Marketplace Contents Preview, Official Package Details & Banner Art (Beta)
 
 **Release date:** June 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v10.2.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v10.2.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Patch release on top of v10.1.0. Makes the Marketplace tell you what an item *contains* before you download it: publishing now captures a compact content summary (template name + per-category entity counts and names) stored on the listing, which drives a richer card and a new preview dialog — no full-payload fetch required. The Official Content channel gains a parallel details dialog and ships banner art that downloads from the CDN and becomes the installed package's local cover. One bug fix: publishing no longer silently no-ops when the client-side beta flag is stale.
 
@@ -3855,7 +3987,7 @@ Patch release on top of v10.1.0. Makes the Marketplace tell you what an item *co
 ## Dungeon Master Tool v10.1.0 — Official Content Channel, Open5e Import Pipeline (Beta)
 
 **Release date:** June 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v10.1.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v10.1.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Patch release on top of v10.0.0. Adds an app-owned **Official Content** channel: a curated catalog of first-party packages served from a public Cloudflare R2 endpoint and surfaced inside the Marketplace, with a bundled offline fallback so the packs install without a network. Behind it sits a new offline **Open5e import pipeline** that maps the Open5e API into shareable, chargen-wired packages — 22 packs (≈31 MB) covering 3,540 monsters, 1,955 spells, 2,319 magic items, and full character-creation data (26 classes, 125 subclasses, 63 species, 58 backgrounds, 91 feats). No DB changes; the catalog is read-only on the client and admin-gated on write.
 
@@ -3899,7 +4031,7 @@ Patch release on top of v10.0.0. Adds an app-owned **Official Content** channel:
 ## Dungeon Master Tool v10.0.0 — Rule & Effect Authoring Engine, Feat Effects That Actually Apply, Editable Core Rules (Beta)
 
 **Release date:** May 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v10.0.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v10.0.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Major release. Custom content gets its first real authoring surface: a catalog-driven **Rule & Effect editor** replaces hand-editing the `effects` JSON, and the numeric rules that were hardcoded in the resolver (ASI levels, HP-per-hit-die, AC constants, proficiency-bonus progression) become a **per-template, DM-editable config**. On the consumption side, feats now actually *apply their effect* whether granted at level-up or added by hand — the long-standing "I took the feat but nothing changed" class of bug is closed for ability-score, proficiency, and choice-bearing feats. Plus the Marketplace "All" tab finally shows soundpacks, and admin-broadcast notifications stop overwriting earlier answers when a notification has multiple poll/input blocks.
 
@@ -3944,7 +4076,7 @@ Major release. Custom content gets its first real authoring surface: a catalog-d
 ## Dungeon Master Tool v9.5.0 — Soundpack Marketplace, Admin Broadcast Notifications, Involuntary Beta-Loss Data Guard, 14-Day Inactivity Window (Beta)
 
 **Release date:** May 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v9.5.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v9.5.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Patch release on top of v9.4.0. Adds a curated soundpack catalog so the Soundpad ships with downloadable audio instead of empty folders, an admin-to-everyone broadcast notification system with interactive content, hardens the beta program against silent data loss when access is lost involuntarily, and doubles the beta inactivity grace period from 7 to 14 days.
 
@@ -3986,7 +4118,7 @@ Patch release on top of v9.4.0. Adds a curated soundpack catalog so the Soundpad
 ## Dungeon Master Tool v9.4.0 — Thirteen New Themes, Google Fonts Per-Theme, Dynamic App Version, Heartbeat Service Refactor (Beta)
 
 **Release date:** May 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v9.4.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v9.4.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Patch release on top of v9.3.0. Theme catalog nearly doubles: 13 new palettes ship alongside `google_fonts` integration so themes can pin their own typeface. `appVersion` is now resolved at runtime from the bundled pubspec via `package_info_plus`, so the admin heartbeat always reflects the real installed build instead of a hand-edited constant. Heartbeat itself moves out of `main.dart` into a dedicated service that pings on boot, on every `signedIn` / `tokenRefreshed` / `userUpdated` auth event, and on a 15-minute foreground timer (paused while backgrounded).
 
@@ -4020,7 +4152,7 @@ Patch release on top of v9.3.0. Theme catalog nearly doubles: 13 new palettes sh
 ## Dungeon Master Tool v9.3.0 — Class Tool Proficiencies, Weapon Mastery Picker Fix, Silent Auto-Grant Resolver Bugs, Drow 120 ft Darkvision, Formula-Driven Resource Pools (Beta)
 
 **Release date:** May 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v9.3.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v9.3.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Patch release on top of v9.2.0. SRD 5.2.1 class tool proficiencies are finally wired through (Bard / Druid / Monk / Rogue), and three character-creation resolvers — Weapon Mastery, Extra Attack, resource pool grants (Rage, Bardic Inspiration, Ki, …) — get a silent-failure fix that had been hiding **all** auto-granted class effects on built-in SRD content. The two remaining SRD effect gaps close in this release as well: Drow Superior Darkvision now actually overrides the base 60 ft to 120 ft, and `count_formula` resource pool grants (Paladin Lay on Hands, Monk Ki, Cleric Channel Divinity, …) are evaluated end-to-end. Net effect: Barbarian / Fighter / Paladin / Ranger / Rogue L1 now show the Weapon Mastery picker, Fighter L5 shows the correct extra-attack count, Rage / Bardic Inspiration / Ki / Lay on Hands / Channel Divinity uses populate on the PC card with the right per-level max, and Drow PCs render with 120 ft darkvision.
 
@@ -4050,7 +4182,7 @@ Patch release on top of v9.2.0. SRD 5.2.1 class tool proficiencies are finally w
 ## Dungeon Master Tool v9.2.0 — Era Timeline Overhaul, Per-Location Maps, Beta Merge Hardening (Beta)
 
 **Release date:** May 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v9.2.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v9.2.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Patch release on top of v9.1.0. World map era timeline becomes a full drill-in system: each location can carry its own nested pin/timeline data per era, with a fresh background image per era resolved straight off the location entity. Beta-enter no longer overwrites offline-only work with stale cloud rows — a dedicated merge service pushes local content cloud-first on first enter, gated by a per-user sentinel. Level-up dialog stops auto-committing on dismiss. Entity card stops crushing the name field next to the portrait on phones. Battle map background can be reused from a location's already-uploaded `battlemaps` field without re-uploading to R2.
 
@@ -4096,7 +4228,7 @@ Patch release on top of v9.1.0. World map era timeline becomes a full drill-in s
 ## Dungeon Master Tool v9.1.0 — Cross-Device Sync Hardening, Storage Cleanup, Map Persistence (Beta)
 
 **Release date:** May 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v9.1.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v9.1.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 Patch release focused on cross-device reliability and storage hygiene on top of v9.0.0. Online worlds opened from a second device now populate Session, Mind Map and World Map tabs correctly; empty-state clobbers during the initial sync race no longer wipe cloud state; world map data persists across reopens via granular Drift mirrors; beta exit and admin revoke now fully purge Cloudflare R2 and all Supabase Storage buckets, not just DB rows.
 
@@ -4130,7 +4262,7 @@ Patch release focused on cross-device reliability and storage hygiene on top of 
 ## Dungeon Master Tool v9.0.0 — Online Play, Second Screen, Free Session Media, Admin-Gated Beta (Beta)
 
 **Release date:** May 2026
-**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v9.0.0) · [elymsyr.github.io](https://elymsyr.github.io/)
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v9.0.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 The biggest release since v8.0. The closed beta now powers full online play: every character of a beta member becomes online, worlds and packages can be published, and **only the DM needs a beta slot** for the whole table to play together. The DM second screen is live for all connected players (entity cards, world map, battle map, images) and players can now mark up the projected battle map. Cloud media is split into free vs. counted kinds and a shared transient pool means images and battle maps shared in a live session no longer count against your save quota. Beta enrolment moved to admin-reviewed requests with a slot cap of 90.
 

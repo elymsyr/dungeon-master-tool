@@ -15,6 +15,7 @@ import '../../domain/entities/schema/entity_category_schema.dart';
 import '../../domain/entities/schema/field_group.dart';
 import '../../domain/entities/schema/field_schema.dart';
 import '../../domain/entities/schema/world_schema.dart';
+import '../../domain/services/free_template.dart' show isFreeTemplate;
 import '../../domain/value_objects/media_kind.dart';
 import '../services/entity_media_cleanup_service.dart';
 import '../services/reference_indexer.dart';
@@ -64,23 +65,28 @@ final worldSchemaProvider = Provider<WorldSchema>((ref) {
         Map<String, dynamic>.from(rawSource),
       );
       var dirty = false;
-      final migrated = _migrateStaleEnumRelations(schema);
+      // Free templates skip the legacy built-in patches: they would undo the
+      // user's own edits (e.g. tick "World map" back on a category).
+      final free = isFreeTemplate(schema);
+      final migrated = free ? null : _migrateStaleEnumRelations(schema);
       if (migrated != null) {
         schema = migrated;
         dirty = true;
       }
-      final mapPatched = _migrateLocationMapFields(schema);
+      final mapPatched = free ? null : _migrateLocationMapFields(schema);
       if (mapPatched != null) {
         schema = mapPatched;
         dirty = true;
       }
-      final worldmapPatched = _migrateWorldmapAllowedSections(schema);
+      final worldmapPatched =
+          free ? null : _migrateWorldmapAllowedSections(schema);
       if (worldmapPatched != null) {
         schema = worldmapPatched;
         dirty = true;
       }
-      final appliedDropped =
-          migrateDropAppliedCondition(schema, data?['entities']);
+      final appliedDropped = free
+          ? null
+          : migrateDropAppliedCondition(schema, data?['entities']);
       if (appliedDropped != null) {
         schema = appliedDropped;
         dirty = true;
@@ -324,10 +330,10 @@ class EntityNotifier extends StateNotifier<Map<String, Entity>>
   /// referansı (`linked_character_ids`) tutar.
   final Set<String> _linkedCharacterIds = {};
 
-  /// Yeni fork edilmiş built-in id → homebrew kopya id. Fork sonrası eski
-  /// kartın dispose-flush'ı gibi gecikmeli edit'lerin İKİNCİ bir kopya
+  /// Yeni fork edilmiş referans kartı id → homebrew kopya id. Fork sonrası
+  /// eski kartın dispose-flush'ı gibi gecikmeli edit'lerin İKİNCİ bir kopya
   /// üretmesini engeller — bunun yerine edit kopyaya yönlendirilir. Her
-  /// kayıt kısa süre sonra temizlenir, böylece kullanıcı built-in'i
+  /// kayıt kısa süre sonra temizlenir, böylece kullanıcı referans kartını
   /// tekrar açarsa yeni bir kopya forklayabilir.
   final Map<String, String> _recentForks = {};
 
@@ -365,7 +371,7 @@ class EntityNotifier extends StateNotifier<Map<String, Entity>>
       var changed = false;
       final patched = Map<String, Entity>.from(state);
       for (final c in list) {
-        if (!_linkedCharacterIds.contains(c.id)) continue;
+        if (!_linkedCharacterIds.contains(c.entity.id)) continue;
         final existing = patched[c.entity.id];
         if (!identical(existing, c.entity)) {
           patched[c.entity.id] = c.entity;
@@ -548,6 +554,29 @@ class EntityNotifier extends StateNotifier<Map<String, Entity>>
     return id;
   }
 
+  /// [id]'nin homebrew kopyasını oluşturur: yeni id, paket bağı yok,
+  /// kaynak 'Homebrew'. Kopyanın id'sini döner; kart yoksa null.
+  String? duplicate(String id) {
+    final src = state[id];
+    if (src == null) return null;
+    pushUndo(state);
+    final copy = src.copyWith(
+      id: _uuid.v4(),
+      linked: false,
+      packageId: null,
+      packageEntityId: null,
+      source: 'Homebrew',
+    );
+    state = {...state, copy.id: copy};
+    _writeEntityToCampaign(copy, kind: WriteKind.immediate);
+    _eventBus.emit(EventEnvelope.now(
+      EventTypes.entityCreated,
+      {'entity_id': copy.id, 'entity_type': copy.categorySlug, 'name': copy.name},
+      campaignId: _campaignId,
+    ));
+    return copy.id;
+  }
+
   void update(Entity entity) {
     if (identical(state[entity.id], entity)) return;
 
@@ -564,13 +593,13 @@ class EntityNotifier extends StateNotifier<Map<String, Entity>>
 
     final prev = state[entity.id];
 
-    // Fork-on-edit: built-in/pack (linked) bir entity'de içerik değişimi,
-    // yerinde detach etmek yerine YENİ bir homebrew kopya oluşturur.
-    // Orijinal built-in `state`'te değişmeden kalır — `world_entities`'e
-    // satır yazılmadığı için reload'da `synthesizeWorldBuiltins` onu
-    // yeniden üretir (kaybolmaz). UI, fork redirect sinyaliyle açık
-    // kartı/sekmeyi kopyaya geçirir.
-    if (prev != null && prev.linked && _isContentChanged(prev, entity)) {
+    // Paket ekranının referans katmanındaki kart başka bir paketin kartı,
+    // buraya hiç yazılmaz: düzenlemek YENİ bir homebrew kopya forklar. UI,
+    // fork redirect sinyaliyle açık kartı/sekmeyi kopyaya geçirir.
+    if (prev != null &&
+        prev.linked &&
+        _referenceEntityIds.contains(prev.id) &&
+        _isContentChanged(prev, entity)) {
       pushUndo(state);
       final newId = _uuid.v4();
       final userEditedSource =
@@ -598,6 +627,17 @@ class EntityNotifier extends StateNotifier<Map<String, Entity>>
       _ref.read(entityForkRedirectProvider.notifier).state =
           EntityForkRedirect(oldId: prev.id, newId: newId);
       return;
+    }
+
+    // Öteki paket kartı (yerleşik SRD, kurulu paketin satırı) yerinde
+    // düzenlenir: aynı id ve kaynak, her ref düzenlemeyi görür. `linked`
+    // düşer: paket eşitlemesi ve yerleşik sentez `package_entity_id`'si
+    // tutulan satıra dokunmaz, bulut ve paylaşım onu homebrew gibi taşır —
+    // dünya başka cihazda açılınca düzenleme paketin kartını yine örter.
+    // ponytail: düzenlenen kart artık paket güncellemesi almaz; gerekirse
+    // paket satırının üstüne alan bazında bindirme.
+    if (prev != null && prev.linked && _isContentChanged(prev, entity)) {
+      entity = entity.copyWith(linked: false);
     }
 
     pushUndo(state);
@@ -706,16 +746,16 @@ class EntityNotifier extends StateNotifier<Map<String, Entity>>
   /// Mevcut entity map'inin bir kopyasını döndürür (import service için).
   Map<String, Entity> get currentEntities => Map.unmodifiable(state);
 
-  /// Returns false when the deletion was rejected (synth built-in entry
-  /// — fork first by editing). UI layer should surface a snackbar.
+  /// Returns false when the deletion was rejected (pristine synth built-in
+  /// entry). UI layer should surface a snackbar.
   bool delete(String entityId) {
     // Read-only SRD reference overlay isn't deletable — it has no package row
     // and would just resurrect on the next reload from the overlay.
     if (_referenceEntityIds.contains(entityId)) return false;
     // F2 reject-on-synth: built-in synth entries have no DB row; deleting
-    // would resurrect on next load from the synthesizer. Force the user
-    // to fork (edit) first, which removes the `_synth` flag and persists
-    // a real `world_entities` row that *can* be deleted normally.
+    // would resurrect on next load from the synthesizer. An edit persists
+    // a real `world_entities` row at the same id; deleting that row brings
+    // the pristine card back on the next load.
     final raw = _campaign.data?['entities'];
     if (raw is Map) {
       final entry = raw[entityId];

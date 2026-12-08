@@ -6,6 +6,7 @@
   "btnLoad": "Load",
   "btnCancel": "Cancel",
   "btnDelete": "Delete",
+  "btnDuplicate": "Copy",
   "btnCreate": "Create",
   "btnImport": "Import",
   "btnExport": "Export",
@@ -674,6 +675,24 @@
   "signOut": "Sign Out",
   "signOutLocalDataNote": "Your worlds, characters and packages stay in your account and come back the next time you sign in. The offline workspace on this device starts empty.",
   "deleteAccount": "Delete Account",
+  "newsletterAdminTab": "Newsletter",
+  "newsletterAdminEmpty": "No subscribers yet.",
+  "newsletterAdminCount": "{count} subscribers",
+  "@newsletterAdminCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newsletterAdminCopyAll": "Copy all",
+  "newsletterAdminRemove": "Remove subscriber",
+  "newsletterSettingTitle": "Email newsletter",
+  "newsletterSettingBody": "Get update and release news at your account email. You can turn it off anytime.",
+  "newsletterSubscribe": "Subscribe",
+  "newsletterUnsubscribe": "Unsubscribe",
+  "newsletterSubscribed": "Subscribed",
+  "newsletterSupportBody": "Get update and release news by email.",
   "deleteAccountConfirmTitle": "Delete your account?",
   "deleteAccountConfirmBody": "This permanently deletes your account and everything stored online: profile, posts, marketplace listings, shared worlds and uploaded media. Your local data stays on this device — sign in as a guest afterwards to keep working with it. The account itself cannot be recovered.",
   "deleteAccountFailed": "Account deletion failed: {error}",
@@ -1064,6 +1083,7 @@
   "notifSubmit": "Submit",
   "notifUpdate": "Update",
   "notifSubmitted": "Response saved.",
+  "notifSignInToAnswer": "Sign in to answer.",
   "notifInputHint": "Your answer…",
   "notifAdminTab": "Notifications",
   "notifNewButton": "New notification",
@@ -1107,25 +1127,23 @@
   "notifMoveUp": "Move up",
   "notifMoveDown": "Move down",
   "notifComposerEmpty": "Add a title and at least one block.",
+  "notifImageLoadFailed": "Image could not be loaded",
+  "notifBlockImage": "Image",
+  "notifBannerAdd": "Add banner",
+  "notifBannerLabel": "Banner",
+  "notifImagePick": "Choose image",
+  "notifImageLinkLabel": "Link (optional)",
+  "notifImageLinkInvalid": "Links must start with http:// or https://.",
+  "notifImageTooLarge": "Image is larger than 10 MB.",
+  "notifImageUnsupported": "Only JPG, PNG or WebP images can be used.",
+  "notifImageMissing": "Choose an image or remove the block.",
   "notifPublished": "Notification published.",
   "notifTextResponses": "Text responses",
   "notifMarkAllRead": "Mark all as read",
   "notifRemoveRead": "Remove read",
   "notifRemoveReadConfirm": "Remove all read notifications from your inbox? This can't be undone.",
-  "helpSocialTitle": "Social",
-  "helpSocialBody": "Stay in touch with the community. Browse the Feed for posts and game listings, message other players, and apply to open tables. Community content lives on a separate Marketplace sub-tab.",
-  "helpSettingsTitle": "Settings",
-  "helpSettingsBody": "Configure your account, theme, language, projection display and cloud sync. Sign-in and profile management live here too. Cloud sync is manual — your personal library only uploads when you press the sync button.",
-  "helpCharactersTitle": "Characters",
-  "helpCharactersBody": "Browse every character you own across all your worlds. Open one to edit it, finish pending level-up choices, swap equipment or release it back to an online world. To create a new character go into a world and use the Characters sidebar — the character builder walks you through species, class, background, ability scores, skills and equipment against SRD rules. Saves are manual: press Save in the editor to persist edits, and run cloud sync from Settings to mirror them onto another device.",
-  "helpWorldsTitle": "Worlds",
-  "helpWorldsBody": "A world is where your game lives — characters, NPCs, items, spells, maps, mind map, session notes and rules all sit under one roof. Each world is a fully self-contained campaign with its own codex, sessions and media. You can start one of two ways: download a ready-made world skeleton and layer your own characters and NPCs on top, or design everything from scratch and build an original game. Nothing is locked down on the Worlds side — the structure, rules and content are yours to shape. Click a world card to open it; the gear icon on the card handles rename, delete, share and publish.",
-  "helpTemplatesTitle": "Templates",
-  "helpTemplatesBody": "Templates define the bare bones of a game — which field types exist, which default entities ship with it, how rules behave. Their goal is twofold: to put different settings (fantasy, sci-fi, horror, modern, …) in front of players, and to give everyone a way to design and share their own custom setting. From a template you can spin up new worlds with a single click, roll your own template from scratch, or pull down templates other players have designed on the Marketplace. Templates publish to the Marketplace as immutable snapshots, so the version you share with the community stays intact over time.",
-  "helpPackagesTitle": "Packages",
-  "helpPackagesBody": "Packages are ready-made content cards you drop directly onto a setting or template. Think of a pre-built spell pack, a healing-herbs pack, a monster list, a loot set or a bundle of mind-map nodes — you import it into the active world in one go and start using it right away. Packages are the fastest way to move content between worlds and to share it: export your own pack and bring it into another world, or publish it to the Marketplace for the community. Importing happens from the Packages tab, and imported content behaves indistinguishably from the world's native content.",
-  "helpMarketplaceTitle": "Marketplace",
-  "helpMarketplaceBody": "The Marketplace is a free platform where players share the content they create. Worlds, templates and packages are all published here — anyone can download them, add them to their own game and build on top. Every publish is stored as an immutable snapshot: once live, it cannot be edited, only deleted, so the version in a downloader's hands never drifts underneath them. To publish your own content, open the Marketplace panel in the settings of the world, template or package you want to share. To browse, head to the Marketplace sub-tab under Social.",
+  "helpWikiTitle": "Help",
+  "helpWikiContents": "Contents",
   "publishSnapshotDialogHeading": "Publish Snapshot",
   "publishDialogTitleLabel": "Title",
   "publishDialogChangelogLabel": "Changelog (optional)",
@@ -1347,11 +1365,11 @@
   "profileHideFromDiscover": "Do not show me on Discover",
   "profileHideFromDiscoverHint": "Your profile won't appear in suggestions or search results",
   "welcomeTitle": "Welcome, Dungeon Master!",
-  "welcomeSystemIntro": "Dungeon Master Tool is a portable, offline-first tabletop companion. The Hub has six sections: Social (feed, messages, marketplace), Settings (account, theme, language, cloud sync), Worlds (campaigns with battle map, mind map, entities and sessions), Characters (every character you own across worlds), Templates (game skeletons you spin worlds from) and Packages (drop-in content bundles).",
-  "welcomeOnlinePlay": "Online play is open to everyone with an account. Your players see exactly what you share with them — the cards you hand out and whatever you put on the shared screen — live, as you share it. The rest of your world stays yours.",
-  "welcomeOnlineStorage": "Your worlds, characters and packages live on this device and sync between your own devices over your local network. Only the images you share during a session use cloud storage.",
-  "welcomeRoadmap": "D&D 5e SRD content ships built-in. Visual content packs and ready-made soundpad bundles arrive soon.",
-  "welcomeClosing": "Thanks for trying it out — roll well!",
+  "welcomeSystemIntro": "**Dungeon Master Tool** — an offline-first tabletop companion. Everything lives on your device.\n\n- **Worlds** — campaigns: maps, mind map, cards, sessions\n- **Characters** — all your heroes in one list\n- **Templates** — game skeletons to start worlds from\n- **Packages** — drop-in content bundles\n- **Social** — feed, messages, marketplace\n- **Settings** — account, theme, language, projection",
+  "welcomeOnlinePlay": "**Play online** — free with an account. Players see only what you share: the cards you hand out and the shared screen, live. The rest stays yours.",
+  "welcomeOnlineStorage": "**Local-first** — your worlds, characters and packages live on this device and autosave as you edit. Only worlds you make online are mirrored to the cloud; `.dmtz` files move content between devices with no account.",
+  "welcomeRoadmap": "**Built in:** D&D 5e SRD. **Coming soon:** visual content packs and soundpad bundles.",
+  "welcomeClosing": "Thanks for trying it out — *roll well!*",
   "welcomeContinue": "Let's roll",
   "tabSocial": "Social",
   "tabSettings": "Settings",
@@ -1365,11 +1383,82 @@
   "profileMenuSignIn": "Sign In",
   "profileMenuViewProfile": "View Profile",
   "profileMenuEditProfile": "Edit Profile",
+  "profileMenuProfileSettings": "Profile Settings",
   "profileMenuSettings": "Settings",
   "profileMenuAdminPanel": "Admin Panel",
   "profileMenuReportBug": "Report a bug",
   "profileMenuSupport": "Support",
   "profileMenuSupportBody": "If you enjoy the tool, you can support development through any of the channels below. Thank you!",
+  "supportPromoted": "Promoted",
+  "supportPatreonBody": "Patreon is only for those who want to support development: tiers unlock no features, and the only extra in the app is a badge next to your name. Every tier, Free included, earns one. Link your Patreon account (or use the same email) and the badge is added automatically.",
+  "supportPatreonTierMember": "Free or Base Supporter ($3/month)",
+  "supportPatreonTierMystery": "$5/month",
+  "supportPatreonTierUltra": "$10/month",
+  "supportPatreonOpen": "Open Patreon",
+  "supportPatreonLinkInApp": "Link Patreon in app",
+  "supportGithubBody": "GitHub badges are free: support the project there and the badge comes to you automatically. Link your GitHub account in the app (signing in with GitHub links it already).",
+  "supportGithubTierStargazer": "Star the repository",
+  "supportGithubTierPathfinder": "Fork the repository",
+  "supportGithubTierContributor": "2 of your issues closed as completed",
+  "supportGithubOpen": "Open GitHub",
+  "supportGithubLinkInApp": "Link GitHub in app",
+  "supportEarnBadges": "{count, plural, =1{Earn a badge} other{Earn badges}}",
+  "@supportEarnBadges": {"placeholders": {"count": {"type": "int"}}},
+  "supportNewsletterBody": "Get update and release news by email. Subscribe here while signed in and the Herald badge is added to your account; it goes away if you unsubscribe.",
+  "supportNewsletterTierHerald": "Subscribe to the newsletter while signed in",
+  "badgesEarnLink": "Earn badges for free through Support",
+  "newsletterConfirmTitle": "Subscribe to the newsletter?",
+  "newsletterConfirmBody": "Update and release news will be sent to {email}. You can unsubscribe anytime in Settings.",
+  "@newsletterConfirmBody": {"placeholders": {"email": {"type": "String"}}},
+  "badgeAdminTab": "Badges",
+  "badgeSearchHint": "Search by username",
+  "badgeHolders": "Current badge holders",
+  "badgeHoldersEmpty": "No one has a badge yet.",
+  "badgeMember": "Patreon Member",
+  "patreonSettingTitle": "Patreon",
+  "patreonSettingBody": "Link your Patreon account to get your supporter badge automatically. If your Patreon email is the same as your account email, you get it without linking.",
+  "patreonUnlink": "Unlink",
+  "connectionsTitle": "Connections",
+  "connectionsBody": "Link accounts to sign in with them and to get badges automatically. The account you signed up with always stays linked.",
+  "connectionLink": "Link",
+  "connectionSignup": "Sign-up account",
+  "badgesTitle": "Badges",
+  "badgesBody": "Choose which badges appear next to your name. New badges are shown automatically.",
+  "badgesEmpty": "You have no badges yet.",
+  "badgeSourcePatreon": "From Patreon",
+  "badgeStargazer": "Stargazer",
+  "badgePathfinder": "Pathfinder",
+  "badgeContributor": "Contributor",
+  "badgeHerald": "Herald",
+  "badgeSourceManual": "Manual",
+  "badgeSourceGithub": "From GitHub",
+  "badgeSourceNewsletter": "From newsletter",
+  "badgeAdd": "Give badge",
+  "badgeRemoved": "@{user}: {badge} removed",
+  "@badgeRemoved": {"placeholders": {"user": {"type": "String"}, "badge": {"type": "String"}}},
+  "badgeAutoRemoveWarning": "This badge was given automatically ({source}). If you remove it, the next sync from {source} may give it back.",
+  "@badgeAutoRemoveWarning": {"placeholders": {"source": {"type": "String"}}},
+  "githubSettingTitle": "GitHub",
+  "githubSettingBody": "Star the project on GitHub for the Stargazer badge, fork it for Pathfinder; when 2 of your issues are closed as completed you get Contributor. Link your GitHub account so we know it's you (signing in with GitHub links it already).",
+  "badgeMystery": "Mystery Supporter",
+  "badgeUltra": "Ultra Mega Supporter",
+  "badgeUpdated": "@{user}: {badge}",
+  "@badgeUpdated": {
+    "placeholders": {
+      "user": {
+        "type": "String"
+      },
+      "badge": {
+        "type": "String"
+      }
+    }
+  },
+  "promotedEmpty": "No promoted links yet.",
+  "promotedName": "Name",
+  "promotedPickIcon": "Icon image",
+  "promotedInvalid": "Enter a name and a valid http(s) link.",
+  "promotedDeleteConfirm": "Remove \"{label}\" from promoted links?",
+  "@promotedDeleteConfirm": {"placeholders": {"label": {"type": "String"}}},
   "accountRequiredTitle": "Account required",
   "accountRequiredBody": "Sign in to use this. Your worlds, characters and installed packs stay on this device either way.",
   "accountRequiredSignIn": "Sign In",
@@ -2189,8 +2278,8 @@
       }
     }
   },
-  "entityBuiltinNoDelete": "Built-in entries can't be deleted. Edit it first to create a homebrew copy, then delete the copy.",
-  "entityLinkedToPackage": "Linked to package — edits will detach this entity into a homebrew copy.",
+  "entityBuiltinNoDelete": "Built-in entries can't be deleted.",
+  "entityLinkedToPackage": "Linked to package. Editing changes this card here; package updates no longer reach it after that.",
   "lblSource": "Source",
   "entitySourceHint": "e.g. D&D 5e SRD",
   "tagsCommaHint": "comma separated",
@@ -2309,7 +2398,7 @@
     }
   },
   "templateFieldRequired": "required",
-  "templatesSubtitle": "Read-only schema reference. Open a template to inspect its categories and fields.",
+  "templatesSubtitle": "The built-in template is read-only. Copy it, or start from an empty one, to build your own.",
   "templatesEmpty": "No templates available.",
   "templateSummary": "{categories} categories · {fields} fields",
   "@templateSummary": {
@@ -2824,6 +2913,19 @@
     }
   },
   "membersEmpty": "No members yet",
+  "joinRequestsWaiting": "Waiting",
+  "joinRequestsEmpty": "No pending requests",
+  "joinRequestAccept": "Accept",
+  "joinRequestReject": "Reject",
+  "joinRequestSent": "Join request sent to \"{name}\". The DM must approve it.",
+  "@joinRequestSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "joinRequestFailed": "Request could not be sent: this world has too many pending requests.",
   "projectedToPlayer": "Projected to player screen",
   "projClearAll": "Clear all projections",
   "projEmpty": "No projections yet.\nRight-click an image and choose \"Project\" to send it to the player screen.",
@@ -3475,5 +3577,518 @@
   "diceLooksThemes": "Themes",
   "diceLooksOthers": "Others",
   "bmMoveUndo": "Undo move",
-  "bmYourTurn": "Your turn"
+  "bmYourTurn": "Your turn",
+  "templateBadgeBuiltin": "Built-in",
+  "templateMine": "Your templates",
+  "templateMineEmpty": "No templates of your own yet. Copy the built-in template or create an empty one.",
+  "templateNewEmpty": "New empty template",
+  "templateNewEmptyHint": "Starts with the player character category only.",
+  "templateDefaultName": "New template",
+  "templatePlayerCardName": "Player Character",
+  "templateCopyName": "{name} (copy)",
+  "@templateCopyName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "templateActionCopy": "Copy",
+  "templateCopyTitle": "Copy template",
+  "templateNameLabel": "Template name",
+  "templateDeleteAction": "Delete template",
+  "templateDeleteTitle": "Delete template?",
+  "templateDeleteBody": "\"{name}\" will be deleted. Worlds and packages built with it keep their own copy and keep working.",
+  "@templateDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "templateCreated": "Created \"{name}\"",
+  "@templateCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "templateDeleted": "Deleted \"{name}\"",
+  "@templateDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "templateActionFailed": "Something went wrong: {error}",
+  "@templateActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "templateLineageSrd": "Based on D&D 5e (SRD 5.2.1)",
+  "templateBuiltinReadOnly": "Built-in template, read-only. Copy it to edit.",
+  "templateCategoriesBack": "Categories",
+  "tplSaved": "Saved",
+  "tplSaving": "Saving…",
+  "tplSaveFailed": "Not saved",
+  "tplPreview": "Preview",
+  "tplLayout": "Layout",
+  "tplPreviewSample": "Sample card",
+  "tplSectionTemplate": "Template",
+  "tplInfo": "Details",
+  "tplPlayerCard": "Player card",
+  "tplCategories": "Categories",
+  "tplAddCategory": "Add category",
+  "tplCategoryName": "Category name",
+  "tplNewCategoryName": "New category",
+  "tplCategorySettings": "Category settings",
+  "tplNoCategory": "Pick a category on the left.",
+  "tplAddGroup": "Add group",
+  "tplGroupName": "Group name",
+  "tplNewGroupName": "New group",
+  "tplGroupSettings": "Group settings",
+  "tplColumns": "{count} col",
+  "@tplColumns": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tplColumnCount": "Columns",
+  "tplCollapsed": "Start collapsed",
+  "tplMoveFields": "Move fields to",
+  "tplMove": "Move",
+  "tplUngroupedHint": "Fields outside a group show here.",
+  "tplGroupEmpty": "No fields yet. Drag one here.",
+  "tplDragHandle": "Drag to reorder",
+  "tplAddField": "Add field",
+  "tplPaletteHint": "Click to add to the selected group, or drag onto the layout.",
+  "tplFieldLabel": "Label",
+  "tplFieldKey": "Key",
+  "tplFieldKeyHint": "Made from the first label; never changes.",
+  "tplStyle": "Style",
+  "tplList": "Holds several values",
+  "tplHelpText": "Help text",
+  "tplDefault": "Default value",
+  "tplRequired": "Required",
+  "tplRequiredHint": "Warns when empty; never blocks saving.",
+  "tplVisibility": "Visible to",
+  "tplVisShared": "Everyone",
+  "tplVisDm": "DM only",
+  "tplVisPrivate": "Private",
+  "tplWidth": "Width (columns)",
+  "tplGroup": "Group",
+  "tplPlaceholder": "Placeholder",
+  "tplMaxLength": "Max length",
+  "tplMin": "Min",
+  "tplMax": "Max",
+  "tplOptions": "Options",
+  "tplAddOption": "Add option",
+  "tplTargets": "Links to",
+  "tplTargetsAny": "None selected = any category.",
+  "tplExtensions": "Allowed extensions",
+  "tplExtensionsHint": "pdf, png — empty allows all",
+  "tplDeleteField": "Delete field",
+  "tplDeleteFieldBody": "\"{name}\" will be removed from the template. Values already in cards are kept, hidden.",
+  "@tplDeleteFieldBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tplDeleteGroup": "Delete group",
+  "tplDeleteGroupBody": "\"{name}\" will be removed. Its fields are kept and move to Properties.",
+  "@tplDeleteGroupBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tplDeleteCategory": "Delete category",
+  "tplDeleteCategoryBody": "\"{name}\" will be removed from the template. Its cards in worlds are not deleted, only hidden.",
+  "@tplDeleteCategoryBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tplPlayerCardLocked": "The player card can't be deleted; its name, icon and color can change.",
+  "tplColor": "Color",
+  "tplFilters": "Filter fields",
+  "tplFiltersHint": "Offered as filters in the card list.",
+  "tplSections": "Can be used in",
+  "tplSectionWorldmap": "World map",
+  "tplSectionMindmap": "Mind map",
+  "tplSectionProjection": "Projection",
+  "tplName": "Name",
+  "tplDescription": "Description",
+  "tplVersion": "Version",
+  "tplTypeChangeTitle": "Change style?",
+  "tplTypeChangeIncompatible": "Existing values can't be read as {style}. A new field with a new key replaces this one; old values stay hidden in the cards.",
+  "@tplTypeChangeIncompatible": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      }
+    }
+  },
+  "tplTypeChangeLossy": "Cards linking several cards keep only the first one.",
+  "tplChange": "Change",
+  "tplLegacyBadge": "SRD type",
+  "tplLegacyHint": "Kept from the SRD. Until its own style arrives, only label, group, width and visibility change.",
+  "tplStyleText": "Text",
+  "tplStyleTextHint": "One line of text",
+  "tplStyleTextarea": "Long text",
+  "tplStyleTextareaHint": "Several lines of plain text",
+  "tplStyleMarkdown": "Markdown",
+  "tplStyleMarkdownHint": "Formatted text; @ links cards",
+  "tplStyleInteger": "Whole number",
+  "tplStyleIntegerHint": "e.g. XP, AC",
+  "tplStyleFloat": "Decimal number",
+  "tplStyleFloatHint": "e.g. weight",
+  "tplStyleBoolean": "Checkbox",
+  "tplStyleBooleanHint": "Yes or no",
+  "tplStyleEnum": "Choice",
+  "tplStyleEnumHint": "One of fixed options",
+  "tplStyleDate": "Date",
+  "tplStyleDateHint": "A calendar date",
+  "tplStyleTags": "Tags",
+  "tplStyleTagsHint": "Free list of tags",
+  "tplStyleDice": "Dice",
+  "tplStyleDiceHint": "A roll like 2d6+3",
+  "tplStyleImage": "Image",
+  "tplStyleImageHint": "A picture, e.g. a portrait",
+  "tplStyleImagePerEra": "Era image",
+  "tplStyleImagePerEraHint": "One image per world map era",
+  "tplStyleFile": "File",
+  "tplStyleFileHint": "An attached file or PDF",
+  "tplStyleRelation": "Card link",
+  "tplStyleRelationHint": "Links to other cards",
+  "tplOrder": "Order",
+  "tplMoveUp": "Move up",
+  "tplMoveDown": "Move down",
+  "tplTier": "Tier",
+  "tplTierHint": "The group the category sits in on the codex sidebar.",
+  "tplTier0": "Tier 0 — Lookups",
+  "tplTier1": "Tier 1 — Content",
+  "tplTier2": "Tier 2 — DM",
+  "tplMapIcon": "Map icon",
+  "freeWorldNoMultiplayer": "Worlds with your own template can't go multiplayer yet: players would get the built-in sheet instead of yours.",
+  "freeTemplateBetaBadge": "Beta",
+  "freeTemplateBetaTooltip": "Your own templates are a beta feature: their format may still change. Your data carries over, but keep a .dmtz backup.",
+  "freeInstallTitle": "Different template",
+  "freeInstallBody": "This package was made with a different template. Cards and fields are matched by their keys. Nothing is lost: the data below stays in the package, it just isn't shown in this world.",
+  "freeInstallCategories": "Categories not in this world (their cards aren't shown)",
+  "freeInstallFields": "Fields not in this world (their data isn't shown)",
+  "freeInstallAnyway": "Install anyway",
+  "freePackageNoOnline": "Packages with your own template stay on this device: they can't go online or to the marketplace.",
+  "tplStyleTable": "Table",
+  "tplStyleTableHint": "Rows under columns you define: skills, senses",
+  "tplStyleStatTable": "Stat table",
+  "tplStyleStatTableHint": "Scores and their modifiers",
+  "tplStats": "Stats",
+  "tplStatLabel": "Label",
+  "tplAddStat": "Add stat",
+  "tplStatBase": "Base value",
+  "tplStatBaseHint": "The modifier is 0 at this value",
+  "tplStatStep": "Step",
+  "tplStatStepHint": "Points per ±1",
+  "tplShowModifier": "Show modifier",
+  "tplShowModifierHint": "Off: values only, e.g. a species' bonuses",
+  "tplRows": "Rows",
+  "tplRowsFree": "Free",
+  "tplRowsFixed": "Fixed",
+  "tplRowsHint": "Fixed: the template writes the rows, cards fill them in. Free: each card adds its own rows.",
+  "tplTableColumns": "Columns",
+  "tplAddColumn": "Add column",
+  "tplColumnLabel": "Column label",
+  "tplColumnType": "Column type",
+  "tplDeleteColumn": "Delete column",
+  "tplColNumber": "Number",
+  "tplColLocked": "From the template",
+  "tplColLockedHint": "Cards cannot change it",
+  "tplTemplateRows": "Template rows",
+  "tplAddRow": "Add row",
+  "tplStyleSkillTable": "Skill table",
+  "tplStyleSkillTableHint": "Skills or saving throws: marks, a stat and the total",
+  "tplSkillStats": "Stats from",
+  "tplSkillStatsFirst": "The category's first stat table",
+  "tplSkillBonus": "A mark adds",
+  "tplSkillBonusHint": "Proficient adds it once, expertise once more",
+  "tplSkillBonusNone": "Nothing",
+  "tplSkillRowStat": "Stat",
+  "tplSkillNameEditable": "A card may rename a row",
+  "tplSkillStatEditable": "A card may pick another stat",
+  "tplPresets": "Presets",
+  "tplPresetHint": "Set up once, add to many categories",
+  "tplAddPreset": "New preset",
+  "tplPreset": "Preset",
+  "tplPresetFormHint": "Every field added from it takes these settings. Card values stay each card's own.",
+  "tplPresetUsedIn": "Used in",
+  "tplPresetUnused": "Not in any category yet. Add it from the palette.",
+  "tplCopyPreset": "Copy preset",
+  "tplDeletePreset": "Delete preset",
+  "tplDeletePresetBody": "\"{name}\" will be deleted. The fields bound to it ({count}) stay as independent copies.",
+  "@tplDeletePresetBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tplBoundTo": "Preset: {name}",
+  "@tplBoundTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tplBoundHint": "Its settings come from the preset; edit them under Presets. Card values stay each card's own.",
+  "tplUnlink": "Break link",
+  "tplSaveAsPreset": "Save as preset",
+  "tplSaveAsPresetHint": "Makes a preset from this field and binds the field to it",
+  "tplPresetAlreadyIn": "This category already has \"{name}\" or a field with its key.",
+  "@tplPresetAlreadyIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "freeDecrease": "Decrease",
+  "freeIncrease": "Increase",
+  "freeMax": "Max",
+  "freePoolEmpty": "Nothing granted yet.",
+  "freePoolRemove": "Remove from the Pool",
+  "freePoolRestore": "Put back removed ({count})",
+  "@freePoolRestore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "freeShortRestDone": "Short rest applied.",
+  "freeLongRestDone": "Long rest applied.",
+  "freeSheetLevel": "Level {level}",
+  "@freeSheetLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "freeNewCharacterName": "New character",
+  "freeNoWizardTitle": "Your own template",
+  "@freeNoWizardTitle": {"description": "Wizard: a world or template with its own template was picked; title of the note before its blank sheet opens."},
+  "freeNoWizardBody": "Your own templates have no creation wizard. A blank character opens on its sheet at level 1; fill it in there.",
+  "tplStyleResource": "Resource",
+  "tplStyleResourceHint": "A current / max counter that rests fill or empty",
+  "tplStyleCombatStats": "Combat stats",
+  "tplStyleCombatStatsHint": "HP / Max HP and the values the encounter shows",
+  "tplStyleLevel": "Level",
+  "tplStyleLevelHint": "The main level that Level tables read",
+  "tplStylePool": "Pool",
+  "tplStylePoolHint": "What the carrier's cards grant that no list takes: resources and the rest",
+  "tplStyleOnce": "This category already has a \"{style}\" field.",
+  "@tplStyleOnce": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      }
+    }
+  },
+  "tplDeleteOwnFieldBody": "Delete \"{label}\" from the player card? Card values stay stored; you can add it back from the palette.",
+  "@tplDeleteOwnFieldBody": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "tplStyleGrants": "Grants",
+  "tplStyleGrantsHint": "What this card passes to whoever takes it: cards, resources, text…",
+  "tplStyleLevelTable": "Level table",
+  "tplStyleLevelTableHint": "What the card gives level by level: text to read and grants",
+  "tplLevelMode": "Level mode",
+  "tplLevelModeHint": "Together: the cards follow the main level. Separate: each card has its own level, and one card of this category goes up at each level up.",
+  "tplLevelSeparate": "Separate",
+  "tplLevelTogether": "Together",
+  "tplLevelListBadge": "Lv",
+  "tplLevelListBadgeHint": "Holds cards of a category with a level table",
+  "tplSummaryChips": "Character card",
+  "tplSummaryChipsHint": "What character cards and the character sheet's header show, in this order, each with its icon.",
+  "tplChipIcon": "Icon",
+  "tplNeedsOwnField": "This template needs a \"{field}\" field on the player card.",
+  "@tplNeedsOwnField": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "tplDeleteOwnFieldUsers": "Delete \"{label}\" from the player card? These categories use it: {users}. Card values stay stored; you can add it back from the palette.",
+  "@tplDeleteOwnFieldUsers": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "users": {
+        "type": "String"
+      }
+    }
+  },
+  "tplGrantsCardHint": "Each card fills in its own grants on its card screen.",
+  "tplLevelTableCardHint": "Each card fills in its own rows on its card screen. The level mode is in the category settings.",
+  "freeGrantsEmpty": "Grants nothing.",
+  "freeGrantAdd": "Add a grant",
+  "freeGrantCard": "Card",
+  "freeGrantPickCard": "Choose a card",
+  "freeGrantTarget": "Goes into",
+  "freeGrantTargetAuto": "The first list for its category",
+  "freeGrantTargetNone": "No grant",
+  "freeGrantNoTarget": "No list takes cards of this category. Add a Card link that targets it in the template editor.",
+  "freeGrantMaxOpen": "Empty: the player enters it",
+  "freeLevelText": "Text",
+  "freeLevelRowAdd": "Add row",
+  "freeLevelReached": "Reached",
+  "freeGrantedFrom": "From {name} · level {level}",
+  "@freeGrantedFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "freeGrantedFromCard": "From {name}",
+  "@freeGrantedFromCard": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "freeLevelUpTitle": "Level {from} → {to}",
+  "@freeLevelUpTitle": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "freeLevelUpPick": "{category}: which card levels up?",
+  "@freeLevelUpPick": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "freeLevelUpNew": "+ Add a new one ({category})",
+  "@freeLevelUpNew": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "freeLevelUpNone": "No card to choose; the main level goes up.",
+  "freeSummaryTitle": "Summary",
+  "freeSummaryLevel": "Level {level} — summary",
+  "@freeSummaryLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "freeSummaryNothing": "Nothing new at this level.",
+  "freeSummaryAdded": "Cards added",
+  "freeSummaryPool": "Into the pool",
+  "freeSummaryReads": "To read",
+  "freeSummaryResources": "Resources",
+  "freeSummaryHomeless": "No place for these cards: no list takes them and there is no pool",
+  "freeRemoveGrantedTitle": "Remove granted cards?",
+  "freeRemoveGrantedBody": "Nothing grants these any more: {names}. Remove them?",
+  "@freeRemoveGrantedBody": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "freeLevelsTitle": "Levels",
+  "freeMainLevel": "Main level",
+  "tplRestFill": "Fill",
+  "tplRestEmpty": "Empty",
+  "tplRestKeep": "Leave as is",
+  "tplRestShort": "On a short rest",
+  "tplRestLong": "On a long rest",
+  "tplResourceDisplay": "Display",
+  "tplDisplayNumber": "Number",
+  "tplDisplayBoxes": "Boxes",
+  "tplResourceMaxHint": "The max is entered on each card.",
+  "tplCombatCards": "Card list",
+  "tplCombatEncounter": "Show in the encounter",
+  "tplCombatWidth": "Encounter width",
+  "tplCombatWidthHint": "Empty: default",
+  "tplCombatEditable": "Editable",
+  "tplCombatHp": "HP / Max HP",
+  "tplCombatHpHint": "Always there and always in the encounter",
+  "tplCombatValues": "Values",
+  "tplCombatAddValue": "Add value",
+  "tplGuide": "Creation guide",
+  "tplGuideSteps": "Steps",
+  "tplGuideHint": "Shown step by step to a player making a new character: each step scrolls to its field, if it has one, and shows its text. Fields tagged Lv link cards with a Level table; put them first.",
+  "tplGuideAddStep": "Add step",
+  "tplGuideNoField": "No field",
+  "tplGuideFieldGone": "Field removed",
+  "tplGuideText": "Text (markdown)",
+  "tplEncounter": "Encounter & map",
+  "tplEncounterHint": "Columns come from the chosen Combat stats preset: every value with “Show in the encounter” on, and HP.",
+  "tplEncounterNoPresets": "The encounter needs a Combat stats preset. Add one under Presets.",
+  "tplEncounterPickPreset": "Choose the Combat stats preset the encounter reads.",
+  "tplEncounterPreset": "Combat stats preset",
+  "tplEncounterCategories": "Categories in the encounter",
+  "tplEncounterPlayerAlways": "Player cards always join.",
+  "tplEncounterNeedsBlock": "The encounter needs the Combat stats preset.",
+  "tplEncounterSort": "Sort by",
+  "tplEncounterSortNone": "None",
+  "tplEncounterSortDirection": "Order",
+  "tplEncounterSortHint": "A Number or Dice value of the preset; Roll initiative rolls it.",
+  "tplEncounterSortDesc": "High to low",
+  "tplEncounterSortAsc": "Low to high",
+  "tplEncounterSortDice": "Dice added to the value",
+  "tplEncounterSortDiceHint": "e.g. 1d20. Without it there is no roll button.",
+  "tplBattlemapFields": "Battle map images",
+  "tplBattlemapFieldsHint": "Image fields a battle map can be picked from.",
+  "tplBattlemapNone": "No category has an image field.",
+  "tplTrailColorHint": "Movement trails: player cards green, other cards their category colour.",
+  "freeGuide": "Guide",
+  "freeGuideStep": "Step {n} / {total}",
+  "@freeGuideStep": {
+    "placeholders": {
+      "n": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  }
 }

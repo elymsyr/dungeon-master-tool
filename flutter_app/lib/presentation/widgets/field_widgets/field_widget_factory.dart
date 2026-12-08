@@ -6,11 +6,12 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import '../../theme/markdown_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../application/character_creation/caster_progression.dart';
 import '../../../application/character_creation/cr_calculator.dart';
 import '../../../application/providers/campaign_provider.dart';
+import '../../../application/providers/entity_provider.dart'
+    show worldSchemaProvider;
 import '../../../application/providers/rule_config_provider.dart';
 import '../../../application/providers/ui_state_provider.dart';
 import '../../../application/services/entity_image_upload.dart';
@@ -22,6 +23,10 @@ import '../../../domain/entities/entity.dart';
 import '../../../domain/entities/map_data.dart';
 import '../../../domain/entities/schema/dnd5e_constants.dart';
 import '../../../domain/entities/schema/field_schema.dart';
+import '../../../domain/services/free_grants.dart' show GrantResult;
+import '../../../domain/services/free_template.dart' show isFreeTemplate;
+import '../../../domain/services/free_field_styles.dart'
+    show isCombatBlock;
 import '../../../domain/value_objects/asset_ref.dart';
 import '../../dialogs/entity_selector_dialog.dart';
 import '../../screens/map/world_map_notifier.dart';
@@ -32,9 +37,12 @@ import '../dice/dice_log.dart';
 import '../markdown_text_area.dart';
 import '../quota_snackbar.dart';
 import 'entity_link.dart';
+import 'free_grant_widgets.dart';
+import 'free_style_field_widgets.dart';
 import 'structured_list_field_widgets.dart';
 import '../../l10n/app_localizations.dart';
 import '../srd_text.dart';
+import '../../utils/external_link.dart';
 
 /// Resolve a relation field value to an entity UUID. Handles three formats
 /// stored in `fields`:
@@ -111,8 +119,12 @@ String? _relationSubtitle(Entity e) {
 /// tap) supplies the source panel; null source → default routing. The write
 /// itself is [navigateToEntity] in `entity_link.dart` — the single entry point
 /// audit U3 settled on, shared with the structured-list mini fields.
-void _navigateToEntity(WidgetRef ref, String id, String? sourcePanel) =>
-    navigateToEntity(ref, id, sourcePanel: sourcePanel);
+void _navigateToEntity(
+  BuildContext context,
+  WidgetRef ref,
+  String id,
+  String? sourcePanel,
+) => navigateToEntity(ref, id, sourcePanel: sourcePanel, context: context);
 
 /// Schema-driven field widget factory.
 /// Her FieldType için uygun widget döndürür.
@@ -153,6 +165,26 @@ class FieldWidgetFactory {
     /// (untrained penalty, STR speed cut, Stealth disadvantage).
     List<String> combatStatsArmorNotes = const [],
 
+    /// The card's category fields: a free template's skill table finds the
+    /// stat table it reads here (`FieldType.skillTable`).
+    List<FieldSchema> categoryFields = const [],
+
+    /// Free templates: what the carrier's cards grant; the Pool shows it
+    /// (`FieldType.autoResources`, DESIGN §8.7).
+    GrantResult? grants,
+
+    /// Free templates: the level a Level table is reached to on the
+    /// character the card is looked at from (DESIGN §11.8).
+    int? reachedLevel,
+
+    /// Free templates: a line beside cards of a card link list (a granted
+    /// card's giver, a card's own level), by card id.
+    Map<String, String>? itemCaptions,
+
+    /// Free templates: with [readOnly], what changes at the table (a checkbox,
+    /// a resource's current value, HP) stays live; the rest stays read-only.
+    bool play = false,
+
     /// Multi-field patch callback. Used by side-effect widgets (e.g.
     /// `extra_hp` adjusts its own value AND combat_stats.{hp,max_hp}
     /// atomically). Editor merges the patch into the entity fields.
@@ -186,6 +218,7 @@ class FieldWidgetFactory {
             ref: ref,
             panelId: panelId,
             entityFields: entityFields,
+            captions: itemCaptions,
           );
         }
         return _ReferenceListFieldWidget(
@@ -197,6 +230,7 @@ class FieldWidgetFactory {
           ref: ref,
           panelId: panelId,
           entityFields: entityFields,
+          captions: itemCaptions,
         );
       }
       if (schema.fieldType == FieldType.image) {
@@ -290,6 +324,16 @@ class FieldWidgetFactory {
         readOnly: readOnly,
         onChanged: onChanged,
       ),
+      // A free template's block carries settings (DESIGN §8.6).
+      FieldType.combatStats when isCombatBlock(schema) => CombatBlockFieldWidget(
+        schema: schema,
+        value: value,
+        readOnly: readOnly,
+        play: play,
+        onChanged: onChanged,
+        entities: entities,
+        ref: ref,
+      ),
       FieldType.combatStats => _CombatStatsFieldWidget(
         schema: schema,
         value: value,
@@ -310,11 +354,12 @@ class FieldWidgetFactory {
         value: value,
         readOnly: readOnly,
         onChanged: onChanged,
+        ref: ref,
       ),
       FieldType.boolean_ => _BooleanFieldWidget(
         schema: schema,
         value: value,
-        readOnly: readOnly,
+        readOnly: readOnly && !play,
         onChanged: onChanged,
       ),
       FieldType.slot => _SlotFieldWidget(
@@ -465,6 +510,70 @@ class FieldWidgetFactory {
         onChanged: onChanged,
         entities: entities,
         ref: ref,
+      ),
+      FieldType.statTable => StatTableFieldWidget(
+        schema: schema,
+        value: value,
+        readOnly: readOnly,
+        onChanged: onChanged,
+      ),
+      FieldType.table => TableFieldWidget(
+        schema: schema,
+        value: value,
+        readOnly: readOnly,
+        onChanged: onChanged,
+        entities: entities,
+        ref: ref,
+      ),
+      FieldType.resource => ResourceFieldWidget(
+        schema: schema,
+        value: value,
+        readOnly: readOnly,
+        play: play,
+        onChanged: onChanged,
+      ),
+      FieldType.characterLevel => _IntegerFieldWidget(
+        schema: schema,
+        value: value,
+        readOnly: readOnly,
+        onChanged: onChanged,
+      ),
+      FieldType.autoResources => PoolFieldWidget(
+        schema: schema,
+        value: value,
+        readOnly: readOnly,
+        play: play,
+        onChanged: onChanged,
+        grants: grants,
+        entities: entities,
+        ref: ref,
+      ),
+      FieldType.grantHolder => GrantHolderFieldWidget(
+        schema: schema,
+        value: value,
+        readOnly: readOnly,
+        onChanged: onChanged,
+        entities: entities,
+        ref: ref,
+      ),
+      FieldType.progressionTable => LevelTableFieldWidget(
+        schema: schema,
+        value: value,
+        readOnly: readOnly,
+        onChanged: onChanged,
+        entities: entities,
+        ref: ref,
+        reachedLevel: reachedLevel,
+      ),
+      FieldType.skillTable => SkillTableFieldWidget(
+        schema: schema,
+        value: value,
+        readOnly: readOnly,
+        onChanged: onChanged,
+        ref: ref,
+        entityFields: entityFields,
+        entityName: entityName,
+        categoryFields: categoryFields,
       ),
       _ => _TextFieldWidget(
         schema: schema,
@@ -1418,7 +1527,7 @@ class _RelationFieldWidget extends StatelessWidget {
                 ? InkWell(
                     onTap: ref == null || linkedEntity == null
                         ? null
-                        : () => _navigateToEntity(ref!, linkedId, panelId),
+                        : () => _navigateToEntity(context, ref!, linkedId, panelId),
                     onLongPress:
                         entityPreviewHandler(context, ref, linkedId, entities),
                     child: Row(
@@ -1438,7 +1547,13 @@ class _RelationFieldWidget extends StatelessWidget {
                         ),
                         if (subtitle != null) ...[
                           const SizedBox(width: 6),
-                          Text('· $subtitle', style: _fieldEmptyStyle(context)),
+                          Flexible(
+                            child: Text(
+                              '· $subtitle',
+                              style: _fieldEmptyStyle(context),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                         ],
                       ],
                     ),
@@ -2215,6 +2330,9 @@ class _ReferenceListFieldWidget extends StatefulWidget {
   final String? panelId;
   /// Düzenlenen kartın alanları — seçicide öneri bağlamı.
   final Map<String, dynamic>? entityFields;
+  /// Free templates: a line beside a card, by id (FieldWidgetFactory's
+  /// `itemCaptions`).
+  final Map<String, String>? captions;
 
   const _ReferenceListFieldWidget({
     required this.schema,
@@ -2225,6 +2343,7 @@ class _ReferenceListFieldWidget extends StatefulWidget {
     this.ref,
     this.panelId,
     this.entityFields,
+    this.captions,
   });
 
   @override
@@ -2266,6 +2385,11 @@ class _ReferenceListFieldWidgetState extends State<_ReferenceListFieldWidget> {
     final items = _parseItems(value);
     final targetTypes = schema.validation.allowedTypes?.join(', ') ?? 'any';
     final showEquip = schema.hasEquip;
+    // A free template's lists show every card's text, like its Traits.
+    final noDesc =
+        ref != null && isFreeTemplate(ref!.read(worldSchemaProvider))
+        ? const <String>{}
+        : _noInlineDescCats;
 
     // Read-only mode collapses identical rows into a single entry with an
     // "(×N)" suffix. Edit mode keeps each row separate so the close/equip
@@ -2381,7 +2505,7 @@ class _ReferenceListFieldWidgetState extends State<_ReferenceListFieldWidget> {
 
               final linkedEntity = entities?[itemId];
               final description = (linkedEntity != null &&
-                      !_noInlineDescCats.contains(linkedEntity.categorySlug))
+                      !noDesc.contains(linkedEntity.categorySlug))
                   ? linkedEntity.description
                   : '';
               // Indent description to align with the entity name (past the
@@ -2467,7 +2591,7 @@ class _ReferenceListFieldWidgetState extends State<_ReferenceListFieldWidget> {
                             onTap: ref == null || linkedEntity == null
                                 ? null
                                 : () =>
-                                      _navigateToEntity(ref!, itemId, panelId),
+                                      _navigateToEntity(context, ref!, itemId, panelId),
                             onLongPress: entityPreviewHandler(
                                 context, ref, itemId, entities),
                             child: Row(
@@ -2493,9 +2617,9 @@ class _ReferenceListFieldWidgetState extends State<_ReferenceListFieldWidget> {
                                   const SizedBox(width: 6),
                                   Builder(
                                     builder: (ctx) {
-                                      final sub = _relationSubtitle(
-                                        linkedEntity,
-                                      );
+                                      final sub =
+                                          widget.captions?[itemId] ??
+                                          _relationSubtitle(linkedEntity);
                                       if (sub == null) {
                                         return const SizedBox.shrink();
                                       }
@@ -2539,11 +2663,7 @@ class _ReferenceListFieldWidgetState extends State<_ReferenceListFieldWidget> {
                           selectable: !isTouchPlatform,
                           onTapLink: (text, href, title) async {
                             if (href == null) return;
-                            final uri = Uri.tryParse(href);
-                            if (uri != null) {
-                              await launchUrl(uri,
-                                  mode: LaunchMode.externalApplication);
-                            }
+                            await launchExternalLink(href);
                           },
                           styleSheet:
                               dmMarkdownStyle(context).copyWith(
@@ -2615,6 +2735,8 @@ class _InlineRelationListFieldWidget extends StatelessWidget {
   final String? panelId;
   /// Düzenlenen kartın alanları — seçicide öneri bağlamı.
   final Map<String, dynamic>? entityFields;
+  /// Free templates: a line beside a card, by id.
+  final Map<String, String>? captions;
 
   const _InlineRelationListFieldWidget({
     required this.schema,
@@ -2625,6 +2747,7 @@ class _InlineRelationListFieldWidget extends StatelessWidget {
     this.ref,
     this.panelId,
     this.entityFields,
+    this.captions,
   });
 
   /// Ids for a relation **list**. Every envelope goes through
@@ -2655,7 +2778,7 @@ class _InlineRelationListFieldWidget extends StatelessWidget {
   }
   String? _subtitle(String id) {
     final e = entities?[id];
-    return e == null ? null : _relationSubtitle(e);
+    return e == null ? null : captions?[id] ?? _relationSubtitle(e);
   }
 
   Widget _chipLabel(BuildContext context, String id) {
@@ -2716,7 +2839,7 @@ class _InlineRelationListFieldWidget extends StatelessWidget {
               InkWell(
                 onTap: ref == null || entities?[id] == null
                     ? null
-                    : () => _navigateToEntity(ref!, id, panelId),
+                    : () => _navigateToEntity(context, ref!, id, panelId),
                 onLongPress: entityPreviewHandler(context, ref, id, entities),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -2752,7 +2875,7 @@ class _InlineRelationListFieldWidget extends StatelessWidget {
               label: _chipLabel(context, id),
               onPressed: ref == null || entities?[id] == null
                   ? null
-                  : () => _navigateToEntity(ref!, id, panelId),
+                  : () => _navigateToEntity(context, ref!, id, panelId),
               onDeleted: () {
                 final next = List<String>.from(ids)..remove(id);
                 onChanged(next);
@@ -4460,14 +4583,14 @@ class _ProficiencyTableFieldWidget extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(vertical: 2),
                     child: Row(
                       children: [
-                        _ProfDot(
+                        ProficiencyDot(
                           active: proficient,
                           tooltip: L10n.of(context)!.lblProficient,
                           onTap: readOnly
                               ? null
                               : () => _updateRow(i, {'proficient': !proficient}),
                         ),
-                        _ProfDot(
+                        ProficiencyDot(
                           active: expertise,
                           doubled: true,
                           tooltip: L10n.of(context)!.lblExpertise,
@@ -4538,13 +4661,14 @@ class _ProficiencyTableFieldWidget extends ConsumerWidget {
   }
 }
 
-class _ProfDot extends StatelessWidget {
+class ProficiencyDot extends StatelessWidget {
   final bool active;
   final bool doubled;
   final String tooltip;
   final VoidCallback? onTap;
 
-  const _ProfDot({
+  const ProficiencyDot({
+    super.key,
     required this.active,
     required this.tooltip,
     this.doubled = false,
@@ -4588,12 +4712,14 @@ class _DiceFieldWidget extends StatefulWidget {
   final dynamic value;
   final bool readOnly;
   final ValueChanged<dynamic> onChanged;
+  final WidgetRef? ref;
 
   const _DiceFieldWidget({
     required this.schema,
     required this.value,
     required this.readOnly,
     required this.onChanged,
+    this.ref,
   });
 
   @override
@@ -4624,21 +4750,42 @@ class _DiceFieldWidgetState extends State<_DiceFieldWidget> {
     super.dispose();
   }
 
+  /// Rolls the typed notation; null when there is nothing rollable.
+  VoidCallback? _roll(BuildContext context) {
+    final ref = widget.ref;
+    final text = _controller.text;
+    if (ref == null || parseDiceNotation(text) == null) return null;
+    return () => rollDiceNotation(context, ref, text, label: widget.schema.label);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: TextFormField(
-        key: ValueKey('${widget.schema.fieldKey}_dice'),
-        controller: _controller,
-        readOnly: widget.readOnly,
-        decoration: InputDecoration(
-          labelText: widget.schema.label,
-          hintText: 'e.g. 2d6+3',
-          isDense: true,
-          prefixIcon: const Icon(Icons.casino, size: 18),
-        ),
-        onChanged: (v) => widget.onChanged(v),
+      child: ValueListenableBuilder(
+        valueListenable: _controller,
+        builder: (context, _, _) {
+          final roll = _roll(context);
+          return TextFormField(
+            key: ValueKey('${widget.schema.fieldKey}_dice'),
+            controller: _controller,
+            readOnly: widget.readOnly,
+            // View mode: a tap anywhere on the field rolls it.
+            onTap: widget.readOnly ? roll : null,
+            mouseCursor: widget.readOnly && roll != null ? SystemMouseCursors.click : null,
+            decoration: InputDecoration(
+              labelText: widget.schema.label,
+              hintText: 'e.g. 2d6+3',
+              isDense: true,
+              prefixIcon: IconButton(
+                icon: const Icon(Icons.casino, size: 18),
+                tooltip: roll == null ? null : L10n.of(context)!.diceRollerTooltip,
+                onPressed: roll,
+              ),
+            ),
+            onChanged: (v) => widget.onChanged(v),
+          );
+        },
       ),
     );
   }

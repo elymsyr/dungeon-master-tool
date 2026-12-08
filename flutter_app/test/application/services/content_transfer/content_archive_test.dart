@@ -151,6 +151,141 @@ void main() {
     );
   });
 
+  /// Makine A'da Barovia'yı (bir resimle) dışa aktarır.
+  Future<void> exportBarovia() async {
+    final (a, dbA) = await openRoot('makine_a');
+    final artwork = File(p.join(tmp.path, 'indirilenler', 'strahd.png'));
+    await artwork.parent.create(recursive: true);
+    await artwork.writeAsBytes(utf8.encode('strahd-portresi'));
+    await a.read(campaignRepositoryProvider).save(worldId, {
+      'world_name': 'Barovia',
+      'entities': {
+        'e1': {
+          'id': 'e1',
+          'name': 'Strahd',
+          'type': 'npc',
+          'attributes': {'imagePath': artwork.path},
+        },
+      },
+    });
+    await exportContentArchive(
+      codec: a.read(contentCodecProvider),
+      type: ContentItemType.world,
+      id: worldId,
+      path: zipPath,
+    );
+    a.dispose();
+    await dbA.close();
+  }
+
+  /// [zipPath]'in bir kopyası; [edit] manifest ve payload'ı yerinde değiştirir.
+  Future<String> tamper(
+    String name,
+    void Function(Map<String, dynamic> manifest, Map<String, dynamic> payload)
+        edit,
+  ) async {
+    final src = ZipDecoder().decodeBytes(await File(zipPath).readAsBytes());
+    Map<String, dynamic> read(String n) =>
+        jsonDecode(utf8.decode(src.findFile(n)!.readBytes()!))
+            as Map<String, dynamic>;
+    final manifest = read('manifest.json');
+    final payload = read('payload.json');
+    edit(manifest, payload);
+    final out = Archive();
+    for (final f in src.files) {
+      if (f.name == 'manifest.json' || f.name == 'payload.json') continue;
+      out.addFile(ArchiveFile.bytes(f.name, f.readBytes()!));
+    }
+    out.addFile(ArchiveFile.string('manifest.json', jsonEncode(manifest)));
+    out.addFile(ArchiveFile.string('payload.json', jsonEncode(payload)));
+    final path = p.join(tmp.path, 'out', name);
+    await File(path).writeAsBytes(ZipEncoder().encode(out));
+    return path;
+  }
+
+  test('arşivle gelmeyen yerel dosya yolu içe aktarmada düşer', () async {
+    await exportBarovia();
+    final (b, dbB) = await openRoot('makine_b');
+    addTearDown(() async {
+      b.dispose();
+      await dbB.close();
+    });
+
+    // B'nin diskinde, gönderenin tahmin ettiği dosyalar.
+    Future<String> touch(String path) async {
+      await File(path).parent.create(recursive: true);
+      await File(path).writeAsString('gizli');
+      return path;
+    }
+
+    final otherWorldImg =
+        await touch(p.join(AppPaths.worldsDir, 'baska', 'media', 'harita.png'));
+    final otherWorldPdf =
+        await touch(p.join(AppPaths.worldsDir, 'baska', 'files', 'not.pdf'));
+    final privateImg = await touch(p.join(tmp.path, 'resimler', 'ozel.png'));
+    final ownPdf = await touch(p.join(tmp.path, 'belgeler', 'kendi.pdf'));
+    final missing = p.join(tmp.path, 'yok', 'hayal.png');
+
+    final bad = await tamper('kotu.dmtz', (m, payload) {
+      final attrs = ((payload['entities'] as Map)['e1'] as Map)['attributes']
+          as Map;
+      attrs['harita'] = otherWorldImg;
+      attrs['not'] = otherWorldPdf;
+      attrs['ozel'] = privateImg;
+      attrs['kendi'] = ownPdf;
+      attrs['hayal'] = missing;
+      attrs['metin'] = 'bak: ![x](dmt-img:${Uri.encodeComponent(privateImg)})';
+    });
+
+    final archive = await ContentArchive.open(bad);
+    await archive.applyTo(b.read(contentCodecProvider));
+    await archive.close();
+
+    final attrs = (((await b.read(campaignRepositoryProvider).load(worldId))[
+            'entities'] as Map)['e1'] as Map)['attributes'] as Map;
+    expect(attrs['harita'], '', reason: 'başka dünyanın resmi');
+    expect(attrs['not'], '', reason: 'medya kökündeki dosya');
+    expect(attrs['ozel'], '', reason: 'diskteki resim');
+    expect(attrs['metin'], isNot(contains('ozel.png')),
+        reason: 'markdown\'a gömülü resim');
+    expect(attrs['kendi'], ownPdf,
+        reason: 'medya kökü dışındaki resim olmayan yola dokunulmaz');
+    expect(attrs['hayal'], missing, reason: 'diskte olmayan yol zararsız');
+    expect(p.isWithin(AppPaths.worldsDir, attrs['imagePath'] as String), isTrue,
+        reason: 'arşivle gelen resim kalmalı');
+  });
+
+  test('bildirdiğinden büyük medya diske yazılmaz', () async {
+    await exportBarovia();
+    final (b, dbB) = await openRoot('makine_b');
+    addTearDown(() async {
+      b.dispose();
+      await dbB.close();
+    });
+
+    late String mediaPath;
+    final bomb = await tamper('bomba.dmtz', (m, _) {
+      final media = (m['media'] as List).cast<Map<String, dynamic>>();
+      mediaPath = media.first['path'] as String;
+      media.first['size'] = 3;
+    });
+    final archive = await ContentArchive.open(bomb);
+    final result = await archive.applyTo(b.read(contentCodecProvider));
+    await archive.close();
+    expect(result.mediaSkipped, 1);
+    expect(await ContentCodec.resolveMedia(mediaPath)!.exists(), isFalse);
+
+    final huge = await tamper('dev.dmtz', (m, _) {
+      ((m['media'] as List).first as Map)['size'] = kMaxArchiveMediaBytes + 1;
+    });
+    final big = await ContentArchive.open(huge);
+    await expectLater(
+      big.applyTo(b.read(contentCodecProvider)),
+      throwsA(isA<ContentArchiveException>()),
+    );
+    await big.close();
+  });
+
   test('zip olmayan dosya net hata verir', () async {
     final junk = File(p.join(tmp.path, 'out', 'sahte.dmtz'));
     await junk.writeAsString('bu bir zip değil');

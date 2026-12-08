@@ -26,6 +26,8 @@ import '../../domain/repositories/campaign_repository.dart';
 import '../../core/utils/screen_type.dart';
 import '../dialogs/link_package_dialog.dart';
 import '../dialogs/rule_config_dialog.dart';
+import '../dialogs/template_update_dialog.dart';
+import '../../domain/services/free_template.dart' show isFreeTemplate;
 import 'hub/packages_tab.dart';
 import 'hub/settings_tab.dart';
 import '../l10n/app_localizations.dart';
@@ -143,7 +145,7 @@ class _PackageScreenState extends ConsumerState<PackageScreen> {
               // damage types, ...) and linked content render in every package.
               // The SRD package itself already owns the SRD rows.
               referenceOverlayFor:
-                  packageName == srdCorePackageName ? null : packageName,
+                  isBuiltinPackageName(packageName) ? null : packageName,
             );
           },
         ),
@@ -181,6 +183,12 @@ class _PackageAsCampaignRepo implements CampaignRepository {
   Future<Map<String, dynamic>> loadMetadata(String name) async {
     final meta = _packageNotifier.data?['metadata'];
     return meta is Map ? Map<String, dynamic>.from(meta) : <String, dynamic>{};
+  }
+
+  @override
+  Future<Map<String, dynamic>?> loadSchema(String name) async {
+    final schema = _packageNotifier.data?['world_schema'];
+    return schema is Map ? Map<String, dynamic>.from(schema) : null;
   }
 
   @override
@@ -282,7 +290,15 @@ class _PackageScreenContent extends ConsumerStatefulWidget {
 class _PackageScreenContentState
     extends ConsumerState<_PackageScreenContent> {
   bool _editMode = false;
-  String? _selectedEntityId;
+  String? _selected;
+  int _selectionSeq = 0;
+
+  /// Every selection counts, the same card again too (DatabaseScreen).
+  String? get _selectedEntityId => _selected;
+  set _selectedEntityId(String? id) {
+    _selected = id;
+    _selectionSeq++;
+  }
 
   // Sidebar state
   double _sidebarWidth = 280;
@@ -295,6 +311,10 @@ class _PackageScreenContentState
     super.initState();
     _sidebarWidthNotifier = ValueNotifier(_sidebarWidth);
     HardwareKeyboard.instance.addHandler(_handleGlobalKey);
+    // Free template update check (ROADMAP Faz 5), same as a world's.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) offerTemplateUpdate(context, ref);
+    });
   }
 
   @override
@@ -378,10 +398,15 @@ class _PackageScreenContentState
           icon: const Icon(Icons.arrow_back),
           onPressed: _exitToHub,
         ),
-        title: Row(
+        // Narrow windows leave the title a few pixels next to the actions:
+        // the icon goes first, the name fades.
+        title: LayoutBuilder(
+          builder: (context, box) => Row(
           children: [
-            Icon(Icons.inventory_2, size: 20, color: palette.tabIndicator),
-            const SizedBox(width: 8),
+            if (box.maxWidth > 60) ...[
+              Icon(Icons.inventory_2, size: 20, color: palette.tabIndicator),
+              const SizedBox(width: 8),
+            ],
             Expanded(
               child: Text(
                 widget.packageName,
@@ -392,6 +417,7 @@ class _PackageScreenContentState
               ),
             ),
           ],
+          ),
         ),
         actions: [
           // Undo / Redo
@@ -434,12 +460,12 @@ class _PackageScreenContentState
           const SizedBox(width: 4),
           // PR-SYNC-5: DM-only — share this package into the active world.
           if (ref.watch(hasAccountProvider) &&
-              widget.packageName != srdCorePackageName)
+              !isBuiltinPackageName(widget.packageName))
             _ShareToWorldButton(packageName: widget.packageName),
           // Linked Packages — borrow another package's content instead of
           // duplicating it. Edit mode only; the built-in pack is regenerated
           // from code every boot so it can never hold links.
-          if (_editMode && widget.packageName != srdCorePackageName)
+          if (_editMode && !isBuiltinPackageName(widget.packageName))
             IconButton(
               icon: const Icon(Icons.link, size: 20),
               tooltip: L10n.of(context)!.packageLinksTooltip,
@@ -448,7 +474,10 @@ class _PackageScreenContentState
             ),
           // Rule Settings — template-level numeric rules. Edit mode only;
           // built-in packages are read-only so they never see the button.
-          if (_editMode && widget.packageName != srdCorePackageName)
+          // A free template has no rules engine.
+          if (_editMode &&
+              !isBuiltinPackageName(widget.packageName) &&
+              !isFreeTemplate(widget.schema))
             IconButton(
               icon: const Icon(Icons.tune, size: 20),
               tooltip: L10n.of(context)!.ruleSettingsTitle,
@@ -462,7 +491,7 @@ class _PackageScreenContentState
             ),
           // Edit Mode toggle — disabled for built-in (read-only) packages.
           Builder(builder: (_) {
-            final isBuiltin = widget.packageName == srdCorePackageName;
+            final isBuiltin = isBuiltinPackageName(widget.packageName);
             return IconButton(
               icon: Icon(
                 isBuiltin
@@ -551,6 +580,7 @@ class _PackageScreenContentState
               child: DatabaseScreen(
                 editMode: _editMode,
                 selectedEntityId: _selectedEntityId,
+                selectionSeq: _selectionSeq,
                 onEntitySelected: (id) =>
                     setState(() => _selectedEntityId = id),
               ),

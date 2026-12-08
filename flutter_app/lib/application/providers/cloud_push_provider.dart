@@ -9,6 +9,7 @@ import '../../core/utils/error_format.dart';
 import '../../core/utils/format_bytes.dart';
 import '../../data/database/sync_stamp.dart' show characterScope;
 import '../../domain/entities/online/world_role.dart';
+import '../../domain/entities/schema/world_schema.dart';
 import '../services/cloud_pull_service.dart';
 import '../services/cloud_push_service.dart';
 import '../services/pending_write_buffer.dart';
@@ -224,12 +225,41 @@ class CloudPushPump {
     return _shown(
         id,
         CloudSyncIssue.push,
-        () => _rows.run(() => _logged(
-            'push $id',
-            svc.pushWorld(id,
-                dmOnlyKeys: dmOnlyKeysBySlug(_ref.read(worldSchemaProvider)),
-                full: full,
-                beforeRows: full ? null : (refs) => _uploadNew(id, refs)))));
+        () => _rows.run(() async {
+              final dmOnlyKeys = await _dmOnlyKeysOf(id);
+              // Yanlış listeyle giden satır sırrı açardı: dünya bu tur
+              // gitmez, damga ilerlemez — sonraki tur hepsini götürür.
+              if (dmOnlyKeys == null) {
+                return CloudPushResult(
+                    error: StateError('world schema unreadable: $id'));
+              }
+              return _logged(
+                  'push $id',
+                  svc.pushWorld(id,
+                      dmOnlyKeys: dmOnlyKeys,
+                      full: full,
+                      beforeRows:
+                          full ? null : (refs) => _uploadNew(id, refs)));
+            }));
+  }
+
+  /// Sırrın listesi gönderilen dünyanın KENDİ şemasından. `worldSchemaProvider`
+  /// yalnız açık ve yüklenmiş dünyayı anlatır, yoksa v1 varsayılanına düşer:
+  /// hub'dan multiplayer açılan, [reconcileAll]'ın ya da yeniden denemenin
+  /// gönderdiği dünyada o listeyle `secrets` / `tactics` oyuncuya açılıyordu.
+  /// Okunamazsa null.
+  Future<Map<String, List<String>>?> _dmOnlyKeysOf(String id) async {
+    if (id == _ref.read(activeCampaignProvider) &&
+        _ref.read(activeCampaignProvider.notifier).data != null) {
+      return dmOnlyKeysBySlug(_ref.read(worldSchemaProvider));
+    }
+    try {
+      final raw = await _ref.read(campaignRepositoryProvider).loadSchema(id);
+      return raw == null ? null : dmOnlyKeysBySlug(WorldSchema.fromJson(raw));
+    } catch (e) {
+      debugPrint('CloudSync: şema $id okunamadı: $e');
+      return null;
+    }
   }
 
   CloudSyncStatusNotifier get _status =>

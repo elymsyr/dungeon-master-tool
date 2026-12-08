@@ -73,9 +73,7 @@ final packageListProvider = FutureProvider<List<PackageInfo>>((ref) async {
 final packageMetadataProvider =
     FutureProvider.family<Map<String, dynamic>, String>((ref, packageName) async {
   try {
-    final data = await ref.read(packageRepositoryProvider).load(packageName);
-    final meta = data['metadata'];
-    return meta is Map ? Map<String, dynamic>.from(meta) : <String, dynamic>{};
+    return await ref.read(packageRepositoryProvider).loadMetadata(packageName);
   } catch (_) {
     return <String, dynamic>{};
   }
@@ -158,9 +156,11 @@ class ActivePackageNotifier extends StateNotifier<String?> {
     }
   }
 
-  Future<bool> create(String packageName, {WorldSchema? template}) async {
+  Future<bool> create(String packageName,
+      {WorldSchema? template, bool includeSrd = true}) async {
     try {
-      await _repo.create(packageName, template: template);
+      await _repo.create(packageName,
+          template: template, includeSrd: includeSrd);
       return await load(packageName);
     } catch (e, st) {
       debugPrint('Package create error: $e\n$st');

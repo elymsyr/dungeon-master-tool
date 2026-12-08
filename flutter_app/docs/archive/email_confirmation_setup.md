@@ -20,8 +20,8 @@ signs in with email + password (now confirmed).
 
 The confirm page is hosted on the existing user-pages site
 (`github.com/elymsyr/elymsyr.github.io`, plain static HTML, already served at
-`https://elymsyr.github.io/`). The page lives at `confirm/index.html` in that
-repo → served at **`https://elymsyr.github.io/confirm/`**.
+`https://dungeon-master-tool.com/`). The page lives at `confirm/index.html` in that
+repo → served at **`https://dungeon-master-tool.com/confirm/`**.
 
 Before pushing, edit `confirm/index.html` and replace the two placeholders with
 the **same public values the app is built with**:
@@ -43,9 +43,9 @@ remote — it is **not** part of this repo).
 
 **Authentication → URL Configuration:**
 
-- **Site URL**: set to `https://elymsyr.github.io`
+- **Site URL**: set to `https://dungeon-master-tool.com`
   (this becomes `{{ .SiteURL }}` in the email template, so the confirm link
-  resolves to `https://elymsyr.github.io/confirm/...`).
+  resolves to `https://dungeon-master-tool.com/confirm/...`).
 - **Redirect URLs**: both entries are for OAuth — leave them. No new entry needed
   for email confirmation.
   - `com.elymsyr.dungeonmastertool://auth-callback` — mobile (Android/iOS) deep
@@ -53,7 +53,7 @@ remote — it is **not** part of this repo).
   - `http://localhost:*/auth/callback` — desktop (Windows/Linux/macOS). The desktop
     flow binds a local HTTP server on a **random** port, so the `*` wildcard is
     required; without it Supabase falls back to the Site URL and sign-in lands on
-    `https://elymsyr.github.io/?code=...` instead of returning to the app.
+    `https://dungeon-master-tool.com/?code=...` instead of returning to the app.
 
 ## 3. Supabase dashboard — Confirm-signup email template
 
