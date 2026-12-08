@@ -12,7 +12,7 @@ This is the first stable release of Dungeon Master Tool. You can now build your 
 ### Highlights
 
 - **Your own templates (beta)** — define your own categories, fields, layouts, tables and level tables, and build worlds and packages on them.
-- **Character sheets for your system** — grants, a resource pool, level up, rest buttons and a step-by-step creation guide, all from your template.
+- **Custom Character sheets for your system** — grants, a resource pool, level up, rest buttons and a step-by-step creation guide, all from your template.
 - **SRD 5.2.1 as a free template** — a ready-made template and package you can copy and change.
 - **Join requests** — the DM approves each player who joins with an invite code.
 - **Help wiki** — the in-app help is now a wiki with a contents tree and linked pages.
