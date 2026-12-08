@@ -2,7 +2,7 @@
 
 ## Dungeon Master Tool v20.0.0 — Your Own Rules
 
-**Release date:** December 2026
+**Release date:** 8 December 2026
 **Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/stable-v20.0.0) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
 
 This is the first stable release of Dungeon Master Tool. You can now build your own game system and run a world on it, with character sheets, level up and rests that follow your rules. Players who join an online world are approved by the DM, the help is now a wiki inside the app, and supporters get badges next to their names. Your data is not changed, so this version installs over v19.1.1 and over the v20.0.0 release candidates.
