@@ -412,8 +412,7 @@ class CombatNotifier extends StateNotifier<CombatState>
       stats: snapshotStats,
     );
 
-    _log('Added ${entity.name} (Init: $initMod, AC: $ac, HP: $currentHp/$maxHp)');
-    _pushCombatant(enc, combatant);
+    _pushCombatant(enc, combatant, '(Init: $initMod, AC: $ac, HP: $currentHp/$maxHp)');
   }
 
   /// Free template (DESIGN §14.4): the card's block values become this
@@ -440,11 +439,13 @@ class CombatNotifier extends StateNotifier<CombatState>
               CombatCondition(name: e.name, entityId: e.id),
       ],
     );
-    _log('Added ${entity.name} (Init: $init, HP: ${v.hp}/${v.maxHp})');
-    _pushCombatant(enc, combatant);
+    _pushCombatant(enc, combatant, '(Init: $init, HP: ${v.hp}/${v.maxHp})');
   }
 
-  void _pushCombatant(Encounter enc, Combatant combatant) {
+  /// Adds [added] (numbered if it is a copy) and logs it with [logDetail].
+  void _pushCombatant(Encounter current, Combatant added, String logDetail) {
+    final (enc, combatant) = _numberDuplicates(current, added);
+    _log('Added ${combatant.name} $logDetail');
     _updateEncounter(enc.copyWith(combatants: [...enc.combatants, combatant]));
     _sortByInitiative();
     _saveAndNotify();
@@ -457,6 +458,39 @@ class CombatNotifier extends StateNotifier<CombatState>
       },
       campaignId: _campaignId,
     ));
+  }
+
+  /// Several copies of the same card (two Cultists) get numbered — "Cultist 1",
+  /// "Cultist 2" — so they can be told apart in the table and on the map,
+  /// where tokens show the combatant's name. The unnumbered first copy is
+  /// renamed when the second one arrives; numbering continues after the
+  /// highest number still in the encounter. Player characters are never
+  /// numbered.
+  (Encounter, Combatant) _numberDuplicates(Encounter enc, Combatant added) {
+    final entityId = added.entityId;
+    if (entityId == null || _characterByEntityId(entityId) != null) {
+      return (enc, added);
+    }
+    final same = enc.combatants.where((c) => c.entityId == entityId).toList();
+    if (same.isEmpty) return (enc, added);
+    final base = added.name;
+    final numbered = RegExp('^${RegExp.escape(base)} (\\d+)\$');
+    var next = 0;
+    for (final c in same) {
+      final m = numbered.firstMatch(c.name);
+      if (m != null) next = max(next, int.parse(m.group(1)!));
+    }
+    final renamed = [
+      for (final c in enc.combatants)
+        if (c.entityId == entityId && c.name == base)
+          c.copyWith(name: '$base ${++next}')
+        else
+          c,
+    ];
+    return (
+      enc.copyWith(combatants: renamed),
+      added.copyWith(name: '$base ${next + 1}'),
+    );
   }
 
   void addDirectRow(String name, {Map<String, String> stats = const {}}) {

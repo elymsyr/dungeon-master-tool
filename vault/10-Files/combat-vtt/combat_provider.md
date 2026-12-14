@@ -5,7 +5,7 @@ path: flutter_app/lib/application/providers/combat_provider.dart
 layer: application
 language: dart
 status: stable
-updated: 2026-10-28
+updated: 2026-12-14
 tags: [file]
 ---
 # `combat_provider.dart`
@@ -39,6 +39,7 @@ tags: [file]
 - Auto-added player characters are only the active world's (`c.worldId == worldId`, 2026-10-22 `14566544`): a character with no world no longer joins every world's encounter. The session screen's character list filters the same way.
 - `_loaded` gate (critical anti-data-loss invariant): write paths (`_saveAndNotify`, `createEncounter`) are no-ops until `_loadFromCampaign` consumes real campaign data OR `_isLoadWithoutDataSafe()` confirms safety (world offline → safe; online + `worldInitialSyncSettledProvider` contains worldId → safe; online + sync pending → defer, stays false). Prevents the session-screen auto-create-encounter post-frame from clobbering cloud `combat_state` with an empty payload during the cross-device pre-sync window.
 - `_saveAndNotify` → `_saveSettingsPatch({'combat_state': session})`. The factory routes this through `pendingWriteBufferProvider.schedule(key: 'settings:$worldId:combat_state', kind: WriteKind.combatTick)` — coalesced (timer-reset) read-merge-write; `combatTick` debounce ≈ 500ms. No global `markDirty`, so the old `world_entities` delete+insertAll cycle never fires for combat ticks (F3 row-level).
+- Copy numbering (#106): `_pushCombatant` → `_numberDuplicates` names copies of one card `Cultist 1`, `Cultist 2`; the unnumbered first copy is renamed when the second arrives, numbering continues after the highest left; player characters are never numbered. Covers built-in and free paths (not quick-add rows).
 - `_eventLogCap = 500`: `_log` trims oldest entries beyond cap.
 - `_log` only mutates state — persistence is the caller's job, and every internal caller (`createEncounter`, `nextTurn`, `rollInitiatives`, `modifyHp`, …) follows it with `_saveAndNotify`. The public `addLog` (manual quick-log entries + dice-roll results) did NOT, so those entries lived only in memory: any `activeCampaignProvider.reload()` — LAN sync apply, cloud restore — re-read `combat_state` from Drift and the log snapped back to the last persisted state. `addLog` now calls `_saveAndNotify` itself.
 - Combatant snapshot is a deep COPY of source stats — it never reads back from the live entity. Handles both v1 schema (`combat_stats` sub-map) and v2 flat schema (`hp_average`/`ac`/`initiative_modifier`/`initiative_score`). Characters preserve live current HP; non-char entities start at full HP.
