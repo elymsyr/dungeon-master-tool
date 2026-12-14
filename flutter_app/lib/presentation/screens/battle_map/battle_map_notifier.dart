@@ -240,6 +240,7 @@ class BattleMapState {
   final bool gridSnap;
   final bool showAllHp;
   final bool hideTokenHud;
+  final bool gridCoordinates;
   final int feetPerCell;
   final int tokenSize;
   final Map<String, double> tokenSizeMultipliers;
@@ -270,6 +271,7 @@ class BattleMapState {
     this.gridSnap = false,
     this.showAllHp = false,
     this.hideTokenHud = false,
+    this.gridCoordinates = false,
     this.feetPerCell = 5,
     this.tokenSize = 50,
     this.tokenSizeMultipliers = const {},
@@ -296,6 +298,7 @@ class BattleMapState {
     bool? gridSnap,
     bool? showAllHp,
     bool? hideTokenHud,
+    bool? gridCoordinates,
     int? feetPerCell,
     int? tokenSize,
     Map<String, double>? tokenSizeMultipliers,
@@ -327,6 +330,7 @@ class BattleMapState {
       gridSnap: gridSnap ?? this.gridSnap,
       showAllHp: showAllHp ?? this.showAllHp,
       hideTokenHud: hideTokenHud ?? this.hideTokenHud,
+      gridCoordinates: gridCoordinates ?? this.gridCoordinates,
       feetPerCell: feetPerCell ?? this.feetPerCell,
       tokenSize: tokenSize ?? this.tokenSize,
       tokenSizeMultipliers: tokenSizeMultipliers ?? this.tokenSizeMultipliers,
@@ -716,6 +720,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
           diagonalRule: state.diagonalRule,
           showAllHp: state.showAllHp,
           hideTokenHud: state.hideTokenHud,
+          gridCoordinates: state.gridCoordinates,
           fogDataBase64: fogB64,
           includeFog: includeFog,
         );
@@ -801,6 +806,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
       'g': '${e.gridSize}/${e.gridVisible}/${e.gridSnap}/${e.feetPerCell}/${e.diagonalRule}',
       'hp': e.showAllHp,
       'hud': e.hideTokenHud,
+      'coords': e.gridCoordinates,
     });
   }
 
@@ -866,6 +872,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
       gridSnap: encounter.gridSnap,
       showAllHp: encounter.showAllHp,
       hideTokenHud: encounter.hideTokenHud,
+      gridCoordinates: encounter.gridCoordinates,
       feetPerCell: encounter.feetPerCell,
       tokenSize: encounter.tokenSize,
       tokenSizeMultipliers: Map<String, double>.from(encounter.tokenSizeMultipliers),
@@ -2290,6 +2297,12 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     _scheduleDrawingsSync();
   }
 
+  void setGridCoordinates(bool v) {
+    state = state.copyWith(gridCoordinates: v);
+    _persistGridSettings();
+    _scheduleDrawingsSync();
+  }
+
   void setGridSize(int size) {
     state = state.copyWith(gridSize: size.clamp(10, 300));
     _persistGridSettings();
@@ -2326,6 +2339,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
       gridSnap: state.gridSnap,
       showAllHp: state.showAllHp,
       hideTokenHud: state.hideTokenHud,
+      gridCoordinates: state.gridCoordinates,
       feetPerCell: state.feetPerCell,
       diagonalRule: state.diagonalRule,
     );

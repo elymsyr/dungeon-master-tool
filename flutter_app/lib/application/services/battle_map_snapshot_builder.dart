@@ -155,6 +155,7 @@ class BattleMapSnapshotBuilder {
       canvasHeight: canvasHeight,
       gridSize: encounter.gridSize,
       gridVisible: encounter.gridVisible,
+      gridCoordinates: encounter.gridCoordinates,
       feetPerCell: encounter.feetPerCell,
       diagonalRule: encounter.diagonalRule,
       // Not `sceneVectorJson`: the raw scene blob carries the GM layer (secret

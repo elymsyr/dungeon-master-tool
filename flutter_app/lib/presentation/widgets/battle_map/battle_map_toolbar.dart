@@ -19,6 +19,7 @@ typedef _ToolbarState = ({
   bool gridSnap,
   bool showAllHp,
   bool hideTokenHud,
+  bool gridCoordinates,
   int gridSize,
   int feetPerCell,
   int tokenSize,
@@ -48,6 +49,7 @@ class BattleMapToolbar extends ConsumerWidget {
       gridSnap: s.gridSnap,
       showAllHp: s.showAllHp,
       hideTokenHud: s.hideTokenHud,
+      gridCoordinates: s.gridCoordinates,
       gridSize: s.gridSize,
       feetPerCell: s.feetPerCell,
       tokenSize: s.tokenSize,
@@ -309,6 +311,27 @@ class BattleMapToolbar extends ConsumerWidget {
               ),
               const SizedBox(width: 4),
               Text(L10n.of(context)!.bmGrid, style: TextStyle(fontSize: 12, color: palette.tabText)),
+            ],
+          ),
+          // Cell coordinates (drawn with the grid)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 20,
+                height: 20,
+                child: Checkbox(
+                  value: mapState.gridCoordinates,
+                  onChanged: mapState.gridVisible
+                      ? (v) => notifier.setGridCoordinates(v ?? false)
+                      : null,
+                  activeColor: palette.tabIndicator,
+                  side: BorderSide(color: palette.tabText.withValues(alpha: 0.5)),
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Text(L10n.of(context)!.bmCoordinates, style: TextStyle(fontSize: 12, color: palette.tabText)),
             ],
           ),
           // Grid columns x rows

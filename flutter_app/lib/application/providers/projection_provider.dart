@@ -384,6 +384,7 @@ class ProjectionController extends StateNotifier<ProjectionState> {
       mapPath: snapshot.mapPath,
       showAllHp: snapshot.showAllHp,
       hideTokenHud: snapshot.hideTokenHud,
+      gridCoordinates: snapshot.gridCoordinates,
       tokenSizeMultipliers: snapshot.tokenSizeMultipliers,
       // A trail goes with its token: hidden (left out of the snapshot) or
       // removed, its path must not stay on the players' screens.
@@ -406,6 +407,7 @@ class ProjectionController extends StateNotifier<ProjectionState> {
       'turnIndex': snapshot.turnIndex,
       'showAllHp': snapshot.showAllHp,
       'hideTokenHud': snapshot.hideTokenHud,
+      'gridCoordinates': snapshot.gridCoordinates,
       'tokenSizeMultipliers': snapshot.tokenSizeMultipliers,
       if (dropTrail) 'trails': [for (final t in merged.trails) t.toJson()],
     });
@@ -505,6 +507,7 @@ class ProjectionController extends StateNotifier<ProjectionState> {
     bool includeFog = false,
     bool showAllHp = false,
     bool hideTokenHud = false,
+    bool gridCoordinates = false,
   }) {
     final current = state.items
         .whereType<BattleMapProjection>()
@@ -524,6 +527,7 @@ class ProjectionController extends StateNotifier<ProjectionState> {
       diagonalRule: diagonalRule,
       showAllHp: showAllHp,
       hideTokenHud: hideTokenHud,
+      gridCoordinates: gridCoordinates,
       fogDataBase64: includeFog ? fogDataBase64 : null,
       clearFog: includeFog && fogDataBase64 == null,
     );
@@ -546,6 +550,7 @@ class ProjectionController extends StateNotifier<ProjectionState> {
       'diagonalRule': diagonalRule,
       'showAllHp': showAllHp,
       'hideTokenHud': hideTokenHud,
+      'gridCoordinates': gridCoordinates,
       if (includeFog) 'fogDataBase64': fogDataBase64,
     });
   }

@@ -51,6 +51,8 @@ abstract class Encounter with _$Encounter {
     /// the initiative sidebar already carries that info. Default off. Rides
     /// combat_state JSON — no Drift column.
     @Default(false) bool hideTokenHud,
+    /// Label every grid cell (A1, B2…) on the DM map and the player view.
+    @Default(false) bool gridCoordinates,
     /// Combatant ids whose tokens are hidden from players. Hidden tokens are
     /// filtered out of the player projection entirely (never sent), and render
     /// ghosted on the DM map so the DM can still see + move them.
