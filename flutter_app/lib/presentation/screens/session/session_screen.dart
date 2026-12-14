@@ -49,7 +49,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   bool? _encounterOpen;
   // Desktop/tablet: width of the encounter panel, dragged from its right edge.
   double _panelWidth = 380;
-  // Phone only: the event log can be hidden from the combat bar.
+  // The event log can be hidden from the combat bar (phone and desktop).
   bool _logVisible = true;
 
   @override
@@ -115,7 +115,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               ),
             ),
           // Event log, over everything.
-          if (!phone || (!open && _logVisible))
+          if (phone ? (!open && _logVisible) : _logVisible)
             Positioned(
               right: 12,
               bottom: max(barBottom + barHeight + 4, kAboveDiceFab),
@@ -330,13 +330,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                 ),
               ),
       ),
-      if (compact)
-        IconButton(
-          onPressed: () => setState(() => _logVisible = !_logVisible),
-          icon: Icon(_logVisible ? Icons.speaker_notes : Icons.speaker_notes_off, size: 18),
-          tooltip: l10n.sessionEventLog,
-          style: compactIcon,
-        ),
+      IconButton(
+        onPressed: () => setState(() => _logVisible = !_logVisible),
+        icon: Icon(_logVisible ? Icons.speaker_notes : Icons.speaker_notes_off, size: 18),
+        tooltip: l10n.sessionEventLog,
+        style: compact ? compactIcon : null,
+      ),
       PopupMenuButton<String>(
         tooltip: l10n.sessionActions,
         icon: const Icon(Icons.more_vert, size: 18),
