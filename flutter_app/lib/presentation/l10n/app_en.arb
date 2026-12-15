@@ -3516,6 +3516,28 @@
     }
   },
   "contentArchiveImporting": "Importing…",
+  "contentArchiveFetchingMedia": "Downloading media {done}/{total}…",
+  "@contentArchiveFetchingMedia": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "contentArchiveExportedWithMissing": "Saved: {path} — {count} media files could not be downloaded and are missing from the file",
+  "@contentArchiveExportedWithMissing": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "startupSavingLocal": "Syncing local writes...",
   "startupConnecting": "Connecting to active world...",
   "guestPromotionDone": "Your guest worlds, characters and packages were moved into your account.",

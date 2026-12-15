@@ -77,7 +77,7 @@ void main() {
         id: t.schemaId,
         path: zipPath,
       ),
-      isTrue,
+      isNotNull,
     );
     // The built-in template is not an exportable item.
     expect(
@@ -87,7 +87,7 @@ void main() {
         id: builtinDnd5eV2SchemaId,
         path: p.join(tmp.path, 'out', 'builtin.dmtz'),
       ),
-      isFalse,
+      isNull,
     );
     a.dispose();
     await dbA.close();
@@ -134,7 +134,7 @@ void main() {
         id: worldId,
         path: zipPath,
       ),
-      isTrue,
+      isNotNull,
     );
     a.dispose();
     await dbA.close();
@@ -189,7 +189,7 @@ void main() {
         id: row!.id,
         path: zipPath,
       ),
-      isTrue,
+      isNotNull,
     );
     a.dispose();
     await dbA.close();

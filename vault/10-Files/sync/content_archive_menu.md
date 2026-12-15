@@ -5,7 +5,7 @@ path: flutter_app/lib/presentation/widgets/content_archive_menu.dart
 layer: presentation
 language: dart
 status: active
-updated: 2026-11-26
+updated: 2026-12-15
 tags: [file]
 ---
 
@@ -26,7 +26,8 @@ tags: [file]
 
 **Outputs**
 - Diske `.dmtz` yazar ya da okur; uygulanan içerik [[content_codec]] üzerinden Drift'e iner.
-- Snackbar: `contentArchiveExported` / `contentArchiveImported` / `…WithSkips` / `…Unsupported` / `…Failed`.
+- Snackbar: `contentArchiveExported` / `contentArchiveExportedWithMissing` (indirilemeyen resim sayısı) / `contentArchiveImported` / `…WithSkips` / `…Unsupported` / `…Failed`.
+- Export sırasında eksik resim indirmesi yükleme kartında `contentArchiveFetchingMedia(done, total)` + ilerleme çubuğu olarak görünür; indirme bitince mesaj `contentArchiveExporting`'e döner (2026-12-15).
 
 ## Dependencies & Links
 - Depends on: [[content_archive]], [[content_codec]], [[content_item]]

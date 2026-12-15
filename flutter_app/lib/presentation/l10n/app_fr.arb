@@ -2298,6 +2298,8 @@
   "adminRemovingBundledWorlds": "Suppression des mondes inclus…",
   "contentArchiveExporting": "Exportation de « {name} »...",
   "contentArchiveImporting": "Importation…",
+  "contentArchiveFetchingMedia": "Téléchargement des médias {done}/{total}…",
+  "contentArchiveExportedWithMissing": "Enregistré : {path} — {count} fichiers multimédias n'ont pas pu être téléchargés et manquent dans le fichier",
   "startupSavingLocal": "Écriture des modifications locales...",
   "startupConnecting": "Connexion au monde actif...",
   "guestPromotionDone": "Vos mondes, personnages et paquets invités ont été transférés dans votre compte.",

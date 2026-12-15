@@ -85,7 +85,11 @@ Future<void> writeContentArchive({
   // dosya import tarafında "eksik" diye sayılmasın.
   final present = <ContentMediaEntry, File>{};
   for (final m in item.media) {
-    final f = ContentCodec.resolveMedia(m.path);
+    // `source`: baytlar store yolunda değil, özgün dosyada (bkz.
+    // [ContentMediaEntry.source]). Hedef yol yine [m.path].
+    final f = m.source != null
+        ? File(m.source!)
+        : ContentCodec.resolveMedia(m.path);
     if (f != null && await f.exists()) present[m] = f;
   }
 
@@ -116,24 +120,46 @@ Future<void> writeContentArchive({
   }
 }
 
-/// Seçili item'ı bulup `.dmtz` yazar. Item yoksa false.
+/// Export sonucu — kullanıcıya ne olduğunu söylemek için.
+class ContentArchiveExportResult {
+  const ContentArchiveExportResult({
+    required this.ref,
+    required this.missingMedia,
+  });
+
+  final ContentItemRef ref;
+
+  /// Payload'ın işaret ettiği ama ne bu cihazda ne bulutta bulunabildiği için
+  /// arşive **giremeyen** uzak resim sayısı (çevrimdışı, bulutta yok). Export
+  /// yine başarılı; bu resimler karşı cihazda açılmaz.
+  final int missingMedia;
+}
+
+/// Seçili item'ı bulup `.dmtz` yazar. Item yoksa null.
 ///
 /// [id] varsa onunla, yoksa [name] ile eşleşir — paket listesi (`PackageInfo`)
 /// id taşımıyor, dünya ve paket isimleri ise benzersiz.
-Future<bool> exportContentArchive({
+///
+/// Önbellekte olmayan bulut resimleri yazmadan önce indirilir;
+/// [onMediaProgress] onun ilerlemesini bildirir (bkz. [ContentCodec.loadItem]).
+Future<ContentArchiveExportResult?> exportContentArchive({
   required ContentCodec codec,
   required ContentItemType type,
   required String path,
   String? id,
   String? name,
+  MediaFetchProgress? onMediaProgress,
 }) async {
   final ref = (await codec.buildManifest()).firstWhereOrNull((r) =>
       r.type == type && (id != null ? r.id == id : r.name == name));
-  if (ref == null) return false;
-  final item = await codec.loadItem(ref);
-  if (item == null) return false;
+  if (ref == null) return null;
+  final item = await codec.loadItem(ref, onMediaProgress: onMediaProgress);
+  if (item == null) return null;
   await writeContentArchive(item: item, path: path);
-  return true;
+  return ContentArchiveExportResult(
+    ref: ref,
+    missingMedia: item.missingMedia,
+  );
 }
 
 /// Bir `.dmtz` dosyasının açık hâli.
