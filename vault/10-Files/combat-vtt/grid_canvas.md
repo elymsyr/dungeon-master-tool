@@ -53,4 +53,4 @@ tags: [file]
 ## Notes
 - PATH CORRECTION: requested glob `**/battle_map/grid_canvas.dart` does not exist. Note kept as `grid_canvas.md` so existing wikilinks resolve, but it documents `flutter_app/lib/presentation/screens/battle_map/battle_map_painter.dart` (the actual main grid render widget). Related files in the same dir: `battle_map_screen.dart`, `battle_map_notifier.dart`, `render/aoe_render.dart`.
 
-- 2026-12-14 (#105): optional cell coordinates (A1, B2…), `Encounter.gridCoordinates`, off by default, drawn only with the grid. One painter, `widgets/battle_map/grid_coordinates.dart`, serves `BattleMapPainter` and the player view so both name cells identically; labels are skipped below 18 screen px per cell.
+- 2026-12-14 (#105): optional chessboard-style coordinates (letters along the top edge, numbers along the left edge, both pinned to the visible part of the map), `Encounter.gridCoordinates`, off by default, drawn only with the grid. One painter, `widgets/battle_map/grid_coordinates.dart`, serves `BattleMapPainter` and the player view so both name cells identically; labels are skipped below 18 screen px per cell.
