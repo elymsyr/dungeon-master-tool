@@ -412,6 +412,37 @@ void main() {
       expect(added.init, 2);
     });
 
+    test('copies of one card are numbered, after the highest number left', () {
+      const monster = Entity(id: 'm1', name: 'Wolf', categorySlug: 'monster');
+      final n = _createNotifier(getEntities: () => {'m1': monster});
+      n.loadSessionState(_toJsonPrimitives({
+        'encounters': [const Encounter(id: 'e1', name: 'Fight').toJson()],
+        'active_encounter_id': 'e1',
+        'event_log': <String>[],
+        'session_notes': '',
+      }));
+      List<String> names() => _state(n)
+          .activeEncounter!
+          .combatants
+          .map((c) => c.name)
+          .toList();
+
+      n.addCombatantFromEntity('m1');
+      expect(names(), ['Wolf']);
+
+      n.addCombatantFromEntity('m1');
+      n.addCombatantFromEntity('m1');
+      expect(names(), unorderedEquals(['Wolf 1', 'Wolf 2', 'Wolf 3']));
+
+      n.deleteCombatant(_state(n)
+          .activeEncounter!
+          .combatants
+          .firstWhere((c) => c.name == 'Wolf 2')
+          .id);
+      n.addCombatantFromEntity('m1');
+      expect(names(), unorderedEquals(['Wolf 1', 'Wolf 3', 'Wolf 4']));
+    });
+
     test('addCombatantForCharacter starts at the flat modifier, not a roll',
         () {
       const entity = Entity(
