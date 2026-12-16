@@ -1,5 +1,65 @@
 # Release Notes
 
+## Dungeon Master Tool v20.0.1 — Table Helpers
+
+**Release date:** December 2026
+**Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/stable-v20.0.1) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
+
+A small release for the table. The battle map can show chessboard-style grid coordinates, copies of the same monster in an encounter are numbered, and the session event log can be hidden on desktop. A `.dmtz` export of a synced world now carries all its images. Your data is not changed, so this version installs over v20.0.0.
+
+---
+
+### Battle map and combat
+
+#### Grid coordinates
+A new **Coordinates** switch next to **Grid** in the battle map toolbar labels the grid like a chessboard: letters (A, B… Z, AA…) along the top edge and numbers along the left edge. The DM map and the player view show the same labels, so everyone names the same cell. The labels stay on screen while you pan, and they are hidden when cells are too small to read. Off by default.
+
+#### Numbered monster copies
+Adding the same card to an encounter twice now numbers the copies: the first one becomes *Cultist 1* and the new one *Cultist 2*. The numbers show in the combat tracker, on the map tokens and in the event log. Numbering continues after the highest number still in the encounter, so names do not repeat after a deletion. Player characters are never numbered.
+
+#### Event log toggle on desktop
+The show/hide button for the event log in the Session tab now appears on desktop too, so the log no longer has to cover the corner of the battle map.
+
+---
+
+### Smaller improvements
+
+- **l10n** — new keys for the coordinates switch and the export messages in English, Turkish, German and French.
+
+---
+
+### Bug fixes
+
+- **`.dmtz` export** — exporting a synced world from a device that had not opened every image yet left most images out of the file. Missing images are now downloaded during the export, with progress shown on the export card; any that cannot be downloaded are counted in the message at the end instead of being dropped silently.
+
+---
+
+### Upgrade notes
+
+- **App version bump:** `20.0.0` → `20.0.1`.
+- **No data migration.** Installs over v20.0.0.
+- **iOS and macOS:** iOS builds are still not signed with an Apple developer account and macOS builds still need the `xattr` command; the steps are on the website.
+
+---
+
+### Known issues
+
+The full, continuously updated list lives in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Open at the time of this release:
+
+- **Free templates (beta)** — no multiplayer or marketplace; the character creation guide is not translated; item charges are not a pool resource.
+- **Map pin labels and the combat log are not translated**: a map pin keeps the name it had when it was placed, and combat log lines stay in English.
+- **The 3D dice can be slow on some phones**: the dice use a lighter look on phones, but this has not been checked on a real device yet. The first roll from the character sheet, without opening the dice menu first, can pause briefly.
+- **Links inside a copied package point to the original**: in a copy of a package, a link to another card written inside text still opens the card in the source package.
+- **A player's mind map does not reach their second device**: a player's own mind map in a world stays on the device where it was made.
+- **Battle map display toggles are inconsistent**: helpers such as *Show all HP* and *Clean tokens* each behave in their own way. They will be moved to a single standard.
+- **Banning is not possible**: you cannot hide SRD content from players ("there is no Fireball in this world"). Sharing marks only add content. They cannot take it away.
+
+---
+
+*Thanks for playing. Roll well.*
+
+---
+
 ## Dungeon Master Tool v20.0.0 — Your Own Rules
 
 **Release date:** 8 December 2026
