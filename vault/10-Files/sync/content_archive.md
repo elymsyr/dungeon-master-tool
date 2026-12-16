@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/content_transfer/content_archive.dart
 layer: application
 language: dart
 status: active
-updated: 2026-12-03
+updated: 2026-12-15
 tags: [file]
 ---
 
@@ -16,7 +16,7 @@ tags: [file]
 
 ## Inputs / Outputs
 **Inputs**
-- `exportContentArchive(codec, type, path, {id, name})` — seçili item'ı bulup yazar; `id` yoksa `name` ile eşleşir (`PackageInfo` id taşımıyor).
+- `exportContentArchive(codec, type, path, {id, name, onMediaProgress})` — seçili item'ı bulup yazar; `id` yoksa `name` ile eşleşir (`PackageInfo` id taşımıyor). Önbellekte olmayan bulut resimlerini yazmadan önce indirir ([[content_codec]] `_collectContentBlobs`); item yoksa `null`, varsa `ContentArchiveExportResult(ref, missingMedia)` (2026-12-15'e kadar `bool`).
 - `ContentArchive.open(path)` — zip'in JSON girdilerini okur; medya baytları zip'te kalır. JSON girdileri `CappedOutputStream` (`core/utils/capped_decode.dart`) ile parça parça açılır; 256 MB'ı geçen girdi (zip bombası) `unreadable` hatası verir.
 
 **Outputs**
@@ -50,4 +50,6 @@ media/<yol>     baytlar; manifest.data_root'a göreli
 - **ponytail:** aynı yolda farklı içerikli yerel bir dosya varsa üzerine yazılmıyor. Yol `worlds/<isim>/media/...` olduğu için, isim çakışmasından `(2)` olarak açılan bir import yerel dünyanın resmini ezerdi. Tavan: o durumda import edilen kopya yereldeki resmi gösterir. Gerçek çözüm import sırasında dünya klasörünü de yeniden adlandırmak — dünya kimliği işiyle (Faz 2.5) ucuzluyor.
 - Mobilde de kaydetme diyaloğu açılır: arşiv geçici dosyaya yazılır, `FilePicker.saveFile(bytes:)` seçilen konuma kaydeder (bkz. [[content_archive_menu]]).
 - "Kopya olarak içe aktar" **yok**: `world_entities` birincil anahtarı global `{id}` olduğu için yeni id'li bir kopya, upsert sırasında var olan dünyanın entity satırlarını kendine çekerdi. Aynı gizli hata `WorldRepositoryImpl.copy`'de de duruyor.
+- `writeContentArchive` medya girdisinin baytlarını `ContentMediaEntry.source` varsa oradan, yoksa `resolveMedia(path)`'ten okur; zip'teki yol her zaman `path`.
+- Test: `test/application/services/content_transfer/content_archive_missing_media_test.dart` — önbellekte olmayan blob'un indirilip arşive girdiği, özgün dosyanın store'a kopyalanmadan store yoluyla taşındığı, bulunamayanın `missingMedia`'da sayıldığı.
 - Test: `test/application/services/content_transfer/content_archive_test.dart` — export/import **iki farklı `AppPaths.dataRoot`** arasında; resmin baytları ve yeniden yazılan yol doğrulanıyor.

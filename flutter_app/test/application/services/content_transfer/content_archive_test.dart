@@ -79,7 +79,7 @@ void main() {
         id: worldId,
         path: zipPath,
       ),
-      isTrue,
+      isNotNull,
     );
     expect(await File(zipPath).exists(), isTrue);
     a.dispose();

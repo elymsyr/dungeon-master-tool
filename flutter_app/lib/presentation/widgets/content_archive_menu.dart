@@ -123,18 +123,33 @@ class ContentArchiveMenu extends ConsumerWidget {
           : await _savePath(fileName);
       if (out == null) return;
       // Faz 9 — medyalı dünyada saniyeler sürüyor; kullanıcı bekliyor.
-      final ok = await withLoading(
-        ref.read(globalLoadingProvider.notifier),
-        'content-archive-export',
-        l10n.contentArchiveExporting(selectedName ?? p.basename(out)),
+      // Önbellekte olmayan bulut resimleri export sırasında iniyor; overlay
+      // o aşamada "Medya indiriliyor 12/265" gösteriyor.
+      const task = 'content-archive-export';
+      final loading = ref.read(globalLoadingProvider.notifier);
+      final exporting =
+          l10n.contentArchiveExporting(selectedName ?? p.basename(out));
+      final result = await withLoading(
+        loading,
+        task,
+        exporting,
         () => exportContentArchive(
           codec: ref.read(contentCodecProvider),
           type: type,
           path: out,
           id: selectedId,
           name: selectedName,
+          onMediaProgress: (done, total) => loading.update(
+            task,
+            // İndirme bitince zip yazımı sürüyor — mesaj ona dönsün.
+            message: done < total
+                ? l10n.contentArchiveFetchingMedia(done, total)
+                : exporting,
+            progress: total == 0 ? null : done / total,
+          ),
         ),
       );
+      final ok = result != null;
       String? path = out;
       if (mobile) {
         final tmp = File(out);
@@ -152,10 +167,13 @@ class ContentArchiveMenu extends ConsumerWidget {
         }
         if (path == null) return;
       }
+      final missing = result?.missingMedia ?? 0;
       messenger.showSnackBar(SnackBar(
-        content: Text(ok
-            ? l10n.contentArchiveExported(path)
-            : l10n.contentArchiveFailed('${selectedName ?? selectedId}')),
+        content: Text(!ok
+            ? l10n.contentArchiveFailed('${selectedName ?? selectedId}')
+            : missing > 0
+                ? l10n.contentArchiveExportedWithMissing(path, missing)
+                : l10n.contentArchiveExported(path)),
       ));
     } catch (e) {
       messenger

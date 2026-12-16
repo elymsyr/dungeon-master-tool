@@ -2299,6 +2299,8 @@
   "adminRemovingBundledWorlds": "Hazır dünyalar kaldırılıyor…",
   "contentArchiveExporting": "\"{name}\" dışa aktarılıyor...",
   "contentArchiveImporting": "İçe aktarılıyor…",
+  "contentArchiveFetchingMedia": "Medya indiriliyor {done}/{total}…",
+  "contentArchiveExportedWithMissing": "Kaydedildi: {path} — {count} medya dosyası indirilemedi, dosyada eksik",
   "startupSavingLocal": "Yerel kayıtlar yazılıyor...",
   "startupConnecting": "Açık dünyaya bağlanılıyor...",
   "guestPromotionDone": "Misafir olarak oluşturduğun dünyalar, karakterler ve paketler hesabına taşındı.",

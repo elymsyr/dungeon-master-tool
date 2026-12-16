@@ -2299,6 +2299,8 @@
   "adminRemovingBundledWorlds": "Mitgelieferte Welten werden entfernt…",
   "contentArchiveExporting": "\"{name}\" wird exportiert...",
   "contentArchiveImporting": "Wird importiert…",
+  "contentArchiveFetchingMedia": "Medien werden geladen {done}/{total}…",
+  "contentArchiveExportedWithMissing": "Gespeichert: {path} — {count} Mediendateien konnten nicht geladen werden und fehlen in der Datei",
   "startupSavingLocal": "Lokale Änderungen werden geschrieben...",
   "startupConnecting": "Verbindung zur aktiven Welt...",
   "guestPromotionDone": "Deine Gast-Welten, -Charaktere und -Pakete wurden in dein Konto übernommen.",

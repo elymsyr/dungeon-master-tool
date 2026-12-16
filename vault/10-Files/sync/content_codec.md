@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/content_transfer/content_codec.dart
 layer: application
 language: dart
 status: active
-updated: 2026-12-03
+updated: 2026-12-15
 tags: [file]
 ---
 
@@ -23,12 +23,12 @@ tags: [file]
 - Dosya sistemi: `AppPaths.worldsDir / packagesDir / charactersDir`.
 
 **Outputs**
-- Public API: `buildManifest()`, `loadItem(ref)`, `applyItem(item)`, `openMedia`, `resolveMedia`, `hasMedia`, `writeMedia`, `fileSha256`, `userBase`.
+- Public API: `buildManifest()`, `loadItem(ref, {onMediaProgress})`, `applyItem(item)`, `openMedia`, `resolveMedia`, `hasMedia`, `writeMedia`, `fileSha256`, `userBase`.
 - Writes: `campaignRepository.save`, `packageRepository.save`, `characterRepository.save`, `worldsDao.setUpdatedAt`, `packagesDao.setUpdatedAt`; medya dosyaları.
 - Invalidations: `campaignInfoListProvider`, `campaignMetadataProvider(worldId)`, `packageListProvider`, `characterListProvider.refresh()`.
 
 ## Dependencies & Links
-- Depends on: [[content_item]], [[world_merge]], [[worlds_dao]], [[packages_dao]], `ui_state_provider.dart` (`exportWorldUiView` / `importWorldUiView`)
+- Depends on: [[content_item]], [[world_merge]], [[worlds_dao]], [[packages_dao]], `asset_ref_resolver.dart` (export'ta eksik blob indirme), `ui_state_provider.dart` (`exportWorldUiView` / `importWorldUiView`)
 - Used by: [[content_archive]], [[content_archive_menu]]
 - Domain map: [[Sync-and-Realtime]]
 - System flow: [[Sync-and-Realtime]] (`.dmtz`)
@@ -50,8 +50,9 @@ tags: [file]
 - **Bölüm bazlı birleştirme** — dünya alıcıda da varsa `mergeWorldPayloads` (`world_merge.dart`) çağrılır; entity/session/`map_data` damgaları granüler tabloların `updated_at` sütunlarından, settings anahtarları blob içindeki `_section_updated_at`'ten (`_sectionStamps`). Damgalar `extras.section_stamps` ile taşınır. Birleşim sonrası `_restoreSectionStamps` satır damgalarını geri yazar — bulk `save()` hepsini `now()` yapıyor.
 - **`LocalMediaLocalizer.localizeWorldPayload`** — `loadItem` içinde, `_mediaFor`'dan önce. Veri kökü dışındaki ham yollar (`.../Downloads/map.png`) dünyanın `media/` klasörüne kopyalanır ve payload yeniden yazılır; değişiklik olduysa dünya kaydedilir. Bu olmadan battle map / mindmap resimleri taşınmıyordu, çünkü `_mediaFor` yalnız veri kökü altını tarıyor. Bu yalnız **onarım** geçişi: yeni seçimler zaten seçim anında koşulsuz kopyalanıyor (bkz. [[local_media_localizer]]).
 - `_collectContentBlobs` payload'daki `dmt-asset://` / `dmt-public://` / `dmt-content://` ref'lerinin sha'sını çıkarıp (`AssetRef.contentSha`) `cache/content/{sha}.bin` blob'unu da medya listesine ekler. Online dünyada resim baytları dünya klasöründe değil bu önbellekte durduğu için, bunlar olmadan karşı cihazda görsel boş kalıyordu.
+- **Eksik blob export'ta indirilir** (2026-12-15): `cache/content/{sha}.bin` yoksa blob eskiden sessizce atlanıyordu — senkronize dünyada resim tembel olduğundan telefondan alınan export 265 resimden 5'ini taşımıştı. Artık eksik sha'lar `assetRefResolverProvider.resolve` ile 4'erli çözülür (store → [[content_ref_index]] özgün dosyası → bulut). Çözülen dosya store'da değilse (DM'in özgün dosyası) giriş yine store yoluyla, `ContentMediaEntry.source` = özgün yol ile eklenir; store'a kopya yazılmaz. Çözülemeyenler sayılır → `ContentItemPayload.missingMedia`; export başarısız sayılmaz. İlerleme `MediaFetchProgress(done, total)`. `EvictionSweeper` hiçbir yerden tetiklenmediği için indirme ile zip yazımı arasında blob silinme riski yok.
 - `fileSha256` akış üzerinden (`sha256.bind(file.openRead())`), dosya belleğe alınmaz.
 
 ## Notes
 - ponytail: yeniden adlandırma taşınmaz. Silme birleştirmede de yayılmaz — tombstone yok, A'da silinen bir entity B'de duruyorsa geri gelir; veri kaybetmemeyi hayalet satıra tercih ediyoruz.
-- Test: `test/application/services/content_transfer/content_archive_test.dart` (LAN loopback testi Faz 6'da LAN'la birlikte silindi).
+- Test: `test/application/services/content_transfer/content_archive_test.dart` (LAN loopback testi Faz 6'da LAN'la birlikte silindi); eksik blob indirme: `content_archive_missing_media_test.dart`.

@@ -108,12 +108,22 @@ class ContentMediaEntry {
     required this.path,
     required this.sha256,
     required this.size,
+    this.source,
   });
 
   /// `AppPaths.dataRoot`'a göre relatif, POSIX ayırıcılı yol.
   final String path;
   final String sha256;
   final int size;
+
+  /// Yalnız export tarafında: baytların okunacağı mutlak yol, [path]'ten
+  /// farklıysa. Tele yazılmaz.
+  ///
+  /// Bir `dmt-content://` blob'u içerik store'unda değil de bu cihazdaki özgün
+  /// dosyada duruyorsa (DM'in kendi kartı) arşive yine store yoluyla
+  /// (`cache/content/{sha}.bin`) girer — alıcı onu orada arıyor — ama
+  /// baytlar özgün dosyadan okunur. Böylece export store'a kopya yazmıyor.
+  final String? source;
 
   Map<String, dynamic> toJson() => {
         'path': path,
@@ -145,12 +155,18 @@ class ContentItemPayload {
     required this.dataRoot,
     this.media = const [],
     this.extras = const {},
+    this.missingMedia = 0,
   });
 
   final ContentItemRef ref;
   final Map<String, dynamic> payload;
   final String dataRoot;
   final List<ContentMediaEntry> media;
+
+  /// Yalnız export tarafında: payload'ın işaret ettiği ama baytları ne bu
+  /// cihazda ne bulutta bulunabilen uzak medya sayısı. Tele yazılmaz;
+  /// kullanıcıya "şu kadar resim eksik kaldı" demek için.
+  final int missingMedia;
 
   /// `repository.load` blob'unun **dışında** kalan, ama dünyaya ait olan
   /// parçalar: paket kurulum bağlantıları ve UI görünümü (açık kartlar, açık

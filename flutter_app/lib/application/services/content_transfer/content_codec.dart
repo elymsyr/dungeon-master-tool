@@ -21,6 +21,7 @@ import '../../providers/character_provider.dart';
 import '../../providers/package_provider.dart';
 import '../../providers/template_provider.dart';
 import '../../providers/ui_state_provider.dart';
+import '../asset_ref_resolver.dart';
 import '../content_ref_index.dart';
 import '../content_store.dart';
 import '../local_media_localizer.dart';
@@ -127,7 +128,14 @@ class ContentCodec {
 
   /// Bir item'ı tel formatına çevirir: blob + medya listesi + veri kökü.
   /// Item bulunamazsa null.
-  Future<ContentItemPayload?> loadItem(ContentItemRef ref) async {
+  ///
+  /// Payload'daki bulut resimlerinden bu cihazın önbelleğinde olmayanlar
+  /// burada indirilir (bkz. [_collectContentBlobs]); [onMediaProgress] o
+  /// indirmenin ilerlemesini bildirir.
+  Future<ContentItemPayload?> loadItem(
+    ContentItemRef ref, {
+    MediaFetchProgress? onMediaProgress,
+  }) async {
     await _flushPending();
     final Map<String, dynamic> payload;
     var extras = const <String, dynamic>{};
@@ -168,12 +176,18 @@ class ContentCodec {
         payload = json;
     }
 
+    final media = await _mediaFor(
+      ref,
+      [payload, extras],
+      onMediaProgress: onMediaProgress,
+    );
     return ContentItemPayload(
       ref: ref,
       payload: payload,
       dataRoot: userBase,
-      media: await _mediaFor(ref, [payload, extras]),
+      media: media.entries,
       extras: extras,
+      missingMedia: media.missing,
     );
   }
 
@@ -571,22 +585,25 @@ class ContentCodec {
   /// [LocalMediaLocalizer] ile önce dünya klasörüne alınıyor — eskiden
   /// alınmadığı için battle map ve mindmap resimleri karşı cihaza hiç
   /// gitmiyordu.
-  Future<List<ContentMediaEntry>> _mediaFor(
+  ///
+  /// `missing`: payload'ın işaret ettiği ama baytları bulunamayan uzak medya.
+  Future<({List<ContentMediaEntry> entries, int missing})> _mediaFor(
     ContentItemRef ref,
-    List<Object?> payloadTrees,
-  ) async {
+    List<Object?> payloadTrees, {
+    MediaFetchProgress? onMediaProgress,
+  }) async {
     final entries = <ContentMediaEntry>[];
     switch (ref.type) {
       case ContentItemType.world:
         final row = await _db.worldsDao.getById(ref.id);
-        if (row == null) return entries;
+        if (row == null) return (entries: entries, missing: 0);
         await _collectDir(
           Directory(LocalMediaLocalizer.worldDir(row.id)),
           entries,
         );
       case ContentItemType.package:
         final row = await _db.packagesDao.getById(ref.id);
-        if (row == null) return entries;
+        if (row == null) return (entries: entries, missing: 0);
         await _collectDir(
           Directory(LocalMediaLocalizer.packageDir(row.name)),
           entries,
@@ -604,12 +621,17 @@ class ContentCodec {
           entries,
         );
     }
-    await _collectContentBlobs(payloadTrees, entries);
-    return entries;
+    final missing = await _collectContentBlobs(
+      payloadTrees,
+      entries,
+      onProgress: onMediaProgress,
+    );
+    return (entries: entries, missing: missing);
   }
 
   /// Payload'daki bulut ref'lerinin (`dmt-asset://`, `dmt-public://`,
-  /// `dmt-content://`) **baytlarını** da eşlemeye katar.
+  /// `dmt-content://`) **baytlarını** da eşlemeye katar. Bulunamayanların
+  /// sayısını döner.
   ///
   /// Bunlar dünya klasöründe durmuyor: bir resim yüklendiği anda R2/Storage'a
   /// gidiyor ve yerelde yalnız içerik-adresli önbellekte
@@ -618,43 +640,101 @@ class ContentCodec {
   /// taşınmayınca karşı cihaz resmi ancak internete çıkıp indirebiliyordu. Blob'ları da
   /// taşıyınca resim karşı tarafta çevrimdışı açılıyor.
   ///
+  /// **Önbellekte olmayanlar burada indirilir.** Senkronize dünyada resimler
+  /// tembel: bayt ancak kart bu cihazda bir kez açıldıysa önbellekte duruyor.
+  /// Eskiden önbellekte olmayan blob sessizce atlanıyordu — telefondan alınan
+  /// bir export 265 resimden 5'ini taşımıştı. Artık eksik her ref
+  /// [AssetRefResolver] ile çözülüyor (yerel özgün dosya, yoksa bulut).
+  /// Yine de bulunamayan (çevrimdışı, bulutta yok) atlanır ama sayılır; export
+  /// başarısız sayılmaz, kullanıcıya kaç resmin eksik kaldığı söylenir.
+  ///
   /// Blob içerik-adresli olduğu için dosyayı yeniden hash'lemeye gerek yok:
   /// dosya adındaki sha zaten içeriğin hash'i.
-  Future<void> _collectContentBlobs(
+  Future<int> _collectContentBlobs(
     List<Object?> trees,
-    List<ContentMediaEntry> out,
-  ) async {
-    final shas = <String>{};
+    List<ContentMediaEntry> out, {
+    MediaFetchProgress? onProgress,
+  }) async {
+    final refs = <String, String>{}; // sha → ilk görülen ham ref
     for (final tree in trees) {
-      _collectAssetShas(tree, shas);
+      _collectAssetRefs(tree, refs);
     }
-    if (shas.isEmpty) return;
+    if (refs.isEmpty) return 0;
     final store = _ref.read(contentStoreProvider);
-    for (final sha in shas) {
+
+    final absent = <String>[];
+    for (final sha in refs.keys) {
       final file = store.binFor(sha);
-      if (!await file.exists()) continue;
+      if (!await file.exists()) {
+        absent.add(sha);
+        continue;
+      }
       out.add(ContentMediaEntry(
         path: _relToBase(file.path),
         sha256: sha,
         size: (await file.stat()).size,
       ));
     }
+    if (absent.isEmpty) return 0;
+
+    final resolver = _ref.read(assetRefResolverProvider);
+    var done = 0, missing = 0;
+    onProgress?.call(0, absent.length);
+    // 4'erli — marketplace indirmesindeki (`_prefetchMedia`) gerekçeyle:
+    // tek tek yüzlerce resim gereksiz yavaş, hepsini birden açmak worker'ın
+    // rate limit'ine koşar.
+    for (var i = 0; i < absent.length; i += 4) {
+      final slice = absent.sublist(i, (i + 4).clamp(0, absent.length));
+      final entries = await Future.wait(slice.map((sha) async {
+        try {
+          final file = await resolver.resolve(AssetRef(refs[sha]!));
+          if (file == null || !await file.exists()) return null;
+          final bin = store.binFor(sha);
+          // Alıcı blob'u store yolunda arıyor; baytlar başka yerdeyse (özgün
+          // dosya) arşive yine store yoluyla, kaynağı ayrı yazılarak girer.
+          final sameFile = p.equals(file.path, bin.path);
+          return ContentMediaEntry(
+            path: _relToBase(bin.path),
+            sha256: sha,
+            size: (await file.stat()).size,
+            source: sameFile ? null : file.path,
+          );
+        } catch (e) {
+          debugPrint('[ContentCodec] medya indirilemedi $sha: $e');
+          return null;
+        }
+      }));
+      for (final e in entries) {
+        if (e == null) {
+          missing++;
+        } else {
+          out.add(e);
+        }
+      }
+      done += slice.length;
+      onProgress?.call(done, absent.length);
+    }
+    if (missing > 0) {
+      debugPrint('[ContentCodec] $missing/${refs.length} uzak medya '
+          'bulunamadı — arşive girmedi');
+    }
+    return missing;
   }
 
-  /// JSON ağacındaki şema'lı asset ref'lerinin sha'larını toplar.
-  static void _collectAssetShas(Object? node, Set<String> out) {
+  /// JSON ağacındaki şema'lı asset ref'lerini sha'larıyla toplar.
+  static void _collectAssetRefs(Object? node, Map<String, String> out) {
     if (node is String) {
       final ref = AssetRef(node);
       if (ref.isLocal) return;
       final sha = ref.contentSha;
-      if (sha != null) out.add(sha);
+      if (sha != null) out.putIfAbsent(sha, () => node);
     } else if (node is List) {
       for (final v in node) {
-        _collectAssetShas(v, out);
+        _collectAssetRefs(v, out);
       }
     } else if (node is Map) {
       for (final v in node.values) {
-        _collectAssetShas(v, out);
+        _collectAssetRefs(v, out);
       }
     }
   }
@@ -696,6 +776,9 @@ class ContentCodec {
     return await fileSha256(file) == entry.sha256;
   }
 }
+
+/// Export sırasında eksik medya indirmesinin ilerlemesi: `(indirilen, toplam)`.
+typedef MediaFetchProgress = void Function(int done, int total);
 
 final contentCodecProvider =
     Provider<ContentCodec>((ref) => ContentCodec(ref));
