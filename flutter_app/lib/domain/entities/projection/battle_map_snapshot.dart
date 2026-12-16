@@ -20,6 +20,7 @@ class BattleMapSnapshot {
   /// Grid settings.
   final int gridSize;
   final bool gridVisible;
+  final bool gridCoordinates;
   final int feetPerCell;
 
   /// 5e diagonal counting rule (index into `DiagonalRule.values`, 0 =
@@ -92,6 +93,7 @@ class BattleMapSnapshot {
     this.canvasHeight = 2048,
     this.gridSize = 50,
     this.gridVisible = false,
+    this.gridCoordinates = false,
     this.feetPerCell = 5,
     this.diagonalRule = 0,
     this.sceneVectorJson = '',
@@ -116,6 +118,7 @@ class BattleMapSnapshot {
     int? canvasHeight,
     int? gridSize,
     bool? gridVisible,
+    bool? gridCoordinates,
     int? feetPerCell,
     int? diagonalRule,
     String? sceneVectorJson,
@@ -141,6 +144,7 @@ class BattleMapSnapshot {
       canvasHeight: canvasHeight ?? this.canvasHeight,
       gridSize: gridSize ?? this.gridSize,
       gridVisible: gridVisible ?? this.gridVisible,
+      gridCoordinates: gridCoordinates ?? this.gridCoordinates,
       feetPerCell: feetPerCell ?? this.feetPerCell,
       diagonalRule: diagonalRule ?? this.diagonalRule,
       sceneVectorJson: sceneVectorJson ?? this.sceneVectorJson,
@@ -183,6 +187,7 @@ class BattleMapSnapshot {
         'canvasHeight': canvasHeight,
         'gridSize': gridSize,
         'gridVisible': gridVisible,
+        if (gridCoordinates) 'gridCoordinates': gridCoordinates,
         'feetPerCell': feetPerCell,
         if (diagonalRule != 0) 'diagonalRule': diagonalRule,
         if (sceneVectorJson.isNotEmpty) 'sceneVectorJson': sceneVectorJson,
@@ -212,6 +217,7 @@ class BattleMapSnapshot {
       canvasHeight: json['canvasHeight'] as int? ?? 2048,
       gridSize: json['gridSize'] as int? ?? 50,
       gridVisible: json['gridVisible'] as bool? ?? false,
+      gridCoordinates: json['gridCoordinates'] as bool? ?? false,
       feetPerCell: json['feetPerCell'] as int? ?? 5,
       diagonalRule: json['diagonalRule'] as int? ?? 0,
       sceneVectorJson: json['sceneVectorJson'] as String? ?? '',

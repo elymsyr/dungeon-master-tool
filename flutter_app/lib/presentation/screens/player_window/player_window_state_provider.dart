@@ -90,6 +90,7 @@ class PlayerProjectionStateNotifier extends StateNotifier<ProjectionState> {
       diagonalRule: patch['diagonalRule'] as int?,
       showAllHp: patch['showAllHp'] as bool?,
       hideTokenHud: patch['hideTokenHud'] as bool?,
+      gridCoordinates: patch['gridCoordinates'] as bool?,
       sceneVectorJson: patch['sceneVectorJson'] as String?,
       fogDataBase64: patch['fogDataBase64'] as String?,
       clearFog: patch.containsKey('fogDataBase64') && patch['fogDataBase64'] == null,

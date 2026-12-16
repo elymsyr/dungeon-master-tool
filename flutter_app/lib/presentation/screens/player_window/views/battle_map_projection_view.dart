@@ -16,6 +16,7 @@ import '../../../../domain/value_objects/map_shape.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../utils/stroke_path.dart';
 import '../../../widgets/asset_ref_image.dart';
+import '../../../widgets/battle_map/grid_coordinates.dart';
 import '../../battle_map/render/aoe_render.dart';
 import '../../../../application/providers/content_translator_provider.dart';
 import '../../../../domain/services/content_translator.dart';
@@ -740,6 +741,15 @@ class _BattleMapProjectionPainter extends CustomPainter {
       }
       for (double y = gy0; y <= gy1; y += step) {
         canvas.drawLine(Offset(gx0, y), Offset(gx1, y), gridPaint);
+      }
+      if (snapshot.gridCoordinates) {
+        paintGridCoordinates(
+          canvas,
+          origin: destRect.topLeft,
+          size: destRect.size,
+          cell: step,
+          visible: Offset.zero & size,
+        );
       }
     }
 

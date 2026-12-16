@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../domain/value_objects/grid_distance.dart';
 import '../../../domain/value_objects/map_shape.dart';
 import '../../theme/dm_tool_colors.dart';
+import '../../widgets/battle_map/grid_coordinates.dart';
 import 'battle_map_notifier.dart';
 import 'render/aoe_render.dart';
 
@@ -156,6 +157,18 @@ class BattleMapPainter extends CustomPainter {
     }
     for (double y = startY; y <= endY && y <= canvasH; y += gs) {
       canvas.drawLine(Offset(xLeft, y), Offset(xRight, y), paint);
+    }
+
+    if (mapState.gridCoordinates) {
+      paintGridCoordinates(
+        canvas,
+        origin: Offset.zero,
+        size: _canvasRect.size,
+        cell: gs,
+        visible: Rect.fromLTRB(
+            visibleLeft, visibleTop, visibleRight, visibleBottom),
+        scale: vt.scale,
+      );
     }
   }
 

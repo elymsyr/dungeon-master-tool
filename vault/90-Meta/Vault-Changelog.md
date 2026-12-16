@@ -1553,3 +1553,4 @@ Kullanıcı gözlemi: "elle oluşturulan karakterde Resolved Grants alanı hiç 
 - 2026-12-07 — **Migration 130: bülten rozeti `herald`.** Uygulamadan hesabıyla bültene abone olan rozet alır, çıkınca gider (trigger; e-posta eşlemesi yok). Destek penceresi: GitHub → Patreon → Bülten sırasıyla açılır-kapanır kartlar (kapalıyken yalnız rozetler + "rozet kazan"). Görsel `tool/badge_newsletter.py`. [[migrations-security]], [[Backend-Infra]], [[_Architecture-Overview]]. `verify_130.sql`.
 - 2026-12-07 — **Migration 131: `herald` e-posta eşleşmesi.** Web'den abone olan, aynı onaylı e-postayla hesabı olan da rozet alır. [[migrations-security]], [[_Architecture-Overview]]. `verify_130.sql`.
 - 2026-12-14 — #106: copies of the same card are numbered when added to an encounter ([[combat_provider]]).
+- 2026-12-14 — #105: optional grid coordinates on the battle map and player view ([[grid_canvas]]).

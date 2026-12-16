@@ -1107,6 +1107,7 @@ class CombatNotifier extends StateNotifier<CombatState>
     int? diagonalRule,
     bool? showAllHp,
     bool? hideTokenHud,
+    bool? gridCoordinates,
   }) {
     final enc = state.encounters.firstWhere((e) => e.id == encounterId, orElse: () => throw StateError('Encounter not found'));
     _updateEncounter(enc.copyWith(
@@ -1117,6 +1118,7 @@ class CombatNotifier extends StateNotifier<CombatState>
       diagonalRule: diagonalRule ?? enc.diagonalRule,
       showAllHp: showAllHp ?? enc.showAllHp,
       hideTokenHud: hideTokenHud ?? enc.hideTokenHud,
+      gridCoordinates: gridCoordinates ?? enc.gridCoordinates,
     ));
     _saveAndNotify();
   }
