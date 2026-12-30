@@ -17,6 +17,7 @@ import 'magic_items.dart';
 import 'monsters.dart';
 import 'mounts.dart';
 import 'packs.dart';
+import 'renamed_cards.dart';
 import 'spells.dart';
 import 'species.dart';
 import 'subclasses.dart';
@@ -44,11 +45,14 @@ const srdLicense = 'CC-BY-4.0';
 const srdSourceTag = 'SRD 5.2.1';
 const srd51SourceTag = 'SRD 5.1';
 
+/// Cards written for this app ([renamedCards]); not SRD text.
+const dmtSourceTag = 'DMT Original';
+
 /// Version of the hand-authored SRD core content. Bump on any content
 /// fix / new rows so existing installs re-seed (see [SrdCorePackageBootstrap]).
 /// Hoisted to a top-level const so the bootstrap can compare against the
 /// stored DB version WITHOUT building the full ~2000-entity pack first.
-const srdCorePackVersion = '1.10.0';
+const srdCorePackVersion = '1.11.0';
 
 /// `tool/art_gen` görseli olan slug'lar. Bu kategorilerin HER satırının
 /// görseli var (1247 + 325 sıradan ekipman/hayvan, 2026-09), diğerlerinin
@@ -101,7 +105,8 @@ const _srdNamespaceUuid = '6e7d2a4a-2c2d-4d2c-8a3a-7f0c1b2c3d4e';
 /// by `buildSrdCorePack` (Tier-1 ids) and `SrdCorePackageBootstrap` (Tier-0
 /// mirror rows) so both tiers land in `package_entities` with stable ids.
 String srdStableEntityId(String slug, String name) =>
-    _uuid.v5(_srdNamespaceUuid, '$slug:$name');
+    _uuid.v5(
+        _srdNamespaceUuid, '$slug:${renamedCards['$slug:$name'] ?? name}');
 
 /// Returns the per-slug raw row lists the pack ships, in stable order.
 /// Order matters for deterministic UUID assignment when needed.
@@ -197,6 +202,7 @@ SrdCorePack buildSrdCorePack() {
       if (srd51Names[slug]?.contains(key) ?? false) {
         row['source'] = srd51SourceTag;
       }
+      if (renamedCards.containsKey('$slug:$key')) row['source'] = dmtSourceTag;
       final tags = srdTags[slug]?[key];
       if (tags != null) row['tags'] = tags;
       entities[id] = row;

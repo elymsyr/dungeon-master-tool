@@ -10,7 +10,8 @@ import 'package:dungeon_master_tool/domain/services/entity_ref.dart';
 import 'package:dungeon_master_tool/domain/services/free_encounter.dart';
 import 'package:dungeon_master_tool/domain/services/free_field_styles.dart';
 import 'package:dungeon_master_tool/domain/services/free_grants.dart';
-import 'package:dungeon_master_tool/domain/services/free_srd_levels.dart' show srdFeatureTargets;
+import 'package:dungeon_master_tool/domain/services/free_srd_levels.dart'
+    show srdFeatureTargets;
 import 'package:dungeon_master_tool/domain/services/free_srd_pack.dart';
 import 'package:dungeon_master_tool/domain/services/free_srd_texts.dart';
 import 'package:dungeon_master_tool/domain/services/free_template.dart';
@@ -67,9 +68,8 @@ void main() {
   Map<String, dynamic> stored(String id) => resolved(converted[id]!);
   final cats = {for (final c in srdFreeTemplate.categories) c.slug: c};
   final builtin = {for (final c in build.schema.categories) c.slug: c};
-  String id(String slug, String name) => raw.values
-      .firstWhere((e) => e.categorySlug == slug && e.name == name)
-      .id;
+  String id(String slug, String name) =>
+      raw.values.firstWhere((e) => e.categorySlug == slug && e.name == name).id;
 
   const eq = DeepCollectionEquality();
   bool blank(Object? v) =>
@@ -105,7 +105,8 @@ void main() {
           }
           // The don / doff times (A7) and the lookups' SRD texts (A8) were
           // in no card.
-          if (f.fieldKey == 'effects' && srdLookupEffects.containsKey(cat.slug)) {
+          if (f.fieldKey == 'effects' &&
+              srdLookupEffects.containsKey(cat.slug)) {
             continue;
           }
           // A9: the summaries an SRD table's column replaces.
@@ -139,7 +140,8 @@ void main() {
     test('class rows, a pool and a monster block, written as free values', () {
       final fighter = converted[id('class', 'Fighter')]!;
       expect((fighter['features'] as List).first, containsPair('_id', 'srd0'));
-      final pools = converted[id('feat', 'Wild Shape')]!['resource_pool_grants'];
+      final pools =
+          converted[id('feat', 'Wild Shape')]!['resource_pool_grants'];
       expect((pools as List).first, containsPair('kind', 'resource'));
       final goblin = converted[id('monster', 'Goblin Warrior')]!;
       expect(goblin['combat_stats'], {
@@ -175,7 +177,8 @@ void main() {
       void walk(Object? v, String at) {
         if (v is Map) {
           final slug = v['_lookup'];
-          if (slug is String && !cats.containsKey(slug)) missing.add('$at → $slug');
+          if (slug is String && !cats.containsKey(slug))
+            missing.add('$at → $slug');
           for (final x in v.values) {
             walk(x, at);
           }
@@ -254,7 +257,9 @@ void main() {
         'tier-of-play': 3,
       };
       expect(freeSrdClosed, targets.keys.toSet());
-      expect({for (final s in targets.keys) s: cats[s]!.fields.length}, targets);
+      expect({
+        for (final s in targets.keys) s: cats[s]!.fields.length,
+      }, targets);
     });
 
     test('A10: every category with SRD cards is closed; §6 adds up', () {
@@ -267,10 +272,28 @@ void main() {
       // Bundle. The plan said 521; the schema has 528 (Class 30, not 29;
       // Monster and Animal 48, not 45).
       const content = [
-        'spell', 'class', 'subclass', 'species', 'subspecies', 'background',
-        'feat', 'trait', 'magic-item', 'monster', 'animal', 'creature-action',
-        'weapon', 'armor', 'tool', 'adventuring-gear', 'pack', 'ammunition',
-        'mount', 'vehicle', 'trinket', 'starter-bundle',
+        'spell',
+        'class',
+        'subclass',
+        'species',
+        'subspecies',
+        'background',
+        'feat',
+        'trait',
+        'magic-item',
+        'monster',
+        'animal',
+        'creature-action',
+        'weapon',
+        'armor',
+        'tool',
+        'adventuring-gear',
+        'pack',
+        'ammunition',
+        'mount',
+        'vehicle',
+        'trinket',
+        'starter-bundle',
       ];
       int total(Map<String, EntityCategorySchema> of) =>
           content.map((s) => of[s]?.fields.length ?? 0).sum;
@@ -388,16 +411,21 @@ void main() {
       for (final c in spells) {
         final s = converted[c.id]!;
         for (final k in keys) {
-          expect(s[k], isA<String>().having((v) => v.isEmpty, 'empty', false),
-              reason: '${c.name} / $k');
+          expect(
+            s[k],
+            isA<String>().having((v) => v.isEmpty, 'empty', false),
+            reason: '${c.name} / $k',
+          );
         }
-        expect(s.keys.toSet().difference(fields.toSet()), isEmpty,
-            reason: c.name);
+        expect(
+          s.keys.toSet().difference(fields.toSet()),
+          isEmpty,
+          reason: c.name,
+        );
       }
     });
 
-    test('the description goes, and it was only the rules text again (S1)',
-        () {
+    test('the description goes, and it was only the rules text again (S1)', () {
       for (final c in raw.values.where((c) => c.categorySlug == 'spell')) {
         expect(c.description, c.fields['description'], reason: c.name);
         expect(freeSrdDescription(c), '');
@@ -405,8 +433,11 @@ void main() {
     });
 
     test('the unit and component lookups leave the copy and the package', () {
-      for (final slug in ['duration-unit', 'casting-time-unit',
-          'casting-component']) {
+      for (final slug in [
+        'duration-unit',
+        'casting-time-unit',
+        'casting-component',
+      ]) {
         expect(cats.containsKey(slug), isFalse, reason: slug);
         expect(inFreeSrd(slug), isFalse);
       }
@@ -486,7 +517,7 @@ void main() {
         expect(got, unorderedEquals(want), reason: c.name);
         n += got.length;
       }
-      expect(n, 28);
+      expect(n, 36);
     });
 
     test('a Grants card fits the player card list it goes to', () {
@@ -518,6 +549,25 @@ void main() {
       }
     });
 
+    test("Lucky's points follow the level in its Level table", () {
+      final rows =
+          converted[id('feat', 'Fortune\'s Favor')]!['granted_spells_at_level'];
+      expect(
+        {
+          for (final r in rows as List)
+            for (final i in r['items'] as List)
+              r['level']: '${i['name']} ${i['max']}',
+        },
+        {
+          1: 'Fortune Points 2',
+          5: 'Fortune Points 3',
+          9: 'Fortune Points 4',
+          13: 'Fortune Points 5',
+          17: 'Fortune Points 6',
+        },
+      );
+    });
+
     test('what a dropped field says is in the card text (R3)', () {
       // Carried elsewhere: the copy's fields, Grants (R5), our summary of
       // the benefits (§4) and the editor flags. A Shield allowed with
@@ -540,11 +590,11 @@ void main() {
       const words = ['one', 'two', 'three', 'four', 'five', 'six'];
       const known = {
         // §5.7: Skill Expert is not in SRD 5.2.1 (§9).
-        'Skill Expert / repeatable',
+        'Practiced Hand / repeatable',
         // The ref names no card; "Dexterity 13+" / "Charisma 13+" is there.
-        'Crossbow Expert / prereq_ability_ref',
-        'Defensive Duelist / prereq_ability_ref',
-        'Inspiring Leader / prereq_ability_ref',
+        'Bolt Adept / prereq_ability_ref',
+        'Parrying Blade / prereq_ability_ref',
+        'Rallying Voice / prereq_ability_ref',
         // "proficiency in another skill"
         'Primal Knowledge / bonus_skill_pick_count',
       };
@@ -557,25 +607,29 @@ void main() {
         ].whereType<String>().join(' ').toLowerCase();
         bool has(Object? s) => text.contains('$s'.toLowerCase());
         bool count(num n) =>
-            has(n) || (n > 0 && n <= 6 && has(words[n.toInt() - 1])) ||
+            has(n) ||
+            (n > 0 && n <= 6 && has(words[n.toInt() - 1])) ||
             (n == 2 && has('twice'));
         bool name(Object? ref) {
           final e = raw[resolveEntityRef(ref, raw)];
           final n = entityRefName(ref, raw);
           // "Dex mod"
-          return has(n) || (e?.categorySlug == 'ability' && has(n.substring(0, 3)));
+          return has(n) ||
+              (e?.categorySlug == 'ability' && has(n.substring(0, 3)));
         }
 
         for (final MapEntry(:key, :value) in c.fields.entries) {
           if (skip.contains(key) || blank(value)) continue;
           final ok = switch ((key, value)) {
             (_, true) => has(flags[key] ?? '\u0000'),
-            ('asi_ability_options', List l) when l.length == 6 =>
-              has('ability score'),
+            ('asi_ability_options', List l) when l.length == 6 => has(
+              'ability score',
+            ),
             (_, -1) => has(key.split('_')[1]), // "Climb Speed"
             (_, num n) => count(n),
             ('player_choices', List l) => l.every(
-              (g) => count(g['pick'] as num) &&
+              (g) =>
+                  count(g['pick'] as num) &&
                   ((g['options'] as List?) ?? const []).every(
                     (o) => has(o['label']),
                   ),
@@ -623,33 +677,35 @@ void main() {
         ].join(' | '),
     };
 
-    test('the copy reads as the SRD: Creature Type · Size · Speed · Traits',
-        () {
-      String fields(String slug) => [
-        for (final f in cats[slug]!.fields)
-          '${f.fieldKey}:${f.label}:${f.fieldType.name}',
-      ].join(', ');
-      expect(
-        fields('species'),
-        'creature_type_ref:Creature Type:relation, size:Size:text, '
-        'speed_ft:Speed:integer, traits:Traits:markdown, '
-        'resource_pool_grants:Grants:grantHolder',
-      );
-      expect(
-        fields('subspecies'),
-        'parent_species_ref:Parent Species:relation, '
-        'granted_spells_at_level:Spells by Level:progressionTable, '
-        'resource_pool_grants:Grants:grantHolder',
-      );
-    });
+    test(
+      'the copy reads as the SRD: Creature Type · Size · Speed · Traits',
+      () {
+        String fields(String slug) => [
+          for (final f in cats[slug]!.fields)
+            '${f.fieldKey}:${f.label}:${f.fieldType.name}',
+        ].join(', ');
+        expect(
+          fields('species'),
+          'creature_type_ref:Creature Type:relation, size:Size:text, '
+          'speed_ft:Speed:integer, traits:Traits:markdown, '
+          'resource_pool_grants:Grants:grantHolder',
+        );
+        expect(
+          fields('subspecies'),
+          'parent_species_ref:Parent Species:relation, '
+          'granted_spells_at_level:Spells by Level:progressionTable, '
+          'resource_pool_grants:Grants:grantHolder',
+        );
+      },
+    );
 
     test("Dwarf: the SRD's traits paragraphs and its cards in Grants", () {
       final dwarf = of('species', 'Dwarf');
       // K13: the pack's Darkvision is 60 ft (SRD: 120) and it has Forge Wise.
       expect(
-        (dwarf['traits'] as String).split('\n\n').map(
-          (p) => p.split('.**').first,
-        ),
+        (dwarf['traits'] as String)
+            .split('\n\n')
+            .map((p) => p.split('.**').first),
         [
           'As a Dwarf, you have these special traits.',
           '**Darkvision',
@@ -710,7 +766,10 @@ void main() {
       expect(grants(of('subspecies', 'Cloud Giant')), [
         "Cloud's Jaunt → bonus_action_refs",
       ]);
-      expect(of('subspecies', 'Cloud Giant')['granted_spells_at_level'], isNull);
+      expect(
+        of('subspecies', 'Cloud Giant')['granted_spells_at_level'],
+        isNull,
+      );
       expect(rows('Hill Dwarf'), {
         1:
             'You gain proficiency in the Insight skill. Your Hit Point '
@@ -781,7 +840,8 @@ void main() {
   group('A5 class, subclass and background', () {
     Map<String, dynamic> of(String slug, String name) =>
         converted[id(slug, name)]!;
-    String to(Object? i) => '${((i as Map)['targets'] as Map)['player-character']}';
+    String to(Object? i) =>
+        '${((i as Map)['targets'] as Map)['player-character']}';
     List<String> items(Object? list) => [
       for (final i in (list as List?) ?? const [])
         if (i['kind'] == 'card') '${entityRefName(i['card'], raw)} → ${to(i)}',
@@ -872,13 +932,18 @@ void main() {
         '- Gain the Barbarian’s level 1 features, which are listed in the '
         'Barbarian Features table.',
       );
-      expect(of('class', 'Fighter')['primary_ability'], 'Strength or Dexterity');
+      expect(
+        of('class', 'Fighter')['primary_ability'],
+        'Strength or Dexterity',
+      );
       expect(of('class', 'Monk')['primary_ability'], 'Dexterity and Wisdom');
       expect(of('class', 'Druid')['tool_proficiencies'], 'Herbalism Kit');
       expect(
         of('class', 'Wizard')['becoming'],
-        endsWith(' See the multiclassing rules in “Character Creation” to '
-            'determine your available spell slots.'),
+        endsWith(
+          ' See the multiclassing rules in “Character Creation” to '
+          'determine your available spell slots.',
+        ),
       );
     });
 
@@ -893,18 +958,23 @@ void main() {
       );
     });
 
-    test('S3: a row grants only its feat; its other cards are the feat\'s',
-        () {
+    test('S3: a row grants only its feat; its other cards are the feat\'s', () {
       final rage = (of('class', 'Barbarian')['features'] as List).first;
       expect(items(rage['items']), ['Rage → feats']);
       expect(items(of('feat', 'Rage')['resource_pool_grants']), [
         'Rage → bonus_action_refs',
       ]);
-      expect(items(of('feat', 'Weapon Mastery (Barbarian)')['resource_pool_grants']), isEmpty);
+      expect(
+        items(of('feat', 'Weapon Mastery (Barbarian)')['resource_pool_grants']),
+        isEmpty,
+      );
       expect(items(of('feat', 'Flurry of Blows')['resource_pool_grants']), [
         'Flurry of Blows → bonus_action_refs',
       ]);
-      expect(items(of('feat', "Monk's Focus")['resource_pool_grants']), isEmpty);
+      expect(
+        items(of('feat', "Monk's Focus")['resource_pool_grants']),
+        isEmpty,
+      );
       // Its own block already gives the action: once.
       expect(items(of('feat', 'Fast Hands')['resource_pool_grants']), [
         'Fast Hands → bonus_action_refs',
@@ -915,8 +985,10 @@ void main() {
       var moved = 0, dropped = 0;
       for (final c in raw.values) {
         if (c.categorySlug != 'class' && c.categorySlug != 'subclass') continue;
-        final rows = (of(c.categorySlug, c.name)['features'] as List).cast<Map>();
-        for (final (i, r) in ((c.fields['features'] as List?) ?? const []).indexed) {
+        final rows = (of(c.categorySlug, c.name)['features'] as List)
+            .cast<Map>();
+        for (final (i, r)
+            in ((c.fields['features'] as List?) ?? const []).indexed) {
           final feats = [
             for (final f in (r['granted_feat_refs'] as List?) ?? const [])
               raw[resolveEntityRef(f, raw)]!,
@@ -929,9 +1001,11 @@ void main() {
             reason: '${c.name} ${r['name']}',
           );
           final given = [
-            for (final f in feats) ...items(of('feat', f.name)['resource_pool_grants']),
+            for (final f in feats)
+              ...items(of('feat', f.name)['resource_pool_grants']),
           ];
-          for (final MapEntry(key: from, value: list) in srdFeatureTargets.entries) {
+          for (final MapEntry(key: from, value: list)
+              in srdFeatureTargets.entries) {
             if (from == 'granted_feat_refs') continue;
             for (final ref in (r[from] as List?) ?? const []) {
               final n = entityRefName(ref, raw);
@@ -955,7 +1029,10 @@ void main() {
           (r) => '${r['text']}'.startsWith('**$name.**'),
         )['items'],
       ).join(', ');
-      expect(row('Druid', 'Druidic'), 'Druidic → trait_refs, Druidic → languages');
+      expect(
+        row('Druid', 'Druidic'),
+        'Druidic → trait_refs, Druidic → languages',
+      );
       expect(row('Rogue', "Thieves' Cant"), "Thieves' Cant → languages");
     });
 
@@ -995,7 +1072,9 @@ void main() {
               'granted_tool_refs',
               'granted_languages',
             ]) {
-              final v = f[key] is List ? names(f[key]) : entityRefName(f[key], raw);
+              final v = f[key] is List
+                  ? names(f[key])
+                  : entityRefName(f[key], raw);
               for (final n in v.split(' ').where((n) => n.isNotEmpty)) {
                 expect(text, contains(n), reason: '${c.name} $key');
               }
@@ -1006,12 +1085,21 @@ void main() {
                 out!['skill_proficiencies'],
                 allOf(
                   startsWith('Choose ${f['skill_proficiency_choice_count']}: '),
-                  contains(entityRefName((f['skill_proficiency_options'] as List).last, raw)),
+                  contains(
+                    entityRefName(
+                      (f['skill_proficiency_options'] as List).last,
+                      raw,
+                    ),
+                  ),
                 ),
               );
             }
-            for (final o in f['equipment_choice_groups'][0]['options'] as List) {
-              expect(out!['equipment_choice_groups'], contains('${o['gold_gp']} GP'));
+            for (final o
+                in f['equipment_choice_groups'][0]['options'] as List) {
+              expect(
+                out!['equipment_choice_groups'],
+                contains('${o['gold_gp']} GP'),
+              );
             }
             expect(out!['becoming'], isNotEmpty, reason: c.name);
           case 'subclass' when f['bonus_skill_pick_count'] == 3:
@@ -1081,7 +1169,12 @@ void main() {
       expect(poolMax(l3.after, 'Level 1 Slots'), 2);
       expect(poolMax(l3.after, 'Arcane Recovery'), 1);
       expect(names(l3.fields['trait_refs']), contains('Spellcasting Focus'));
-      for (final list in const ['feats', 'trait_refs', 'action_refs', 'bonus_action_refs']) {
+      for (final list in const [
+        'feats',
+        'trait_refs',
+        'action_refs',
+        'bonus_action_refs',
+      ]) {
         final n = names(l3.fields[list]);
         expect(n.toSet().length, n.length, reason: list);
       }
@@ -1102,9 +1195,15 @@ void main() {
     });
 
     test('Acolyte: Magic Initiate and the tool; the feat\'s Grants chain', () {
-      final c = take({'level': 1}, 'background_ref', id('background', 'Acolyte'));
+      final c = take(
+        {'level': 1},
+        'background_ref',
+        id('background', 'Acolyte'),
+      );
       expect(names(c.fields['feats']), ['Magic Initiate']);
-      expect(names(c.fields['tool_proficiencies']), ["Calligrapher's Supplies"]);
+      expect(names(c.fields['tool_proficiencies']), [
+        "Calligrapher's Supplies",
+      ]);
     });
   });
 
@@ -1169,21 +1268,32 @@ void main() {
       });
       expect(d['legendary_action_uses'], 3);
       expect(
-        [for (final r in d['legendary_action_refs'] as List) entityRefName(r, raw)],
+        [
+          for (final r in d['legendary_action_refs'] as List)
+            entityRefName(r, raw),
+        ],
         ['Commanding Presence', 'Frightful Presence', 'Tail Attack'],
       );
       // Its own text had the recharge already, at the end.
-      expect(text('Fire Breath'), endsWith('*Success:* Half damage. (Recharge 5–6).'));
+      expect(
+        text('Fire Breath'),
+        endsWith('*Success:* Half damage. (Recharge 5–6).'),
+      );
       expect(text('Fire Breath'), isNot(startsWith('(')));
       // The DC is its Spellcasting's (§5.11).
-      expect(text('Commanding Presence'), startsWith('The dragon uses Spellcasting'));
+      expect(
+        text('Commanding Presence'),
+        startsWith('The dragon uses Spellcasting'),
+      );
     });
 
     test('Speed lines: hover, burrow, swim; a creature with no walk', () {
       expect(of('monster', 'Goblin Warrior')['speed'], '30 ft.');
       expect(of('monster', 'Ghost')['speed'], '0 ft., Fly 40 ft. (hover)');
-      expect(of('monster', 'Adult White Dragon')['speed'],
-          '40 ft., Burrow 30 ft., Fly 80 ft., Swim 40 ft.');
+      expect(
+        of('monster', 'Adult White Dragon')['speed'],
+        '40 ft., Burrow 30 ft., Fly 80 ft., Swim 40 ft.',
+      );
       expect(of('monster', 'Specter')['speed'], '0 ft., Fly 50 ft.');
       expect(of('animal', 'Wolf')['speed'], '40 ft.');
     });
@@ -1200,7 +1310,10 @@ void main() {
         '(Recharge 5–6). *Strength Saving Throw:* DC 14, each creature in a '
         'Cone. *Failure:* Pushed 60 feet and knocked Prone.',
       );
-      expect(text('Lightning Strike (Storm Giant)'), startsWith('(3/Day). *Dexterity'));
+      expect(
+        text('Lightning Strike (Storm Giant)'),
+        startsWith('(3/Day). *Dexterity'),
+      );
       expect(text('Acid Spray (Ankheg)'), startsWith('(1/Day). '));
       expect(
         text('Touch (Sprite)'),
@@ -1212,7 +1325,9 @@ void main() {
 
     test('what a dropped action field says is in its text (R3, R4)', () {
       final missing = <String>[];
-      for (final a in raw.values.where((c) => c.categorySlug == 'creature-action')) {
+      for (final a in raw.values.where(
+        (c) => c.categorySlug == 'creature-action',
+      )) {
         final f = a.fields;
         final t = text(a.name);
         void need(bool ok, String what) {
@@ -1222,10 +1337,11 @@ void main() {
         if (f['attack_bonus'] case final num b) {
           need(t.contains(b < 0 ? '$b' : '+$b'), 'attack $b');
         }
-        if (f['reach_ft'] case final num r) need(t.contains('reach $r ft'), 'reach');
-        if (f['range_normal_ft'] case final num r) need(t.contains('$r'), 'range');
-        if (f['save_dc'] case final num dc
-            when !t.contains('Spellcasting')) {
+        if (f['reach_ft'] case final num r)
+          need(t.contains('reach $r ft'), 'reach');
+        if (f['range_normal_ft'] case final num r)
+          need(t.contains('$r'), 'range');
+        if (f['save_dc'] case final num dc when !t.contains('Spellcasting')) {
           need(t.contains('DC $dc'), 'DC $dc');
         }
         if (f['recharge_min_roll'] case final num n) {
@@ -1275,14 +1391,20 @@ void main() {
         'attunement_prereq, base_item_ref, charges_max, charge_regain, '
         'effects, cost_gp, weight_lb',
       );
-      expect(fields('armor'),
-          'category_ref, armor_class, strength_requirement, '
-          'stealth_disadvantage, cost_gp, weight_lb');
-      expect(fields('tool'),
-          'category_ref, variant_of_ref, ability_ref, utilize_description, '
-          'craft, cost_gp, weight_lb');
-      expect(fields('adventuring-gear'),
-          'cost_cp, weight_lb, utilize_description, focus_kind_ref');
+      expect(
+        fields('armor'),
+        'category_ref, armor_class, strength_requirement, '
+        'stealth_disadvantage, cost_gp, weight_lb',
+      );
+      expect(
+        fields('tool'),
+        'category_ref, variant_of_ref, ability_ref, utilize_description, '
+        'craft, cost_gp, weight_lb',
+      );
+      expect(
+        fields('adventuring-gear'),
+        'cost_cp, weight_lb, utilize_description, focus_kind_ref',
+      );
       expect(fields('pack'), 'cost_gp, weight_lb, contents');
       expect(fields('weapon'), isNot(contains('is_melee')));
     });
@@ -1310,17 +1432,25 @@ void main() {
     });
 
     test('the don / doff times are on the armor category cards', () {
-      expect(of('armor-category', 'Heavy')['effects'],
-          '10 Minutes to Don and 5 Minutes to Doff');
-      expect(of('armor-category', 'Shield')['effects'],
-          'Utilize Action to Don or Doff');
+      expect(
+        of('armor-category', 'Heavy')['effects'],
+        '10 Minutes to Don and 5 Minutes to Doff',
+      );
+      expect(
+        of('armor-category', 'Shield')['effects'],
+        'Utilize Action to Don or Doff',
+      );
     });
 
     test("a tool's Craft line is the SRD's; some craft nothing", () {
-      expect(of('tool', "Alchemist's Supplies")['craft'],
-          'Acid, Alchemist’s Fire, Component Pouch, Oil, Paper, Perfume');
-      expect(of('tool', "Alchemist's Supplies")['utilize_description'],
-          'Identify a substance (DC 15), or start a fire (DC 15)');
+      expect(
+        of('tool', "Alchemist's Supplies")['craft'],
+        'Acid, Alchemist’s Fire, Component Pouch, Oil, Paper, Perfume',
+      );
+      expect(
+        of('tool', "Alchemist's Supplies")['utilize_description'],
+        'Identify a substance (DC 15), or start a fire (DC 15)',
+      );
       expect(of('tool', "Thieves' Tools")['craft'], isNull);
       expect(of('tool', "Navigator's Tools")['craft'], isNull);
       final tools = {
@@ -1332,7 +1462,10 @@ void main() {
 
     test('Wand of Magic Missiles: its charges stay data (S4)', () {
       final w = of('magic-item', 'Wand of Magic Missiles');
-      expect((w['charges_max'], w['charge_regain']), (7, '1d6+1 daily at dawn'));
+      expect(
+        (w['charges_max'], w['charge_regain']),
+        (7, '1d6+1 daily at dawn'),
+      );
       expect(w['effects'], startsWith('This wand has 7 charges.'));
       expect(w.keys, isNot(contains('activation')));
     });
@@ -1355,9 +1488,7 @@ void main() {
     });
 
     test('the description above goes (S1): an item\'s was its text again', () {
-      for (final c in raw.values.where(
-        (c) => c.categorySlug == 'magic-item',
-      )) {
+      for (final c in raw.values.where((c) => c.categorySlug == 'magic-item')) {
         expect(c.description, c.fields['effects'], reason: c.name);
         expect(freeSrdDescription(c), '', reason: c.name);
       }
@@ -1379,8 +1510,10 @@ void main() {
       expect(keys('condition'), {'abbreviation', 'summary', 'effects'});
       expect(keys('weapon-mastery'), {'abbreviation', 'summary', 'effects'});
       expect(keys('damage-type'), contains('example_sources'));
-      expect(keys('size'), containsAll(
-          ['space_ft', 'hit_die_size', 'carrying_multiplier']));
+      expect(
+        keys('size'),
+        containsAll(['space_ft', 'hit_die_size', 'carrying_multiplier']),
+      );
       expect(keys('language'), containsAll(['tier', 'typical_speakers']));
     });
 
@@ -1388,19 +1521,25 @@ void main() {
       expect(
         of('condition', 'Paralyzed')['effects'],
         allOf(
-          startsWith('While you have the Paralyzed condition, you experience '
-              'the following effects.\n\n**Incapacitated.** You have the '
-              'Incapacitated condition.'),
-          endsWith('**Automatic Critical Hits.** Any attack roll that hits '
-              'you is a Critical Hit if the attacker is within 5 feet of '
-              'you.'),
+          startsWith(
+            'While you have the Paralyzed condition, you experience '
+            'the following effects.\n\n**Incapacitated.** You have the '
+            'Incapacitated condition.',
+          ),
+          endsWith(
+            '**Automatic Critical Hits.** Any attack roll that hits '
+            'you is a Critical Hit if the attacker is within 5 feet of '
+            'you.',
+          ),
         ),
       );
       expect(
         of('condition', 'Grappled')['effects'],
-        endsWith('**Movable.** The grappler can drag or carry you when it '
-            'moves, but every foot of movement costs it 1 extra foot unless '
-            'you are Tiny or two or more sizes smaller than it.'),
+        endsWith(
+          '**Movable.** The grappler can drag or carry you when it '
+          'moves, but every foot of movement costs it 1 extra foot unless '
+          'you are Tiny or two or more sizes smaller than it.',
+        ),
       );
       expect(
         of('weapon-property', 'Finesse')['effects'],
@@ -1417,8 +1556,7 @@ void main() {
       );
     });
 
-    test('every lookup with SRD text has it; Improvised, Free Action none',
-        () {
+    test('every lookup with SRD text has it; Improvised, Free Action none', () {
       final none = [
         for (final c in raw.values)
           if (srdLookupEffects[c.categorySlug] case final texts?)
@@ -1440,17 +1578,28 @@ void main() {
     });
 
     test('the engine and Starter Bundle categories leave the copy', () {
-      for (final slug in ['character-state', 'resource-pool', 'body-slot',
-          'starter-bundle']) {
+      for (final slug in [
+        'character-state',
+        'resource-pool',
+        'body-slot',
+        'starter-bundle',
+      ]) {
         expect(cats.containsKey(slug), isFalse, reason: slug);
         expect(inFreeSrd(slug), isFalse);
       }
     });
 
     test('the player card and NPC lose the engine helpers', () {
-      expect(keys('player-character'),
-          isNot(anyOf(contains('current_conditions'), contains('extra_hp'),
-              contains('trinket_ref'))));
+      expect(
+        keys('player-character'),
+        isNot(
+          anyOf(
+            contains('current_conditions'),
+            contains('extra_hp'),
+            contains('trinket_ref'),
+          ),
+        ),
+      );
       expect(keys('player-character'), contains('trinket'));
       expect(keys('npc'), isNot(contains('initiative_modifier')));
     });
@@ -1458,14 +1607,25 @@ void main() {
     test('the guide and the chips point at fields the card has', () {
       final pc = cats['player-character']!;
       final have = {...keys('player-character'), ownerChipField};
-      expect([for (final s in guideOf(pc)) s.field].where((f) => !have.contains(f)),
-          isEmpty);
-      expect([for (final c in sheetChipsOf(pc)) c.field]
-          .where((f) => !have.contains(f)), isEmpty);
+      expect(
+        [for (final s in guideOf(pc)) s.field].where((f) => !have.contains(f)),
+        isEmpty,
+      );
+      expect(
+        [
+          for (final c in sheetChipsOf(pc)) c.field,
+        ].where((f) => !have.contains(f)),
+        isEmpty,
+      );
       final step = guideOf(pc).firstWhere((s) => s.id == 'srd-higher-levels');
       expect(step.field, 'level');
-      expect(step.text, contains('| 11–16 | 5,000 gp plus 1d10 × 250 GP plus '
-          'normal starting equipment | 2 Common, 3 Uncommon, 1 Rare |'));
+      expect(
+        step.text,
+        contains(
+          '| 11–16 | 5,000 gp plus 1d10 × 250 GP plus '
+          'normal starting equipment | 2 Common, 3 Uncommon, 1 Rare |',
+        ),
+      );
     });
   });
 
@@ -1492,8 +1652,7 @@ void main() {
       }
     });
 
-    test('Cover, Dim Light, Cone, Darkvision and a summary are the PDF\'s',
-        () {
+    test('Cover, Dim Light, Cone, Darkvision and a summary are the PDF\'s', () {
       expect(
         of('cover', 'Half Cover')['effects'],
         '| Benefit to Target | Offered By … |\n|---|---|\n'
@@ -1509,9 +1668,11 @@ void main() {
       );
       expect(
         of('area-shape', 'Cone')['effects'],
-        endsWith('The effect that creates a Cone specifies its maximum '
-            'length.\n\nA Cone’s point of origin isn’t included in the area '
-            'of effect unless its creator decides otherwise.'),
+        endsWith(
+          'The effect that creates a Cone specifies its maximum '
+          'length.\n\nA Cone’s point of origin isn’t included in the area '
+          'of effect unless its creator decides otherwise.',
+        ),
       );
       expect(
         of('sense', 'Darkvision')['effects'],
@@ -1530,8 +1691,10 @@ void main() {
     test('100 Trinkets, d100 1–100 once each; three rows are the PDF\'s', () {
       final cards = freeSrdTrinkets((n) => 'trinket-$n');
       expect(cards, hasLength(100));
-      expect([for (final c in cards) c.fields['roll_d100']],
-          [for (var n = 1; n <= 100; n++) n]);
+      expect(
+        [for (final c in cards) c.fields['roll_d100']],
+        [for (var n = 1; n <= 100; n++) n],
+      );
       expect({for (final c in cards) c.name}, hasLength(100));
       expect({for (final c in cards) c.id}, hasLength(100));
       expect(cards.first.name, 'A mummified goblin hand');

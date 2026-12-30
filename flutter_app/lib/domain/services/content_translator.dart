@@ -1,5 +1,5 @@
 import '../entities/schema/builtin/srd_core/srd_core_pack.dart'
-    show srd51SourceTag, srdSourceTag;
+    show dmtSourceTag, srd51SourceTag, srdSourceTag;
 import '../entities/schema/field_schema.dart';
 
 /// Ekranda görünse de kimlik/anahtar olan metin alanları — çevrilmez
@@ -19,7 +19,9 @@ const srdL10nMachineTextKeys = {
 /// metin aynen görünür. Homebrew ve başka kaynaklı paket kartları (Open5e,
 /// marketplace…) yazıldığı gibi kalır.
 bool isSrdCard(String source) =>
-    source == srdSourceTag || source == srd51SourceTag;
+    source == srdSourceTag ||
+    source == srd51SourceTag ||
+    source == dmtSourceTag;
 
 /// SRD içerik çevirisi (docs/srd-tr/ROADMAP.md §3, Yaklaşım A): ekrana
 /// basılan İngilizce metni seçili dildeki karşılığıyla değiştirir. Anahtar

@@ -66,5 +66,10 @@
   "You gain proficiency in the Intimidation skill.": "Gözdağı yeteneğinde yetkinlik kazanırsın.",
   "You have Resistance to Poison damage. You also know the Poison Spray cantrip.": "Zehir hasarına karşı Direncin vardır. Ayrıca Zehir Spreyi cantrip'ini bilirsin.",
   "You have Resistance to Necrotic damage. You also know the Chill Touch cantrip.": "Nekrotik hasara karşı Direncin vardır. Ayrıca Ürperten Dokunuş cantrip'ini bilirsin.",
-  "You have Resistance to Fire damage. You also know the Fire Bolt cantrip.": "Ateş hasarına karşı Direncin vardır. Ayrıca Alev Oku cantrip'ini bilirsin."
+  "You have Resistance to Fire damage. You also know the Fire Bolt cantrip.": "Ateş hasarına karşı Direncin vardır. Ayrıca Alev Oku cantrip'ini bilirsin.",
+  "Highland Dwarf": "Yayla Cücesi",
+  "Raised among cold, steep peaks, your people are unusually hardy (+2 to maximum Hit Points).": "Soğuk ve sarp zirvelerde büyüyen halkın alışılmadık ölçüde dayanıklıdır (azami Cana +2).",
+  "Hearty Halfling": "Gürbüz Buçukluk",
+  "Your line has iron stomachs and shrugs off poisons (Resistance to Poison damage).": "Soyunun midesi demirdir; zehri umursamaz (Zehir hasarına Direnç).",
+  "Your Hit Point maximum increases by 2.": "Azami Can Puanın 2 artar."
 }

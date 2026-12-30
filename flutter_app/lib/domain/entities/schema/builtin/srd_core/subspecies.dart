@@ -272,4 +272,24 @@ List<Map<String, dynamic>> srdSubspecies() => [
           ],
         },
       ),
+
+      // Originals written for this app; see renamed_cards.dart.
+      _sub(
+        parent: 'Dwarf',
+        name: 'Highland Dwarf',
+        description:
+            'Raised among cold, steep peaks, your people are unusually hardy (+2 to maximum Hit Points).',
+        grants: {
+          'hp_bonus_flat': 2,
+        },
+      ),
+      _sub(
+        parent: 'Halfling',
+        name: 'Hearty Halfling',
+        description:
+            'Your line has iron stomachs and shrugs off poisons (Resistance to Poison damage).',
+        grants: {
+          'granted_damage_resistances': [lookup('damage-type', 'Poison')],
+        },
+      ),
     ];
