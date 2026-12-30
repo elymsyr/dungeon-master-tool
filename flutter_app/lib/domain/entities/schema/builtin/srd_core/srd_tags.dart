@@ -582,8 +582,6 @@ const srdTags = <String, Map<String, List<String>>>{
     'Sphere of Annihilation': ['destruction', 'force'],
     'Potion of Poison': ['poison', 'cursed'],
     'Dust of Sneezing and Choking': ['cursed', 'poison'],
-    'Eye of Vecna': ['artifact', 'cursed'],
-    'Hand of Vecna': ['artifact', 'cursed'],
   },
   'spell': {
     'Acid Splash': ['damage', 'aoe', 'acid', 'evocation'],
@@ -999,8 +997,6 @@ const srdTags = <String, Map<String, List<String>>>{
     'Zombie': ['undead', 'crypt'],
     'Adult Red Dragon': ['dragon', 'chromatic', 'mountain', 'legendary'],
     'Lich': ['undead', 'spellcaster', 'crypt', 'legendary'],
-    'Beholder': ['aberration', 'underdark', 'legendary'],
-    'Mind Flayer': ['aberration', 'underdark', 'psionic'],
     'Ogre': ['giant', 'hill', 'brute'],
     'Owlbear': ['monstrosity', 'forest'],
     'Hobgoblin Warrior': ['humanoid', 'goblinoid', 'army'],

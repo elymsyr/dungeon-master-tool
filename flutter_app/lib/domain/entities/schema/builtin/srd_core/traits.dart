@@ -54,13 +54,6 @@ List<Map<String, dynamic>> srdTraits() => [
       _t(name: 'Rejuvenation', kind: 'Defensive', description: 'If it has a phylactery, a destroyed lich gains a new body in 1d10 days, regaining all its HP and becoming active again. The new body forms within 5 feet of the phylactery.'),
       _t(name: 'Turn Resistance', kind: 'Defensive', description: 'The lich has Advantage on saving throws against any effect that turns Undead.'),
 
-      // ─── Beholder traits ─────────────────────────────────────────────────
-      _t(name: 'Antimagic Cone', kind: 'Passive', description: 'The beholder\'s central eye creates an area of antimagic, as in the Antimagic Field spell, in a 150-foot Cone. At the start of each of its turns, the beholder decides which way the Cone faces and whether the Cone is active. The area works against the beholder\'s own eye rays.'),
-
-      // ─── Mind Flayer traits ──────────────────────────────────────────────
-      _t(name: 'Creature Sense', kind: 'Sense', description: 'The mind flayer is aware of the presence of any creature that has an Intelligence of 4 or higher within 2 miles of itself. It knows the distance and direction to each such creature, as well as the creature\'s Intelligence score, but it can\'t sense anything else about the creature.'),
-      _t(name: 'Magic Resistance (MF)', kind: 'Defensive', description: 'The mind flayer has Advantage on saving throws against spells.'),
-
       // ─── Owlbear / Bear traits ───────────────────────────────────────────
       _t(name: 'Keen Sight and Smell', kind: 'Sense', description: 'The creature has Advantage on Wisdom (Perception) checks that rely on sight or smell.'),
 

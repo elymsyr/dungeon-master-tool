@@ -986,26 +986,6 @@ List<Map<String, dynamic>> srdMagicItems() => [
         'A deck of small ivory or vellum cards. Drawing a card invokes its magic. Outcomes range from boons (gain XP, gain magic items, raise an ally) to disasters (lose all wealth, banish to another plane, become enemies of a powerful being). Once drawn, you must keep the result; some cards trigger immediately, others can be saved for later.',
   ),
   _mi(
-    name: 'Eye of Vecna',
-    category: 'Wondrous Items',
-    rarity: 'Legendary',
-    requiresAttunement: true,
-    isCursed: true,
-    activation: 'Magic Action',
-    effects:
-        'In place of your right eye is a withered, dead-looking orb that grants Truesight up to 30 feet, casts Clairvoyance (1/day, no Concentration), Crown of Madness (1/day), Disintegrate (1/day), Dominate Monster (1/day, save DC 18), Eyebite (1/day). The Eye is sentient and tries to corrupt its bearer.',
-  ),
-  _mi(
-    name: 'Hand of Vecna',
-    category: 'Wondrous Items',
-    rarity: 'Legendary',
-    requiresAttunement: true,
-    isCursed: true,
-    activation: 'Magic Action',
-    effects:
-        'In place of your left hand is a withered, mummified appendage. While attached, it grants +4 STR, immunity to Poison damage, and access to Finger of Death (1/day, save DC 18), Sleep (1/day), Slow (1/day, save DC 18), and Teleport (1/day).',
-  ),
-  _mi(
     name: 'Tome of Clear Thought',
     category: 'Wondrous Items',
     rarity: 'Very Rare',
