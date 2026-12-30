@@ -1,6 +1,6 @@
 # DMT Supabase
 
-Bu dizin, Dungeon Master Tool'un Supabase tarafındaki SQL migration'larını
+Bu dizin, Behind Goblin'un Supabase tarafındaki SQL migration'larını
 ve operasyonel komutları içerir.
 
 ## Migration sırası

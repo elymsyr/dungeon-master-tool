@@ -92,9 +92,9 @@ BEGIN
             VALUE "CompanyName", "com.elymsyr" "\0"
             VALUE "FileDescription", "Behind Goblin" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "dungeon_master_tool" "\0"
+            VALUE "InternalName", "behind_goblin" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.elymsyr. All rights reserved." "\0"
-            VALUE "OriginalFilename", "dungeon_master_tool.exe" "\0"
+            VALUE "OriginalFilename", "behind_goblin.exe" "\0"
             VALUE "ProductName", "Dungeon Master Tool" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END

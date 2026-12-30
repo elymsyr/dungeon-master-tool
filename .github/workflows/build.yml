@@ -73,23 +73,23 @@ jobs:
       - name: Rename artifact
         run: |
           cp ${{ env.WORKING_DIR }}/build/app/outputs/flutter-apk/app-release.apk \
-             DungeonMasterTool-Android.apk
+             BehindGoblin-Android.apk
           cp ${{ env.WORKING_DIR }}/build/app/outputs/bundle/release/app-release.aab \
-             DungeonMasterTool-Android.aab
+             BehindGoblin-Android.aab
 
       # The AAB is for the Play Console upload, not for users, so it is not attached to the release.
       - name: Upload AAB artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: DungeonMasterTool-Android-AAB
-          path: DungeonMasterTool-Android.aab
+          name: BehindGoblin-Android-AAB
+          path: BehindGoblin-Android.aab
 
       - name: Upload to Release
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ github.event.release.tag_name }}
-          files: DungeonMasterTool-Android.apk
+          files: BehindGoblin-Android.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -97,8 +97,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: DungeonMasterTool-Android
-          path: DungeonMasterTool-Android.apk
+          name: BehindGoblin-Android
+          path: BehindGoblin-Android.apk
 
   # ── Windows ────────────────────────────────────────────────────
   build-windows:
@@ -131,14 +131,14 @@ jobs:
         run: |
           Compress-Archive `
             -Path "${{ env.WORKING_DIR }}\build\windows\x64\runner\Release\*" `
-            -DestinationPath DungeonMasterTool-Windows.zip
+            -DestinationPath BehindGoblin-Windows.zip
 
       - name: Upload to Release
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ github.event.release.tag_name }}
-          files: DungeonMasterTool-Windows.zip
+          files: BehindGoblin-Windows.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -146,8 +146,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: DungeonMasterTool-Windows
-          path: DungeonMasterTool-Windows.zip
+          name: BehindGoblin-Windows
+          path: BehindGoblin-Windows.zip
 
   # ── Linux ──────────────────────────────────────────────────────
   build-linux:
@@ -188,14 +188,14 @@ jobs:
       - name: Archive
         run: |
           cd ${{ env.WORKING_DIR }}/build/linux/x64/release
-          zip -r "$GITHUB_WORKSPACE/DungeonMasterTool-Linux.zip" bundle
+          zip -r "$GITHUB_WORKSPACE/BehindGoblin-Linux.zip" bundle
 
       - name: Upload to Release
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ github.event.release.tag_name }}
-          files: DungeonMasterTool-Linux.zip
+          files: BehindGoblin-Linux.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -203,8 +203,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: DungeonMasterTool-Linux
-          path: DungeonMasterTool-Linux.zip
+          name: BehindGoblin-Linux
+          path: BehindGoblin-Linux.zip
 
   # ── iOS (IPA – no code signing) ────────────────────────────────
   build-ios:
@@ -239,14 +239,14 @@ jobs:
           cd ${{ env.WORKING_DIR }}/build/ios/iphoneos
           mkdir -p Payload
           cp -r Runner.app Payload/
-          zip -r -y "$GITHUB_WORKSPACE/DungeonMasterTool-iOS.ipa" Payload
+          zip -r -y "$GITHUB_WORKSPACE/BehindGoblin-iOS.ipa" Payload
 
       - name: Upload to Release
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ github.event.release.tag_name }}
-          files: DungeonMasterTool-iOS.ipa
+          files: BehindGoblin-iOS.ipa
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -254,8 +254,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: DungeonMasterTool-iOS
-          path: DungeonMasterTool-iOS.ipa
+          name: BehindGoblin-iOS
+          path: BehindGoblin-iOS.ipa
 
   # ── macOS ──────────────────────────────────────────────────────
   build-macos:
@@ -288,14 +288,14 @@ jobs:
       - name: Archive
         run: |
           cd ${{ env.WORKING_DIR }}/build/macos/Build/Products/Release
-          zip -r -y "$GITHUB_WORKSPACE/DungeonMasterTool-MacOS.zip" "Behind Goblin.app"
+          zip -r -y "$GITHUB_WORKSPACE/BehindGoblin-MacOS.zip" "Behind Goblin.app"
 
       - name: Upload to Release
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ github.event.release.tag_name }}
-          files: DungeonMasterTool-MacOS.zip
+          files: BehindGoblin-MacOS.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -303,5 +303,5 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: DungeonMasterTool-MacOS
-          path: DungeonMasterTool-MacOS.zip
+          name: BehindGoblin-MacOS
+          path: BehindGoblin-MacOS.zip

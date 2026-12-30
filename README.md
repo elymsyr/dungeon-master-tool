@@ -1,4 +1,6 @@
-# Dungeon Master Tool
+# Behind Goblin
+
+*Formerly Dungeon Master Tool.*
 
 <p align="center">
   <b>A portable, offline-first DM and Worldbuilng tool.</b><br>
@@ -104,11 +106,11 @@ Not playing 5e? Build your own game system in **Templates** and run a world on i
 
 ## Installation
 
-- **Android** — Install `DungeonMasterTool-Android.apk` from the [latest release](https://github.com/elymsyr/dungeon-master-tool/releases/latest); allow unknown sources if prompted.
-- **Windows** — Extract `DungeonMasterTool-Windows.zip` and run `dungeon_master_tool.exe`.
-- **Linux** — Extract `DungeonMasterTool-Linux.zip`, then `cd bundle && ./dungeon_master_tool`.
-- **macOS** — Extract `DungeonMasterTool-MacOS.zip`, drag the app into Applications, and run `sudo xattr -rd com.apple.quarantine /Applications/dungeon_master_tool.app`.
-- **iOS** — Builds are unsigned; sideload `DungeonMasterTool-iOS.ipa` via Xcode or AltStore.
+- **Android** — Install `BehindGoblin-Android.apk` from the [latest release](https://github.com/elymsyr/dungeon-master-tool/releases/latest); allow unknown sources if prompted.
+- **Windows** — Extract `BehindGoblin-Windows.zip` and run `behind_goblin.exe`.
+- **Linux** — Extract `BehindGoblin-Linux.zip`, then `cd bundle && ./behind_goblin`.
+- **macOS** — Extract `BehindGoblin-MacOS.zip`, drag the app into Applications, and run `sudo xattr -rd com.apple.quarantine "/Applications/Behind Goblin.app"`.
+- **iOS** — Builds are unsigned; sideload `BehindGoblin-iOS.ipa` via Xcode or AltStore.
 
 ## Development
 

@@ -1,6 +1,6 @@
 # How to Write a Release Note
 
-This file is the **template and style guide** for every Dungeon Master Tool release note going forward. Copy the template block below into `RELEASE_NOTES.md` (at the top, above the previous release) and fill it in. Keep the tone plain, player-facing, and specific — no marketing fluff, no internal jargon the user can't act on.
+This file is the **template and style guide** for every Behind Goblin release note going forward. Copy the template block below into `RELEASE_NOTES.md` (at the top, above the previous release) and fill it in. Keep the tone plain, player-facing, and specific — no marketing fluff, no internal jargon the user can't act on.
 
 ---
 
@@ -46,7 +46,7 @@ Copy everything between the `<!-- BEGIN -->` and `<!-- END -->` markers into `RE
 
 <!-- BEGIN RELEASE TEMPLATE -->
 
-## Dungeon Master Tool v{{MAJOR.MINOR.PATCH}} — {{Theme / one-line subtitle}}
+## Behind Goblin v{{MAJOR.MINOR.PATCH}} — {{Theme / one-line subtitle}}
 
 **Release date:** {{Month YYYY}}
 **Downloads & source:** [GitHub release](https://github.com/elymsyr/dungeon-master-tool/releases/tag/v{{MAJOR.MINOR.PATCH}}) · [dungeon-master-tool.com](https://dungeon-master-tool.com/)
