@@ -1,0 +1,6 @@
+fireplace-0.wav
+  Source: Flare: Empyrean Campaign art contributors (https://github.com/flareteam/flare-game)
+  Original: environment/open_fire_loop.ogg + open_fire.ogg
+  Obtained from: https://packages.ubuntu.com/flare-game (version 1.14)
+  License: CC BY-SA 3.0 - https://creativecommons.org/licenses/by-sa/3.0/
+  Changes: layered at several pitches into a 60 s loop. The modified file is released under the same license.
