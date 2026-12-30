@@ -88,7 +88,6 @@ Not playing 5e? Build your own game system in **Templates** and run a world on i
 
 - **SRD 5.2.1** — Built in and available offline; optional when you create a world. SRD text can be shown in **Turkish**, with its own language setting.
 - **19 one-tap packs** — monsters, spells, magic items and hero options from open game content (OGL 1.0a and CC BY 4.0), including the Black Flag SRD and A5E material.
-- **Ready-made worlds** — *99 Devils of Uzrah's Palace* (Shadowdark), *Army of the Damned*, *The Cold Bounty*, and our own Turkish campaign *Aegis Act 1*.
 - **Marketplace** — Publish worlds, templates, packages and characters as versioned snapshots with content previews, an official filter and an 18+ rating.
 - **Social** — Profiles, follows, activity feed, direct and group chats, game listings with applications.
 
