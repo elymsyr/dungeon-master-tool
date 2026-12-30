@@ -2633,5 +2633,6 @@
   "tplBattlemapNone": "Hiçbir kategoride görsel alanı yok.",
   "tplTrailColorHint": "Hareket izi: oyuncu kartları yeşil, diğer kartlar kategorinin renginde.",
   "freeGuide": "Rehber",
-  "freeGuideStep": "Adım {n} / {total}"
+  "freeGuideStep": "Adım {n} / {total}",
+  "settingsLicenses": "Lisanslar"
 }

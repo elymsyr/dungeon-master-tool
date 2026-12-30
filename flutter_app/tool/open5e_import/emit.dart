@@ -8,6 +8,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'licensing.dart';
 import 'sources.dart';
 
 /// Version stamped into every pack's `metadata.pack_version`.
@@ -62,6 +63,10 @@ PackResult assemblePack({
     },
     'entities': entities,
   };
+  if (!doc.isSrdOverlap) {
+    relicense(payload,
+        oglText: File('assets/licenses/OGL-1.0a.txt').readAsStringSync());
+  }
   return PackResult(doc, payload, counts);
 }
 
@@ -150,9 +155,9 @@ void writeManifest(List<PackResult> results, String outDir) {
       {
         'asset': '${r.doc.packageName}.pkg.json',
         'package_name': r.doc.packageName,
-        'title': r.doc.title,
-        'publisher': r.doc.publisher,
-        'license': r.doc.license,
+        'title': (r.payload['metadata'] as Map)['title'],
+        'publisher': (r.payload['metadata'] as Map)['publisher'],
+        'license': (r.payload['metadata'] as Map)['license'],
         'game_system': r.doc.gameSystem,
         'is_srd_overlap': r.doc.isSrdOverlap,
         'counts': r.counts,

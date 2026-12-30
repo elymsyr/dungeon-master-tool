@@ -110,6 +110,8 @@ flutter:
     # Palette + dice fonts, subsetted (`tool/fonts/bundle_fonts.py`).
     # google_fonts loads them from here; runtime fetching is off (main.dart).
     - assets/fonts/
+    # Open game content licences, shown on the licence page (main.dart).
+    - assets/licenses/
     # BB-1: the Open5e import packs (~32MB) are EXCLUDED from production builds.
     # Their only consumer is the admin "Install bundled asset packs" toggle,
     # which is hidden unless the packs are present (see assetsPackInstaller
