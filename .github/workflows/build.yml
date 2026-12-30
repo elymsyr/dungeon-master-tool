@@ -288,7 +288,7 @@ jobs:
       - name: Archive
         run: |
           cd ${{ env.WORKING_DIR }}/build/macos/Build/Products/Release
-          zip -r -y "$GITHUB_WORKSPACE/DungeonMasterTool-MacOS.zip" "Dungeon Master Tool.app"
+          zip -r -y "$GITHUB_WORKSPACE/DungeonMasterTool-MacOS.zip" "Behind Goblin.app"
 
       - name: Upload to Release
         if: github.event_name == 'release'

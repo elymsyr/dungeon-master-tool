@@ -156,7 +156,7 @@ class _BootstrapGate extends StatefulWidget {
 }
 
 class _BootstrapGateState extends State<_BootstrapGate> {
-  String _message = 'Starting Dungeon Master Tool...';
+  String _message = 'Starting Behind Goblin...';
   UiStateNotifier? _uiStateNotifier;
   Object? _error;
 
@@ -262,7 +262,7 @@ class _BootstrapGateState extends State<_BootstrapGate> {
           // mobil layout'u denemek için. Release'te 600: 768px laptop
           // ekranlarına sığsın (issue #99).
           minimumSize: kDebugMode ? Size(300, 400) : Size(900, 600),
-          title: 'Dungeon Master Tool',
+          title: 'Behind Goblin',
           titleBarStyle: TitleBarStyle.normal,
         ),
         () async {

@@ -1,6 +1,6 @@
 {
   "@@locale": "fr",
-  "appTitle": "Outil du Maître de Donjon",
+  "appTitle": "Behind Goblin",
   "btnSave": "Sauvegarder",
   "settingsSaved": "Paramètres enregistrés.",
   "btnLoad": "Charger",
@@ -1310,7 +1310,7 @@
   "profileHideFromDiscover": "Ne pas me montrer dans Découvrir",
   "profileHideFromDiscoverHint": "Votre profil n'apparaîtra pas dans les suggestions ni les résultats de recherche",
   "welcomeTitle": "Bienvenue, Maître du Donjon !",
-  "welcomeSystemIntro": "**Dungeon Master Tool** — un compagnon de jeu de rôle hors ligne d'abord. Tout reste sur ton appareil.\n\n- **Mondes** — campagnes : cartes, carte mentale, fiches, sessions\n- **Personnages** — tous tes héros dans une liste\n- **Modèles** — squelettes de jeu pour créer des mondes\n- **Paquets** — contenus prêts à l'emploi\n- **Social** — fil, messages, marché\n- **Paramètres** — compte, thème, langue, projection",
+  "welcomeSystemIntro": "**Behind Goblin** — un compagnon de jeu de rôle hors ligne d'abord. Tout reste sur ton appareil.\n\n- **Mondes** — campagnes : cartes, carte mentale, fiches, sessions\n- **Personnages** — tous tes héros dans une liste\n- **Modèles** — squelettes de jeu pour créer des mondes\n- **Paquets** — contenus prêts à l'emploi\n- **Social** — fil, messages, marché\n- **Paramètres** — compte, thème, langue, projection",
   "welcomeOnlinePlay": "**Jouer en ligne** — gratuit avec un compte. Les joueurs ne voient que ce que tu partages : les fiches distribuées et l'écran partagé, en direct. Le reste t'appartient.",
   "welcomeOnlineStorage": "**Local d'abord** — tes mondes, personnages et paquets restent sur cet appareil et s'enregistrent automatiquement. Seuls les mondes que tu mets en ligne sont reflétés dans le cloud ; les fichiers `.dmtz` déplacent le contenu entre appareils sans compte.",
   "welcomeRoadmap": "**Intégré :** SRD D&D 5e. **Bientôt :** packs de contenu visuel et bundles de soundpad.",

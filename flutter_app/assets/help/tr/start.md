@@ -1,6 +1,6 @@
 # Başlarken
 
-Dungeon Master Tool bir masaüstü RPG kampanyasını tek uygulamada yürütür: hikaye, haritalar, savaş ve oyuncular. **Önce çevrimdışı** çalışır: her şey bu cihazda saklanır, bulut yalnızca çevrimiçi yaptığın içerik için kullanılır.
+Behind Goblin bir masaüstü RPG kampanyasını tek uygulamada yürütür: hikaye, haritalar, savaş ve oyuncular. **Önce çevrimdışı** çalışır: her şey bu cihazda saklanır, bulut yalnızca çevrimiçi yaptığın içerik için kullanılır.
 
 ## Hub sekmeleri
 
