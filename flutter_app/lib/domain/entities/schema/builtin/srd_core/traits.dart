@@ -54,13 +54,6 @@ List<Map<String, dynamic>> srdTraits() => [
       _t(name: 'Rejuvenation', kind: 'Defensive', description: 'If it has a phylactery, a destroyed lich gains a new body in 1d10 days, regaining all its HP and becoming active again. The new body forms within 5 feet of the phylactery.'),
       _t(name: 'Turn Resistance', kind: 'Defensive', description: 'The lich has Advantage on saving throws against any effect that turns Undead.'),
 
-      // ─── Beholder traits ─────────────────────────────────────────────────
-      _t(name: 'Antimagic Cone', kind: 'Passive', description: 'The beholder\'s central eye creates an area of antimagic, as in the Antimagic Field spell, in a 150-foot Cone. At the start of each of its turns, the beholder decides which way the Cone faces and whether the Cone is active. The area works against the beholder\'s own eye rays.'),
-
-      // ─── Mind Flayer traits ──────────────────────────────────────────────
-      _t(name: 'Creature Sense', kind: 'Sense', description: 'The mind flayer is aware of the presence of any creature that has an Intelligence of 4 or higher within 2 miles of itself. It knows the distance and direction to each such creature, as well as the creature\'s Intelligence score, but it can\'t sense anything else about the creature.'),
-      _t(name: 'Magic Resistance (MF)', kind: 'Defensive', description: 'The mind flayer has Advantage on saving throws against spells.'),
-
       // ─── Owlbear / Bear traits ───────────────────────────────────────────
       _t(name: 'Keen Sight and Smell', kind: 'Sense', description: 'The creature has Advantage on Wisdom (Perception) checks that rely on sight or smell.'),
 
@@ -182,7 +175,6 @@ List<Map<String, dynamic>> srdTraits() => [
       _t(name: 'Air Form', kind: 'Movement', description: 'The creature can enter a hostile creature\'s space and stop there. It can move through a space as narrow as 1 inch without squeezing.'),
       _t(name: 'Earth Glide (Xorn)', kind: 'Movement', description: 'The xorn can burrow through nonmagical, unworked earth and stone. While doing so, it doesn\'t disturb the material it moves through.'),
       _t(name: 'Stone Camouflage (Xorn)', kind: 'Passive', description: 'The xorn has Advantage on Dexterity (Stealth) checks made to Hide in rocky terrain.'),
-      _t(name: 'Innate Spellcasting (Pixie)', kind: 'Spellcasting', description: 'The creature\'s innate spellcasting ability is Charisma. It can innately cast certain enchantment and illusion spells.'),
       _t(name: 'Immutable Form', kind: 'Defensive', description: 'The creature is immune to any spell or effect that would alter its form.'),
       _t(name: 'Sunlight Sensitivity (Acute)', kind: 'Defensive', description: 'While in sunlight, the creature has Disadvantage on attack rolls as well as on Wisdom (Perception) checks that rely on sight.'),
       _t(name: 'Sphinx Spellcasting', kind: 'Spellcasting', description: 'The sphinx casts spells using Intelligence as the spellcasting ability. Spell save DC scales with stat block.'),

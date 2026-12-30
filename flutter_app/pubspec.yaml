@@ -110,6 +110,8 @@ flutter:
     # Palette + dice fonts, subsetted (`tool/fonts/bundle_fonts.py`).
     # google_fonts loads them from here; runtime fetching is off (main.dart).
     - assets/fonts/
+    # Open game content licences, shown on the licence page (main.dart).
+    - assets/licenses/
     # BB-1: the Open5e import packs (~32MB) are EXCLUDED from production builds.
     # Their only consumer is the admin "Install bundled asset packs" toggle,
     # which is hidden unless the packs are present (see assetsPackInstaller
@@ -124,11 +126,8 @@ flutter:
     # SRD içerik çeviri tabloları (docs/srd-tr/ROADMAP.md §3) — yalnızca
     # bu dizin; `assets/` kökü ve rehber PDF'i pakete girmez (K9).
     - assets/srd_l10n/tr/
-    # Only the built-in template + built-in SRD package banners are bundled.
-    # Official package banners are NOT bundled — they download from R2
-    # (`{worker}/catalog/banners/<slug>.png`, see cloudflare/upload_banners.sh).
-    - assets/first_party/banners/dnd5e-template.jpg
-    - assets/first_party/banners/dnd5e-package-builtin.jpg
+    # Kapak görseli bundle'a girmez; resmî paket kapakları (varsa) R2'den iner
+    # (`{worker}/catalog/banners/<slug>.jpg`, cloudflare/upload_banners.sh).
     # Built-in SRD 5.2.1 paketinin kart görselleri (1247 adet, webp q50,
     # ~55MB) — `tool/art_gen/bundle_srd_art.py` üretir. Bundle'da oldukları
     # için çevrimdışı ve hesapsız açılırlar. Diğer resmî paketlerin ~6.2k
@@ -136,7 +135,7 @@ flutter:
     # (`{worker}/catalog/art-bundle/{slug}@{ver}.zip`, üreteci
     # `tool/art_gen/pack_art_bundles.py`, `publish_catalog.dart` çağırır).
     - assets/art/srd/
-    # Bundled worlds (blueprint format) are EXCLUDED from builds (~326MB).
+    # Bundled worlds (blueprint format) are EXCLUDED from builds (large media).
     # They ship through the marketplace instead: the catalog entry's payload
     # and media come from R2 (`BundledWorldsInstaller.installFromCatalog`), and
     # `assets/worlds/` is only the authoring source for
@@ -148,28 +147,8 @@ flutter:
     # subfolder has to be listed by hand; listing only `assets/worlds/` ships
     # the top-level manifest and nothing else.
     # - assets/worlds/
-    # - assets/worlds/99_devils_of_uzrahs_palace_shadowdark/
-    # - assets/worlds/99_devils_of_uzrahs_palace_shadowdark/media/
-    # - assets/worlds/99_devils_of_uzrahs_palace_shadowdark/media/Maps/
-    # - assets/worlds/99_devils_of_uzrahs_palace_shadowdark/media/Tokens/
-    # - assets/worlds/99_devils_of_uzrahs_palace_shadowdark/media/Handouts/
-    # - "assets/worlds/99_devils_of_uzrahs_palace_shadowdark/media/GURPS GCS Characters/"
-    # - assets/worlds/cold-bounty-5e/
-    # - assets/worlds/cold-bounty-5e/media/
-    # - assets/worlds/cold-bounty-5e/media/Maps/
-    # - assets/worlds/cold-bounty-5e/media/Tokens/
-    # - assets/worlds/cold-bounty-5e/media/Handouts/
-    # - "assets/worlds/cold-bounty-5e/media/GURPS GCS Characters/"
-    # - assets/worlds/army-of-the-damned-5e/
-    # - assets/worlds/army-of-the-damned-5e/media/
-    # - assets/worlds/army-of-the-damned-5e/media/Maps/
-    # - assets/worlds/army-of-the-damned-5e/media/Artwork/Locations/
-    # - assets/worlds/army-of-the-damned-5e/media/Artwork/Monsters/
-    # - assets/worlds/army-of-the-damned-5e/media/Artwork/NPCs/
-    # - "assets/worlds/army-of-the-damned-5e/media/Magic Items/"
-    # - "assets/worlds/army-of-the-damned-5e/media/Music Puzzle/"
-    # - "assets/worlds/army-of-the-damned-5e/media/Geralf_s Letter/"
-    # - "assets/worlds/army-of-the-damned-5e/media/Innistrad Human Variants/"
+    # - assets/worlds/<dir>/
+    # - assets/worlds/<dir>/media/
 
 flutter_launcher_icons:
   android: true

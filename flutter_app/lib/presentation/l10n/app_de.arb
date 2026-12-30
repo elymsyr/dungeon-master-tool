@@ -2633,5 +2633,6 @@
   "tplBattlemapNone": "Keine Kategorie hat ein Bildfeld.",
   "tplTrailColorHint": "Bewegungsspuren: Spielerkarten grün, andere Karten in der Farbe ihrer Kategorie.",
   "freeGuide": "Leitfaden",
-  "freeGuideStep": "Schritt {n} / {total}"
+  "freeGuideStep": "Schritt {n} / {total}",
+  "settingsLicenses": "Lizenzen"
 }

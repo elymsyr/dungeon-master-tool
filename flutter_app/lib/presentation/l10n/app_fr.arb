@@ -2633,5 +2633,6 @@
   "tplBattlemapNone": "Aucune catégorie n'a de champ image.",
   "tplTrailColorHint": "Traces de déplacement : fiches joueur en vert, autres cartes à la couleur de leur catégorie.",
   "freeGuide": "Guide",
-  "freeGuideStep": "Étape {n} / {total}"
+  "freeGuideStep": "Étape {n} / {total}",
+  "settingsLicenses": "Licences"
 }
