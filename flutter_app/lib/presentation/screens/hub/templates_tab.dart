@@ -417,10 +417,6 @@ String _subtitle(BuildContext context, WorldSchema schema) => [
   if (isSrdLineage(schema)) L10n.of(context)!.templateLineageSrd,
 ].join(' · ');
 
-/// Cover shown when a template has none of its own: the built-in template
-/// and SRD copies keep the SRD banner.
-const _srdBanner = 'assets/first_party/banners/dnd5e-template.jpg';
-
 List<String> _tagsOf(WorldSchema s) =>
     ((s.metadata['tags'] as List?) ?? const []).whereType<String>().toList();
 
@@ -479,9 +475,6 @@ class _TemplateCard extends StatelessWidget {
           description: schema.description,
           tags: _tagsOf(schema),
           coverImagePath: cover,
-          coverAssetPath: cover.isEmpty && (builtin || isSrdLineage(schema))
-              ? _srdBanner
-              : null,
           isSelected: isSelected,
           palette: palette,
           layout: MetadataTileLayout.topBanner,

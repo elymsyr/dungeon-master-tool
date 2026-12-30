@@ -1,7 +1,6 @@
 # Banner artwork credits (`slug -> {creator, link}`), read by
 # tool/catalog_publish/bin/build_catalog.dart.
 #
-# Every banner here is a collage of the project's own AI-generated card art
-# (assets/art/srd), so no third-party credit is needed. Only add a banner from
-# elsewhere when we have a licence for it, and record it here.
+# Packages ship without banners until we have our own. Only add artwork we have
+# a licence for, and record it here.
 credits: {}
