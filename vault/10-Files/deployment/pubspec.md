@@ -46,7 +46,7 @@ tags: [file]
 
 **Asset bundling (`flutter.assets`), with key constants:**
 - `generate: true` (l10n), `uses-material-design: true`.
-- Always bundled: `assets/app_icon_transparent.png`, `assets/profanity/`, `assets/first_party/` (catalog index = offline fallback for the R2 catalog), and exactly two banners: `assets/first_party/banners/dnd5e-template.jpg` and `dnd5e-package-builtin.jpg`.
+- Always bundled: `assets/app_icon_transparent.png`, `assets/profanity/`, `assets/first_party/` (catalog index = offline fallback for the R2 catalog). No banner artwork is bundled (removed 2026-12-30).
 - **Deliberately commented out**: `assets/open5e_packs/` — the ~32MB Open5e import packs (BB-1). Only consumer is the hidden admin "Install bundled asset packs" toggle; normal releases ship ~32MB smaller. A maintainer uncomments this line for the dev/admin build.
 - Official package banners are NOT bundled — they download from `{worker}/catalog/banners/<slug>.png` (see [[catalog-publish-ops]]).
 
