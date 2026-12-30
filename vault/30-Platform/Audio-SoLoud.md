@@ -1,7 +1,7 @@
 ---
 type: platform
 domain: media
-updated: 2026-06-09
+updated: 2026-12-30
 tags: [platform]
 ---
 
@@ -17,6 +17,8 @@ tags: [platform]
 
 ## Notes
 - Soundpacks bundled in `assets/soundpad/`; user packs in `soundpacks/`.
+- Every bundled sound must be listed in `assets/soundpad/LICENSES.md` with a licence that allows commercial use and raw-file redistribution. Music is our own (`tool/soundpad/compose_music.py`); ambience/SFX are built by `tool/soundpad/build_sfx.py`. `tool/soundpad/check_loops.py` checks loop seams and stem lengths.
+- Looping is sample-exact, so a loop file's end must join its start, and all stems of a music state must have the same length.
 - Initialized in `main.dart` startup alongside multi-window.
 
 ## Related

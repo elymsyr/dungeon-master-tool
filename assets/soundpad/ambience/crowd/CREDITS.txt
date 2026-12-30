@@ -1,0 +1,13 @@
+crowd-0.wav
+  Source: "Alcappuccino", https://freesound.org/people/Alcappuccino/sounds/263528/ (shipped with SuperTuxKart)
+  Original: sfx/lenautile_restaurant.ogg
+  Obtained from: https://packages.ubuntu.com/supertuxkart-data (version 1.4)
+  License: CC0 1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+  Changes: loop with crossfaded ends, level changed. The modified file is released under the same license.
+
+crowd-1.wav
+  Source: 0 A.D. (Wildfire Games, https://www.wildfiregames.com/)
+  Original: ambient/building/amb_trade_10..13.ogg
+  Obtained from: https://packages.ubuntu.com/0ad-data (version 0.0.26)
+  License: CC BY-SA 3.0 - https://creativecommons.org/licenses/by-sa/3.0/
+  Changes: joined into one loop, level changed. The modified file is released under the same license.
