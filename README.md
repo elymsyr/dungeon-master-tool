@@ -97,12 +97,7 @@ Not playing 5e? Build your own game system in **Templates** and run a world on i
 ## Screenshots
 
 <p align="center">
-  <img src="media/worlds.webp" alt="Worlds" width="100%"/>
-</p>
-
-<p align="center">
   <img src="media/map.webp" alt="World map" width="400"/> <img src="media/character.webp" alt="Character sheet" width="400"/>
-  <img src="media/packages.webp" alt="Packages" width="400"/> <img src="media/marketplace.webp" alt="Marketplace" width="400"/>
   <img src="media/characters.webp" alt="Characters" width="400"/>
 </p>
 
