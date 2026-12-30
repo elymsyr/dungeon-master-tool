@@ -267,7 +267,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                 title: Text(l10n.settingsLicenses, style: TextStyle(color: palette.tabActiveText)),
                 onTap: () => showLicensePage(
                   context: context,
-                  applicationName: 'Dungeon Master Tool',
+                  applicationName: 'Behind Goblin',
                   applicationVersion: appVersion,
                 ),
               ),
