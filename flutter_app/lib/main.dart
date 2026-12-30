@@ -41,6 +41,11 @@ void main(List<String> args) async {
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(
         const ['google_fonts'], await rootBundle.loadString('assets/fonts/OFL.txt'));
+    // Open game content shown in the app (OGL 1.0a §10 wants the full text).
+    yield LicenseEntryWithLineBreaks(const ['Game content: CC BY 4.0'],
+        await rootBundle.loadString('assets/licenses/CC-BY-4.0-attributions.txt'));
+    yield LicenseEntryWithLineBreaks(const ['Game content: OGL 1.0a'],
+        await rootBundle.loadString('assets/licenses/OGL-1.0a.txt'));
   });
 
   // Player sub-window entrypoint — desktop_multi_window launches us with

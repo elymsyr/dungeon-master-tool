@@ -16,8 +16,6 @@
   "White Dragonborn": "Beyaz Ejderdoğan",
   "Hill Dwarf": "Tepe Cücesi",
   "Hill Dwarf — keen Insight from highland wisdom plus Dwarven Toughness (+1 HP per level). (SRD 5.1 legacy ancestry)": "Tepe Cücesi — yaylaların bilgeliğinden gelen keskin Sezgi artı Cüce Sertliği (seviye başına +1 Can Puanı). (SRD 5.1 eski soyu)",
-  "Mountain Dwarf": "Dağ Cücesi",
-  "Mountain Dwarf — extra hardiness from harsh peaks. (SRD 5.1 legacy ancestry: +2 max HP)": "Dağ Cücesi — sert zirvelerden gelen ek dayanıklılık. (SRD 5.1 eski soyu: +2 azami Can Puanı)",
   "Drow": "Drow",
   "Superior Darkvision (120 ft. — replaces base Darkvision). Innate spells: Dancing Lights (L1), Faerie Fire (L3, 1/day), Darkness (L5, 1/day).": "Üstün Gece Görüşü (120 ft. — temel Gece Görüşü'nün yerine geçer). Doğuştan büyüler: Dans Eden Işıklar (1. seviye), Peri Ateşi (3. seviye, günde 1), Karanlık (5. seviye, günde 1).",
   "High Elf": "Ulu Elf",
@@ -42,8 +40,6 @@
   "Storm's Thunder — when you take damage from a creature within 60 ft, Reaction to deal 1d8 Thunder damage.": "Fırtınanın Gürlemesi — 60 ft içindeki bir varlıktan hasar aldığında, Reaksiyon olarak 1d8 Ses hasarı ver.",
   "Lightfoot Halfling": "Hafifayak Buçukluk",
   "Lightfoot — natural sneaks who slip past notice. (SRD 5.1 legacy ancestry: Stealth proficiency)": "Hafifayak — fark edilmeden sıvışan doğal sinsiler. (SRD 5.1 eski soyu: Gizlilik yetkinliği)",
-  "Stout Halfling": "Gürbüz Buçukluk",
-  "Stout — dwarven kinship grants poison damage resistance. (SRD 5.1 legacy ancestry)": "Gürbüz — cücelerle akrabalık zehir hasarı direnci verir. (SRD 5.1 eski soyu)",
   "Standard Human": "Standart İnsan",
   "Standard Human — +1 to every ability score. (SRD 5.1 legacy ancestry; replaces the Versatile / Skilled package thematically.)": "Standart İnsan — her kabiliyet skoruna +1. (SRD 5.1 eski soyu; tematik olarak Çok Yönlü / Yetenekli paketinin yerine geçer.)",
   "Half-Orc": "Yarı-Ork",
@@ -60,7 +56,6 @@
   "You have Resistance to Poison damage.": "Zehir hasarına karşı Direncin vardır.",
   "You have Resistance to Cold damage.": "Soğuk hasarına karşı Direncin vardır.",
   "You gain proficiency in the Insight skill. Your Hit Point maximum increases by 1, and it increases by 1 again whenever you gain a level.": "Sezgi yeteneğinde yetkinlik kazanırsın. Azami Can Puanın 1 artar ve her seviye kazandığında tekrar 1 artar.",
-  "Your Hit Point maximum increases by 2.": "Azami Can Puanın 2 artar.",
   "The range of your Darkvision increases to 120 feet. You also know the Dancing Lights cantrip.": "Gece Görüşünün menzili 120 fite çıkar. Ayrıca Dans Eden Işıklar cantrip'ini bilirsin.",
   "You know the Prestidigitation cantrip. Whenever you finish a Long Rest, you can replace that cantrip with a different cantrip from the Wizard spell list.": "Hokkabazlık cantrip'ini bilirsin. Her Uzun Dinlenme bitirdiğinde bu cantrip'i Büyücü büyü listesinden başka bir cantrip'le değiştirebilirsin.",
   "Your Speed increases to 35 feet. You also know the Druidcraft cantrip.": "Hızın 35 fite çıkar. Ayrıca Druid Zanaatı cantrip'ini bilirsin.",
@@ -71,5 +66,10 @@
   "You gain proficiency in the Intimidation skill.": "Gözdağı yeteneğinde yetkinlik kazanırsın.",
   "You have Resistance to Poison damage. You also know the Poison Spray cantrip.": "Zehir hasarına karşı Direncin vardır. Ayrıca Zehir Spreyi cantrip'ini bilirsin.",
   "You have Resistance to Necrotic damage. You also know the Chill Touch cantrip.": "Nekrotik hasara karşı Direncin vardır. Ayrıca Ürperten Dokunuş cantrip'ini bilirsin.",
-  "You have Resistance to Fire damage. You also know the Fire Bolt cantrip.": "Ateş hasarına karşı Direncin vardır. Ayrıca Alev Oku cantrip'ini bilirsin."
+  "You have Resistance to Fire damage. You also know the Fire Bolt cantrip.": "Ateş hasarına karşı Direncin vardır. Ayrıca Alev Oku cantrip'ini bilirsin.",
+  "Highland Dwarf": "Yayla Cücesi",
+  "Raised among cold, steep peaks, your people are unusually hardy (+2 to maximum Hit Points).": "Soğuk ve sarp zirvelerde büyüyen halkın alışılmadık ölçüde dayanıklıdır (azami Cana +2).",
+  "Hearty Halfling": "Gürbüz Buçukluk",
+  "Your line has iron stomachs and shrugs off poisons (Resistance to Poison damage).": "Soyunun midesi demirdir; zehri umursamaz (Zehir hasarına Direnç).",
+  "Your Hit Point maximum increases by 2.": "Azami Can Puanın 2 artar."
 }

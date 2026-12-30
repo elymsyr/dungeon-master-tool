@@ -67,15 +67,6 @@ List<Map<String, dynamic>> srdSubspecies() => [
           'granted_skill_proficiencies': [lookup('skill', 'Insight')],
         },
       ),
-      _sub(
-        parent: 'Dwarf',
-        name: 'Mountain Dwarf',
-        description:
-            'Mountain Dwarf — extra hardiness from harsh peaks. (SRD 5.1 legacy ancestry: +2 max HP)',
-        grants: {
-          'hp_bonus_flat': 2,
-        },
-      ),
 
       // --- Elf lineages ---
       _sub(
@@ -210,15 +201,6 @@ List<Map<String, dynamic>> srdSubspecies() => [
           'granted_skill_proficiencies': [lookup('skill', 'Stealth')],
         },
       ),
-      _sub(
-        parent: 'Halfling',
-        name: 'Stout Halfling',
-        description:
-            'Stout — dwarven kinship grants poison damage resistance. (SRD 5.1 legacy ancestry)',
-        grants: {
-          'granted_damage_resistances': [lookup('damage-type', 'Poison')],
-        },
-      ),
 
       // --- Human (SRD 5.1 legacy ancestry) ---
       _sub(
@@ -288,6 +270,26 @@ List<Map<String, dynamic>> srdSubspecies() => [
             {'spell_ref': ref('spell', 'Hellish Rebuke'), 'at_level': 3, 'uses_per_long_rest': 1},
             {'spell_ref': ref('spell', 'Darkness'), 'at_level': 5, 'uses_per_long_rest': 1},
           ],
+        },
+      ),
+
+      // Originals written for this app; see renamed_cards.dart.
+      _sub(
+        parent: 'Dwarf',
+        name: 'Highland Dwarf',
+        description:
+            'Raised among cold, steep peaks, your people are unusually hardy (+2 to maximum Hit Points).',
+        grants: {
+          'hp_bonus_flat': 2,
+        },
+      ),
+      _sub(
+        parent: 'Halfling',
+        name: 'Hearty Halfling',
+        description:
+            'Your line has iron stomachs and shrugs off poisons (Resistance to Poison damage).',
+        grants: {
+          'granted_damage_resistances': [lookup('damage-type', 'Poison')],
         },
       ),
     ];

@@ -191,11 +191,13 @@ List<Map<String, dynamic>> srdBackgrounds() => [
           ],
         },
       ),
+
+      // Originals written for this app; see renamed_cards.dart.
       packEntity(
         slug: 'background',
-        name: 'Artisan',
+        name: 'Workshop Apprentice',
         description:
-            'You began your career as the apprentice of an artisan, learning a trade and the value of careful craft.',
+            'You grew up sweeping a master\'s workshop and slowly earned a place at the bench.',
         attributes: {
           'ability_score_options': [
             lookup('ability', 'Strength'),
@@ -203,7 +205,7 @@ List<Map<String, dynamic>> srdBackgrounds() => [
             lookup('ability', 'Intelligence'),
           ],
           'asi_distribution_options': const ['+2/+1', '+1/+1/+1'],
-          'origin_feat_ref': ref('feat', 'Crafter'),
+          'origin_feat_ref': ref('feat', 'Handy Artisan'),
           'granted_skill_refs': [
             lookup('skill', 'Investigation'),
             lookup('skill', 'Persuasion'),
@@ -236,9 +238,9 @@ List<Map<String, dynamic>> srdBackgrounds() => [
       ),
       packEntity(
         slug: 'background',
-        name: 'Charlatan',
+        name: 'Swindler',
         description:
-            'You learned to charm marks and bend the truth — a smile and a forged document can open doors that locks can\'t.',
+            'You lived by a smooth tongue, false names and other people\'s trust.',
         attributes: {
           'ability_score_options': [
             lookup('ability', 'Dexterity'),
@@ -280,9 +282,9 @@ List<Map<String, dynamic>> srdBackgrounds() => [
       ),
       packEntity(
         slug: 'background',
-        name: 'Entertainer',
+        name: 'Traveling Performer',
         description:
-            'You play the crowd — dancer, juggler, singer, or storyteller — turning attention into coin.',
+            'Road, stage and applause raised you as you played from town to town.',
         attributes: {
           'ability_score_options': [
             lookup('ability', 'Strength'),
@@ -290,7 +292,7 @@ List<Map<String, dynamic>> srdBackgrounds() => [
             lookup('ability', 'Charisma'),
           ],
           'asi_distribution_options': const ['+2/+1', '+1/+1/+1'],
-          'origin_feat_ref': ref('feat', 'Musician'),
+          'origin_feat_ref': ref('feat', 'Camp Minstrel'),
           'granted_skill_refs': [
             lookup('skill', 'Acrobatics'),
             lookup('skill', 'Performance'),
@@ -325,9 +327,9 @@ List<Map<String, dynamic>> srdBackgrounds() => [
       ),
       packEntity(
         slug: 'background',
-        name: 'Farmer',
+        name: 'Field Hand',
         description:
-            'You grew up tilling the land, with weather-worn hands and a deep understanding of seasons, soil, and beasts.',
+            'Seasons of ploughing and tending animals made you patient and strong.',
         attributes: {
           'ability_score_options': [
             lookup('ability', 'Strength'),
@@ -335,7 +337,7 @@ List<Map<String, dynamic>> srdBackgrounds() => [
             lookup('ability', 'Wisdom'),
           ],
           'asi_distribution_options': const ['+2/+1', '+1/+1/+1'],
-          'origin_feat_ref': ref('feat', 'Tough'),
+          'origin_feat_ref': ref('feat', 'Thick-Skinned'),
           'granted_skill_refs': [
             lookup('skill', 'Animal Handling'),
             lookup('skill', 'Nature'),
@@ -370,9 +372,9 @@ List<Map<String, dynamic>> srdBackgrounds() => [
       ),
       packEntity(
         slug: 'background',
-        name: 'Guard',
+        name: 'Gate Watch',
         description:
-            'You patrolled gates and walls, watching for trouble and ready to call the alarm at the first sign of it.',
+            'You stood long nights at a gate, watching for trouble before it arrived.',
         attributes: {
           'ability_score_options': [
             lookup('ability', 'Strength'),
@@ -418,9 +420,9 @@ List<Map<String, dynamic>> srdBackgrounds() => [
       ),
       packEntity(
         slug: 'background',
-        name: 'Guide',
+        name: 'Trail Scout',
         description:
-            'You spent your youth in wilderness places — trail, hunt, and map are second nature to you.',
+            'You led others through wild country and learned to read its signs.',
         attributes: {
           'ability_score_options': [
             lookup('ability', 'Dexterity'),
@@ -464,9 +466,9 @@ List<Map<String, dynamic>> srdBackgrounds() => [
       ),
       packEntity(
         slug: 'background',
-        name: 'Hermit',
+        name: 'Recluse',
         description:
-            'You withdrew from the world for years of contemplation, returning with insight and a knack for natural remedies.',
+            'You spent years alone with your thoughts, herbs and a quiet shelter.',
         attributes: {
           'ability_score_options': [
             lookup('ability', 'Constitution'),
@@ -474,7 +476,7 @@ List<Map<String, dynamic>> srdBackgrounds() => [
             lookup('ability', 'Charisma'),
           ],
           'asi_distribution_options': const ['+2/+1', '+1/+1/+1'],
-          'origin_feat_ref': ref('feat', 'Healer'),
+          'origin_feat_ref': ref('feat', 'Battlefield Mender'),
           'granted_skill_refs': [
             lookup('skill', 'Medicine'),
             lookup('skill', 'Religion'),
@@ -511,9 +513,9 @@ List<Map<String, dynamic>> srdBackgrounds() => [
       ),
       packEntity(
         slug: 'background',
-        name: 'Merchant',
+        name: 'Market Dealer',
         description:
-            'You apprenticed to a trader, learning how to bargain, value cargo, and travel safely between markets.',
+            'Stalls, caravans and bargains taught you the price of everything.',
         attributes: {
           'ability_score_options': [
             lookup('ability', 'Constitution'),
@@ -521,7 +523,7 @@ List<Map<String, dynamic>> srdBackgrounds() => [
             lookup('ability', 'Charisma'),
           ],
           'asi_distribution_options': const ['+2/+1', '+1/+1/+1'],
-          'origin_feat_ref': ref('feat', 'Lucky'),
+          'origin_feat_ref': ref('feat', 'Fortune\'s Favor'),
           'granted_skill_refs': [
             lookup('skill', 'Animal Handling'),
             lookup('skill', 'Persuasion'),
@@ -554,9 +556,9 @@ List<Map<String, dynamic>> srdBackgrounds() => [
       ),
       packEntity(
         slug: 'background',
-        name: 'Noble',
+        name: 'Highborn',
         description:
-            'You were raised in privilege among the upper echelons of society, taught the manners and politics of court.',
+            'You were raised among titles, manners and expectations.',
         attributes: {
           'ability_score_options': [
             lookup('ability', 'Strength'),
@@ -598,9 +600,9 @@ List<Map<String, dynamic>> srdBackgrounds() => [
       ),
       packEntity(
         slug: 'background',
-        name: 'Sailor',
+        name: 'Deckhand',
         description:
-            'You sailed on a seagoing ship for years, learning rigging, rope, and the ways of port-town life.',
+            'You worked ropes and sails and know the moods of the sea.',
         attributes: {
           'ability_score_options': [
             lookup('ability', 'Strength'),
@@ -608,7 +610,7 @@ List<Map<String, dynamic>> srdBackgrounds() => [
             lookup('ability', 'Wisdom'),
           ],
           'asi_distribution_options': const ['+2/+1', '+1/+1/+1'],
-          'origin_feat_ref': ref('feat', 'Tavern Brawler'),
+          'origin_feat_ref': ref('feat', 'Rough-and-Tumble'),
           'granted_skill_refs': [
             lookup('skill', 'Acrobatics'),
             lookup('skill', 'Perception'),
@@ -642,9 +644,9 @@ List<Map<String, dynamic>> srdBackgrounds() => [
       ),
       packEntity(
         slug: 'background',
-        name: 'Scribe',
+        name: 'Copyist',
         description:
-            'You worked as a scribe, copying manuscripts and learning to spot the smallest discrepancies in a document.',
+            'Endless pages copied by candlelight gave you a steady hand and a careful eye.',
         attributes: {
           'ability_score_options': [
             lookup('ability', 'Dexterity'),
@@ -687,9 +689,9 @@ List<Map<String, dynamic>> srdBackgrounds() => [
       ),
       packEntity(
         slug: 'background',
-        name: 'Wayfarer',
+        name: 'Street Orphan',
         description:
-            'You grew up on the road — orphan, traveler, or rootless wanderer — making your own way by wits and luck.',
+            'With no home of your own, you got by on the streets using wit and nerve.',
         attributes: {
           'ability_score_options': [
             lookup('ability', 'Dexterity'),
@@ -697,7 +699,7 @@ List<Map<String, dynamic>> srdBackgrounds() => [
             lookup('ability', 'Charisma'),
           ],
           'asi_distribution_options': const ['+2/+1', '+1/+1/+1'],
-          'origin_feat_ref': ref('feat', 'Lucky'),
+          'origin_feat_ref': ref('feat', 'Fortune\'s Favor'),
           'granted_skill_refs': [
             lookup('skill', 'Insight'),
             lookup('skill', 'Stealth'),

@@ -16,6 +16,7 @@ import '../../../application/providers/soundpad_provider.dart';
 import '../../../application/providers/theme_provider.dart';
 import '../../../application/providers/ui_state_provider.dart';
 import '../../../core/config/app_paths.dart';
+import '../../../core/constants.dart';
 import '../../../core/utils/screen_type.dart';
 import '../../../domain/entities/audio/audio_models.dart';
 import '../../dialogs/theme_builder_dialog.dart';
@@ -256,6 +257,20 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               _pathRow(l10n.dataPathCache, AppPaths.cacheDir, palette),
               const SizedBox(height: 8),
               _DataPathActions(path: AppPaths.dataRoot, palette: palette),
+
+              const SizedBox(height: 32),
+
+              // --- LICENSES (open game content + packages) ---
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.gavel_outlined, color: palette.tabActiveText),
+                title: Text(l10n.settingsLicenses, style: TextStyle(color: palette.tabActiveText)),
+                onTap: () => showLicensePage(
+                  context: context,
+                  applicationName: 'Dungeon Master Tool',
+                  applicationVersion: appVersion,
+                ),
+              ),
 
               const SizedBox(height: 32),
 

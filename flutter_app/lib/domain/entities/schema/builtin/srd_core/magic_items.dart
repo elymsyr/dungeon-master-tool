@@ -306,16 +306,6 @@ List<Map<String, dynamic>> srdMagicItems() => [
         'When you drink this potion, you gain a Climb Speed equal to your Walk Speed for 1 hour. During this time, you have Advantage on Strength (Athletics) checks made to climb. The potion is separated into brown, silver, and gray layers resembling bands of stone. Shaking the bottle fails to mix the colors.',
   ),
   _mi(
-    name: 'Potion of Fire Breath',
-    category: 'Potions',
-    rarity: 'Uncommon',
-    requiresAttunement: false,
-    activation: 'Consumable',
-    weightLb: 0.5,
-    effects:
-        'After you drink this potion, you can take a Bonus Action to exhale fire at a creature within 30 feet of yourself. The creature must succeed on a DC 13 Dexterity save or take 4d6 Fire damage. The effect ends after you exhale fire three times or when 1 hour has passed.\n\nThe potion\'s orange liquid flickers, and smoke wafts from its opening.',
-  ),
-  _mi(
     name: 'Spell Scroll',
     category: 'Scrolls',
     rarity: 'Common',
@@ -458,16 +448,6 @@ List<Map<String, dynamic>> srdMagicItems() => [
         'This clear, gelatinous oil sparkles with tiny, ultrathin silver shards. The oil can coat one Slashing or Piercing weapon or up to 5 pieces of Slashing or Piercing ammunition. Applying the oil takes 1 minute. For 1 hour, the coated item is magical and has a +3 bonus to attack and damage rolls.',
   ),
 
-  // ─── Apparel & accessories ──────────────────────────────────────────
-  _mi(
-    name: 'Cloak of Resistance',
-    category: 'Wondrous Items',
-    rarity: 'Rare',
-    requiresAttunement: true,
-    activation: 'None',
-    effects:
-        'You have Resistance to one damage type chosen at the time the cloak is created (Acid, Cold, Fire, Force, Lightning, Necrotic, Poison, Psychic, Radiant, or Thunder).',
-  ),
   _mi(
     name: 'Cloak of the Bat',
     category: 'Wondrous Items',
@@ -548,15 +528,6 @@ List<Map<String, dynamic>> srdMagicItems() => [
     activation: 'Magic Action',
     effects:
         'This stoppered flask sloshes when shaken, as if it contains water. The flask weighs 2 pounds. You can take a Magic action to remove the stopper and speak one of three command words: "Stream" produces 1 gallon of water per turn for as long as you speak the word; "Fountain" produces 5 gallons of water in a 5-foot-long stream; "Geyser" produces 30 gallons in a 30-foot-long, 1-foot-wide stream that knocks down creatures of Large size or smaller (DC 13 Strength save or be pushed 5 feet and knocked Prone).',
-  ),
-  _mi(
-    name: 'Driftglobe',
-    category: 'Wondrous Items',
-    rarity: 'Uncommon',
-    requiresAttunement: false,
-    activation: 'Magic Action',
-    effects:
-        'This small sphere of thick glass weighs 1 pound. While within 60 feet of it, you can speak its command word to cast the Daylight spell from it. The spell ends when you use a Bonus Action to repeat the command word or when the driftglobe is covered. You can also speak another command word to cause the driftglobe to rise into the air and float no more than 5 feet off the ground. The globe hovers in this way until you or another creature grasps it.',
   ),
   _mi(
     name: 'Eyes of Charming',
@@ -652,15 +623,6 @@ List<Map<String, dynamic>> srdMagicItems() => [
     activation: 'Bonus Action',
     effects:
         'While this pearl is on your person, you can take a Bonus Action to speak the pearl\'s command word and regain one expended spell slot of up to level 3. Once you have used the pearl, it can\'t be used again until the next dawn.',
-  ),
-  _mi(
-    name: 'Quiver of Ehlonna',
-    category: 'Wondrous Items',
-    rarity: 'Uncommon',
-    requiresAttunement: false,
-    activation: 'Utilize',
-    effects:
-        'Each of the three compartments of this quiver connects to an extradimensional space that allows the quiver to hold numerous items while never weighing more than 2 pounds. The shortest compartment can hold up to sixty arrows, javelins, or similar objects. The midsize compartment holds up to eighteen objects of similar size, such as bows. The longest compartment holds up to six long objects, such as bows, quarterstaves, or spears.',
   ),
   _mi(
     name: 'Robe of Eyes',
@@ -986,26 +948,6 @@ List<Map<String, dynamic>> srdMagicItems() => [
         'A deck of small ivory or vellum cards. Drawing a card invokes its magic. Outcomes range from boons (gain XP, gain magic items, raise an ally) to disasters (lose all wealth, banish to another plane, become enemies of a powerful being). Once drawn, you must keep the result; some cards trigger immediately, others can be saved for later.',
   ),
   _mi(
-    name: 'Eye of Vecna',
-    category: 'Wondrous Items',
-    rarity: 'Legendary',
-    requiresAttunement: true,
-    isCursed: true,
-    activation: 'Magic Action',
-    effects:
-        'In place of your right eye is a withered, dead-looking orb that grants Truesight up to 30 feet, casts Clairvoyance (1/day, no Concentration), Crown of Madness (1/day), Disintegrate (1/day), Dominate Monster (1/day, save DC 18), Eyebite (1/day). The Eye is sentient and tries to corrupt its bearer.',
-  ),
-  _mi(
-    name: 'Hand of Vecna',
-    category: 'Wondrous Items',
-    rarity: 'Legendary',
-    requiresAttunement: true,
-    isCursed: true,
-    activation: 'Magic Action',
-    effects:
-        'In place of your left hand is a withered, mummified appendage. While attached, it grants +4 STR, immunity to Poison damage, and access to Finger of Death (1/day, save DC 18), Sleep (1/day), Slow (1/day, save DC 18), and Teleport (1/day).',
-  ),
-  _mi(
     name: 'Tome of Clear Thought',
     category: 'Wondrous Items',
     rarity: 'Very Rare',
@@ -1067,15 +1009,6 @@ List<Map<String, dynamic>> srdMagicItems() => [
     activation: 'None',
     effects:
         'You have Advantage on saving throws against spells while wearing this cloak.',
-  ),
-  _mi(
-    name: 'Iron Bands of Bilarro',
-    category: 'Wondrous Items',
-    rarity: 'Rare',
-    requiresAttunement: false,
-    activation: 'Magic Action',
-    effects:
-        'This rusty iron sphere fits in the palm of your hand. As a Magic action while holding it, you can target a Huge or smaller creature within 60 feet, requiring a ranged attack roll (+5 to hit). On a hit, iron bands wrap the target, giving it the Restrained condition until you take a Bonus Action to release it or 24 hours pass.',
   ),
   _mi(
     name: 'Mirror of Life Trapping',
@@ -1249,25 +1182,6 @@ List<Map<String, dynamic>> srdMagicItems() => [
         'This robe has 3 charges, and it regains 1d3 expended charges daily at dawn. While you wear it, you can take a Magic action and expend 1 charge to cause the garment to display a swirling pattern of dazzling colors until the end of your next turn. During this time, the robe sheds Bright Light in a 30-foot radius and Dim Light for an additional 30 feet. Creatures that can see you have Disadvantage on attack rolls against you. In addition, any creature in the Bright Light that can see you when the robe\'s power is activated must succeed on a DC 15 Wisdom save or have the Stunned condition until the effect ends.',
   ),
   _mi(
-    name: 'Robe of the Magi',
-    category: 'Wondrous Items',
-    rarity: 'Legendary',
-    requiresAttunement: true,
-    attunementPrereq: 'Bard, Cleric, Druid, Sorcerer, Warlock, or Wizard',
-    activation: 'None',
-    effects:
-        'This elegant garment grants the following benefits while you wear it: Advantage on saving throws against spells and other magical effects, +2 bonus to AC and to saving throws, +2 bonus to spell save DCs and spell attack rolls.',
-  ),
-  _mi(
-    name: 'Mirror of Mental Prowess',
-    category: 'Wondrous Items',
-    rarity: 'Legendary',
-    requiresAttunement: true,
-    activation: 'Magic Action',
-    effects:
-        'A 4-foot-tall mirror. While touching it, you can take a Magic action to cast Detect Thoughts on yourself, gain the benefit of a Scrying spell once per day, or step through the mirror to a location you have seen, exiting through any other Mirror of Mental Prowess.',
-  ),
-  _mi(
     name: 'Carpet of Flying',
     category: 'Wondrous Items',
     rarity: 'Very Rare',
@@ -1275,15 +1189,6 @@ List<Map<String, dynamic>> srdMagicItems() => [
     activation: 'Magic Action',
     effects:
         'You can speak the carpet\'s command word as a Magic action to make the carpet hover and fly. The carpet\'s Fly Speed depends on its size: 3×5 ft (Fly 80, capacity 200 lb), 4×6 ft (Fly 60, 400 lb), 5×7 ft (Fly 40, 600 lb), 6×9 ft (Fly 30, 800 lb).',
-  ),
-  _mi(
-    name: 'Mantle of the Champion',
-    category: 'Wondrous Items',
-    rarity: 'Rare',
-    requiresAttunement: true,
-    activation: 'None',
-    effects:
-        'While wearing this cloak, you have Advantage on Strength saving throws and Charisma (Performance) checks.',
   ),
   _mi(
     name: 'Necklace of Prayer Beads',
@@ -2673,16 +2578,6 @@ List<Map<String, dynamic>> srdMagicItems() => [
         'You have a +1 bonus to attack rolls and damage rolls made with this magic weapon. While attuned, your HP maximum increases by 1 for each level you have. Curse: while attuned, you have Disadvantage on attack rolls with weapons other than this axe, unless no foe is within 60 feet of you that you can see or hear. Whenever a creature damages you while you are wielding the axe, you must succeed on a DC 15 Wisdom save or go berserk: until the start of your next turn, you must take the Attack action against the creature nearest to you.',
   ),
 
-  // ─── Gap closure batch 2: missed SRD 5.2.1 entries ────────────────────
-  _mi(
-    name: 'Mariner\'s Armor',
-    category: 'Armor',
-    rarity: 'Uncommon',
-    requiresAttunement: false,
-    activation: 'None',
-    effects:
-        'While wearing this armor, you have a Swim Speed equal to your Speed. In addition, whenever you start your turn underwater with 0 HP, the armor causes you to rise 60 feet toward the surface. The armor is decorated with fish and shell motifs.',
-  ),
   _mi(
     name: 'Brazier of Commanding Fire Elementals',
     category: 'Wondrous Items',

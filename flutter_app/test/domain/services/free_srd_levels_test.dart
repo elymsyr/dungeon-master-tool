@@ -219,13 +219,13 @@ void main() {
       expect(poolMax(high.after, 'Faerie Fire'), isNull);
     });
 
-    test('Lucky: proficiency-bonus uses follow the main level', () {
-      final lucky = id('feat', 'Lucky');
+    test('Fortune\'s Favor: proficiency-bonus uses follow the main level', () {
+      final lucky = id('feat', 'Fortune\'s Favor');
       final r = computeGrants({
         'level': 5,
         'feats': [lucky],
       }, ctx);
-      expect(poolMax(r, 'Luck Points'), 3);
+      expect(poolMax(r, 'Fortune Points'), 3);
     });
   });
 }

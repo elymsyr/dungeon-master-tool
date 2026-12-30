@@ -4,7 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../application/providers/campaign_provider.dart';
 import '../../application/providers/package_provider.dart';
-import '../../domain/entities/schema/builtin/srd_core/srd_core_pack.dart';
+import '../../domain/services/content_translator.dart';
 import '../../domain/entities/schema/entity_category_schema.dart';
 import '../../domain/entities/schema/world_schema.dart';
 import '../theme/dm_tool_colors.dart';
@@ -108,7 +108,7 @@ class _ExportPackagePanelState extends ConsumerState<ExportPackagePanel> {
       for (final e in entitiesRaw.entries) {
         final m = Map<String, dynamic>.from(e.value as Map);
         final src = (m['source'] as String?) ?? '';
-        if (src == srdSourceTag) continue;
+        if (isSrdCard(src)) continue;
         rows.add(_EntityRow(
           id: e.key,
           name: (m['name'] as String?) ?? 'Unknown',

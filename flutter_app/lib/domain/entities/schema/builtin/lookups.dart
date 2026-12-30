@@ -1773,7 +1773,7 @@ const kResourcePoolLabels = <String, String>{
   'pool:holy_nimbus': 'Holy Nimbus',
   'pool:legendary_resistance': 'Legendary Resistance',
   // Feat
-  'pool:luck_points': 'Luck Points',
+  'pool:luck_points': 'Fortune Points',
   'pool:superiority_dice': 'Superiority Dice',
   // Item
   'pool:item_charges': 'Item Charges',

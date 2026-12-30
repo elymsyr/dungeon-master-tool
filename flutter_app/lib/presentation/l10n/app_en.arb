@@ -4113,5 +4113,6 @@
       "n": {"type": "int"},
       "total": {"type": "int"}
     }
-  }
+  },
+  "settingsLicenses": "Licenses"
 }

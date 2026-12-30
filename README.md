@@ -87,8 +87,7 @@ Not playing 5e? Build your own game system in **Templates** and run a world on i
 ## Content 📦
 
 - **SRD 5.2.1** — Built in and available offline; optional when you create a world. SRD text can be shown in **Turkish**, with its own language setting.
-- **19 one-tap packs** — Tome of Beasts (1–3, 2023), Creature Codex, Monstrous Menagerie, Black Flag SRD, Deep Magic, Tome of Heroes, Vault of Magic, Tal'Dorei and more.
-- **Ready-made worlds** — *99 Devils of Uzrah's Palace* (Shadowdark), *Army of the Damned*, *The Cold Bounty*, and our own Turkish campaign *Aegis Act 1*.
+- **19 one-tap packs** — monsters, spells, magic items and hero options from open game content (OGL 1.0a and CC BY 4.0), including the Black Flag SRD and A5E material.
 - **Marketplace** — Publish worlds, templates, packages and characters as versioned snapshots with content previews, an official filter and an 18+ rating.
 - **Social** — Profiles, follows, activity feed, direct and group chats, game listings with applications.
 
@@ -97,12 +96,7 @@ Not playing 5e? Build your own game system in **Templates** and run a world on i
 ## Screenshots
 
 <p align="center">
-  <img src="media/worlds.webp" alt="Worlds" width="100%"/>
-</p>
-
-<p align="center">
   <img src="media/map.webp" alt="World map" width="400"/> <img src="media/character.webp" alt="Character sheet" width="400"/>
-  <img src="media/packages.webp" alt="Packages" width="400"/> <img src="media/marketplace.webp" alt="Marketplace" width="400"/>
   <img src="media/characters.webp" alt="Characters" width="400"/>
 </p>
 
