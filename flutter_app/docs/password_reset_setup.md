@@ -118,7 +118,7 @@ Replace the two placeholders with the same public values the app is built with
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <!-- token_hash query string'de: Referer ile üçüncü tarafa sızmasın. -->
   <meta name="referrer" content="no-referrer">
-  <title>Reset password — Dungeon Master Tool</title>
+  <title>Reset password — Behind Goblin</title>
 </head>
 <body>
   <main id="app">
@@ -217,7 +217,7 @@ Port:        587
 Username:    <Brevo login email>
 Password:    <Brevo SMTP key — not the account password>
 Sender:      <the address verified in Brevo>
-Sender name: Dungeon Master Tool
+Sender name: Behind Goblin
 ```
 
 Then Authentication → **Rate Limits**: enabling custom SMTP pins the limit at
@@ -305,7 +305,7 @@ inline, tek layout aracı `<table>`. İkon `https://dungeon-master-tool.com/medi
             </tr>
             <tr>
               <td align="center" style="padding:26px 40px 34px;">
-                <span style="color:#55432c;font-size:11px;letter-spacing:2px;text-transform:uppercase;">Dungeon Master Tool</span>
+                <span style="color:#55432c;font-size:11px;letter-spacing:2px;text-transform:uppercase;">Behind Goblin</span>
               </td>
             </tr>
           </table>

@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "Dungeon Master Tool",
+  "appTitle": "Behind Goblin",
   "btnSave": "Save",
   "settingsSaved": "Settings saved.",
   "btnLoad": "Load",
@@ -1365,7 +1365,7 @@
   "profileHideFromDiscover": "Do not show me on Discover",
   "profileHideFromDiscoverHint": "Your profile won't appear in suggestions or search results",
   "welcomeTitle": "Welcome, Dungeon Master!",
-  "welcomeSystemIntro": "**Dungeon Master Tool** — an offline-first tabletop companion. Everything lives on your device.\n\n- **Worlds** — campaigns: maps, mind map, cards, sessions\n- **Characters** — all your heroes in one list\n- **Templates** — game skeletons to start worlds from\n- **Packages** — drop-in content bundles\n- **Social** — feed, messages, marketplace\n- **Settings** — account, theme, language, projection",
+  "welcomeSystemIntro": "**Behind Goblin** — an offline-first tabletop companion. Everything lives on your device.\n\n- **Worlds** — campaigns: maps, mind map, cards, sessions\n- **Characters** — all your heroes in one list\n- **Templates** — game skeletons to start worlds from\n- **Packages** — drop-in content bundles\n- **Social** — feed, messages, marketplace\n- **Settings** — account, theme, language, projection",
   "welcomeOnlinePlay": "**Play online** — free with an account. Players see only what you share: the cards you hand out and the shared screen, live. The rest stays yours.",
   "welcomeOnlineStorage": "**Local-first** — your worlds, characters and packages live on this device and autosave as you edit. Only worlds you make online are mirrored to the cloud; `.dmtz` files move content between devices with no account.",
   "welcomeRoadmap": "**Built in:** D&D 5e SRD. **Coming soon:** visual content packs and soundpad bundles.",

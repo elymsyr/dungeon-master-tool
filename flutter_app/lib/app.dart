@@ -20,7 +20,7 @@ class DungeonMasterApp extends ConsumerWidget {
     final locale = ref.watch(localeProvider);
 
     return MaterialApp.router(
-      title: 'Dungeon Master Tool',
+      title: 'Behind Goblin',
       debugShowCheckedModeBanner: false,
       theme: buildThemeData(themeName),
       // Tema değişimi animasyonunu kapat — anlık geçiş

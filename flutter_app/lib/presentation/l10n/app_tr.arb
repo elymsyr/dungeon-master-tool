@@ -1,6 +1,6 @@
 {
   "@@locale": "tr",
-  "appTitle": "Dungeon Master Aracı",
+  "appTitle": "Behind Goblin",
   "btnSave": "Kaydet",
   "settingsSaved": "Ayarlar kaydedildi.",
   "btnLoad": "Yükle",
@@ -1310,7 +1310,7 @@
   "profileHideFromDiscover": "Keşfet'te beni gösterme",
   "profileHideFromDiscoverHint": "Profiliniz önerilerde ve arama sonuçlarında görünmez",
   "welcomeTitle": "Hoş geldin, Zindan Ustası!",
-  "welcomeSystemIntro": "**Dungeon Master Tool** — offline-öncelikli bir masaüstü RPG yardımcısı. Her şey cihazında durur.\n\n- **Dünyalar** — kampanyalar: harita, zihin haritası, kartlar, oturumlar\n- **Karakterler** — tüm kahramanların tek listede\n- **Şablonlar** — dünya başlatacağın oyun iskeletleri\n- **Paketler** — tak-çalıştır içerik paketleri\n- **Sosyal** — akış, mesajlar, marketplace\n- **Ayarlar** — hesap, tema, dil, projeksiyon",
+  "welcomeSystemIntro": "**Behind Goblin** — offline-öncelikli bir masaüstü RPG yardımcısı. Her şey cihazında durur.\n\n- **Dünyalar** — kampanyalar: harita, zihin haritası, kartlar, oturumlar\n- **Karakterler** — tüm kahramanların tek listede\n- **Şablonlar** — dünya başlatacağın oyun iskeletleri\n- **Paketler** — tak-çalıştır içerik paketleri\n- **Sosyal** — akış, mesajlar, marketplace\n- **Ayarlar** — hesap, tema, dil, projeksiyon",
   "welcomeOnlinePlay": "**Online oyun** — hesabı olan herkese açık. Oyuncular yalnızca paylaştığını görür: verdiğin kartlar ve ortak ekran, canlı olarak. Dünyanın geri kalanı sende kalır.",
   "welcomeOnlineStorage": "**Önce yerel** — dünyaların, karakterlerin ve paketlerin bu cihazda durur, düzenledikçe otomatik kaydedilir. Yalnızca online yaptığın dünyalar buluta yansıtılır; `.dmtz` dosyalarıyla içeriği hesapsız cihazlar arasında taşırsın.",
   "welcomeRoadmap": "**Yerleşik:** D&D 5e SRD. **Yakında:** görsel içerik paketleri ve soundpad bundle'ları.",

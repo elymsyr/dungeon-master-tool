@@ -1,6 +1,6 @@
 # DMT Assets — Cloudflare Worker + R2
 
-Dungeon Master Tool'un asset pipeline gatekeeper'ı. Private R2 bucket önüne
+Behind Goblin'un asset pipeline gatekeeper'ı. Private R2 bucket önüne
 konan bir Cloudflare Worker; Supabase JWT'sini asimetrik doğrulayıp RLS
 check + rate limit uyguladıktan sonra R2'dan stream eder.
 

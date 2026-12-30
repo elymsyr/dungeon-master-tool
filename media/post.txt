@@ -1,4 +1,4 @@
-Dungeon Master Tool — free & open-source DM companion (Beta)
+Behind Goblin — free & open-source DM companion (Beta)
 
 Links
 - https://github.com/elymsyr/dungeon-master-tool

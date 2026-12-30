@@ -1,6 +1,6 @@
 import 'package:package_info_plus/package_info_plus.dart';
 
-const String appName = 'Dungeon Master Tool';
+const String appName = 'Behind Goblin';
 // Fallback if PackageInfo lookup fails. Real value loaded by [initAppVersion]
 // from the bundled pubspec version (Android/iOS/desktop) or the web build's
 // info.json, so a `flutter build` automatically reflects the new version

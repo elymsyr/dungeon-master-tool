@@ -1,6 +1,6 @@
 {
   "@@locale": "de",
-  "appTitle": "Dungeon Master Werkzeug",
+  "appTitle": "Behind Goblin",
   "btnSave": "Speichern",
   "settingsSaved": "Einstellungen gespeichert.",
   "btnLoad": "Laden",
@@ -1310,7 +1310,7 @@
   "profileHideFromDiscover": "Nicht in Entdecken anzeigen",
   "profileHideFromDiscoverHint": "Dein Profil erscheint nicht in Vorschlägen oder Suchergebnissen",
   "welcomeTitle": "Willkommen, Dungeon Master!",
-  "welcomeSystemIntro": "**Dungeon Master Tool** — ein Offline-first-Begleiter für Pen-&-Paper-Runden. Alles liegt auf deinem Gerät.\n\n- **Welten** — Kampagnen: Karten, Mindmap, Karten, Sitzungen\n- **Charaktere** — alle Helden in einer Liste\n- **Vorlagen** — Spielgerüste, aus denen du Welten startest\n- **Pakete** — Inhalte zum Einfügen\n- **Social** — Feed, Nachrichten, Marktplatz\n- **Einstellungen** — Konto, Design, Sprache, Projektion",
+  "welcomeSystemIntro": "**Behind Goblin** — ein Offline-first-Begleiter für Pen-&-Paper-Runden. Alles liegt auf deinem Gerät.\n\n- **Welten** — Kampagnen: Karten, Mindmap, Karten, Sitzungen\n- **Charaktere** — alle Helden in einer Liste\n- **Vorlagen** — Spielgerüste, aus denen du Welten startest\n- **Pakete** — Inhalte zum Einfügen\n- **Social** — Feed, Nachrichten, Marktplatz\n- **Einstellungen** — Konto, Design, Sprache, Projektion",
   "welcomeOnlinePlay": "**Online spielen** — kostenlos mit Konto. Spieler sehen nur, was du teilst: ausgeteilte Karten und den geteilten Bildschirm, live. Der Rest bleibt bei dir.",
   "welcomeOnlineStorage": "**Lokal zuerst** — Welten, Charaktere und Pakete liegen auf diesem Gerät und werden beim Bearbeiten automatisch gespeichert. Nur Welten, die du online stellst, werden in die Cloud gespiegelt; `.dmtz`-Dateien bringen Inhalte ohne Konto auf andere Geräte.",
   "welcomeRoadmap": "**Integriert:** D&D 5e SRD. **Bald:** visuelle Inhaltspakete und Soundpad-Bundles.",

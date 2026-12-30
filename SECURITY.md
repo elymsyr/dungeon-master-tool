@@ -2,7 +2,7 @@
 
 ## About This Project
 
-Dungeon Master Tool is an open-source, offline-first desktop and mobile application. Worlds and characters live in a SQLite database on the device, and the app works fully without an account.
+Behind Goblin is an open-source, offline-first desktop and mobile application. Worlds and characters live in a SQLite database on the device, and the app works fully without an account.
 
 The optional online features run on:
 
@@ -18,7 +18,7 @@ Security fixes go into the latest release only. Server-side fixes (Supabase, the
 If you discover a security issue, please report it privately:
 
 - **Email:** support@dungeon-master-tool.com
-- **Subject line:** [SECURITY] Dungeon Master Tool
+- **Subject line:** [SECURITY] Behind Goblin
 
 Please include:
 

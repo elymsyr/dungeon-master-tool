@@ -1,4 +1,4 @@
-# Contributing to Dungeon Master Tool
+# Contributing to Behind Goblin
 
 Thank you for your interest in contributing. This guide covers environment setup, coding standards, and the pull request workflow.
 

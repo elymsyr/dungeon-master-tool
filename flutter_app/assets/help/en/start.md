@@ -1,6 +1,6 @@
 # Getting Started
 
-Dungeon Master Tool runs a tabletop campaign in one app: lore, maps, combat and players. It is **offline-first**: everything is stored on this device, and the cloud is used only for content you take online.
+Behind Goblin runs a tabletop campaign in one app: lore, maps, combat and players. It is **offline-first**: everything is stored on this device, and the cloud is used only for content you take online.
 
 ## Hub tabs
 

@@ -408,7 +408,7 @@ class AuthNotifier extends StateNotifier<AuthState?> {
         '<html lang="en"><head>'
         '<meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        '<title>Authentication Successful - Dungeon Master Tool</title>'
+        '<title>Authentication Successful - Behind Goblin</title>'
         '<link rel="preconnect" href="https://fonts.googleapis.com">'
         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
         '<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Lora:wght@400;500&display=swap" rel="stylesheet">'
@@ -507,7 +507,7 @@ class AuthNotifier extends StateNotifier<AuthState?> {
         '<div class="icon-wrap">'
         '<div class="icon-glow"></div>'
         '<div class="icon-ring"></div>'
-        '<img class="icon-img" src="data:image/png;base64,$iconBase64" alt="Dungeon Master Tool">'
+        '<img class="icon-img" src="data:image/png;base64,$iconBase64" alt="Behind Goblin">'
         '<div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg></div>'
         '</div>'
         // ── Divider
@@ -518,7 +518,7 @@ class AuthNotifier extends StateNotifier<AuthState?> {
         '<p class="hint">You can safely close this tab</p>'
         // ── Brand
         '<div class="brand">'
-        '<span class="brand-text">Dungeon Master Tool</span>'
+        '<span class="brand-text">Behind Goblin</span>'
         '<span class="brand-dot"></span>'
         '<span class="brand-ver">v$appVersion</span>'
         '</div>'

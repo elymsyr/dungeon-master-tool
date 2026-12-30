@@ -79,7 +79,7 @@ class ReleaseCheckService {
       final req = await _httpClient.getUrl(uri).timeout(_timeout);
       req.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
       req.headers.set('X-GitHub-Api-Version', '2022-11-28');
-      req.headers.set(HttpHeaders.userAgentHeader, 'dungeon-master-tool');
+      req.headers.set(HttpHeaders.userAgentHeader, 'behind-goblin');
       final res = await req.close().timeout(_timeout);
       if (res.statusCode != 200) {
         _logger.d('Release check HTTP ${res.statusCode}');

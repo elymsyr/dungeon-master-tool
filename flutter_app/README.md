@@ -1,4 +1,4 @@
-# Dungeon Master Tool — Flutter App
+# Behind Goblin — Flutter App
 
 Cross-platform D&D kampanya yönetim aracı. Android, iOS, Windows, Linux ve macOS destekler.
 

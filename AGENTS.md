@@ -169,4 +169,4 @@ The DM can project to a pop-out desktop window (`desktop_multi_window`, driven b
 - **Every user-facing string is localized.** Add the key to `lib/presentation/l10n/app_en.arb` first, then `app_tr.arb`, `app_de.arb`, `app_fr.arb`; read it as `L10n.of(context)!.keyName`.
 - Comments and prose in this repo are a mix of Turkish and English — match the surrounding file.
 - Admin identity is never in source: it lives in the `app_admins` table and the client only learns a bool via the `is_admin()` RPC.
-- Branch from `main` (`feature/…`, `fix/…`), run `flutter analyze && flutter test` before pushing, address review with new commits rather than force-pushes.
+- The Behind Goblin release line lives on `behind-goblin`, not `main`: branch from `behind-goblin` (`feature/…`, `fix/…`) and merge back into it, run `flutter analyze && flutter test` before pushing, address review with new commits rather than force-pushes.
