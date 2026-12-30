@@ -5,7 +5,7 @@ path: flutter_app/tool/catalog_publish/bin/build_catalog.dart
 layer: tool
 language: dart
 status: stable
-updated: 2026-09-01
+updated: 2026-12-30
 tags: [file]
 ---
 
@@ -45,5 +45,6 @@ tags: [file]
 - `_bannerCredits`: parses `banner-credits.yaml` `credits:` map; attaches `banner_credit` (`{creator, link}`) to entries whose slug matches, so the install dialog can show a clickable image credit.
 
 ## Notes
+- Since 2026-12-30 the repo ships no bundled worlds (`assets/worlds/manifest.json` is empty; third-party adventures were removed).
 - Worlds ship BOTH bundled (the app carries `assets/worlds/`, so an offline install works) and on R2 (the updatable source). Re-publishing a changed world requires bumping its `version` — the versioned R2 objects are immutable.
 - Per the First-Party Catalog memory (P1-P6 shipped): the worker `catalog/*` routes give public read + admin write; the worker is NOT yet deployed. P7 (template + sound persistence) deferred. v1 seeds purely from the 22 Open5e packs.
