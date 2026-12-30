@@ -7,15 +7,9 @@ void main() {
     final names =
         all.map((b) => b['name']?.toString() ?? '').toSet();
 
-    test('ships all 16 Free Rules 2024 backgrounds', () {
-      const expected = {
-        'Acolyte', 'Artisan', 'Charlatan', 'Criminal',
-        'Entertainer', 'Farmer', 'Guard', 'Guide',
-        'Hermit', 'Merchant', 'Noble', 'Sage',
-        'Sailor', 'Scribe', 'Soldier', 'Wayfarer',
-      };
-      expect(names, containsAll(expected));
-      expect(all.length, expected.length);
+    test('ships only the SRD 5.2.1 backgrounds', () {
+      expect(names, {'Acolyte', 'Criminal', 'Sage', 'Soldier'});
+      expect(all.length, 4);
     });
 
     test('every background has required structured fields', () {

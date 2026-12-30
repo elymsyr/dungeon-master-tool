@@ -11,6 +11,7 @@ import 'creature_actions.dart';
 import 'feats.dart';
 import 'feats_class.dart';
 import 'gear.dart';
+import 'srd51_names.dart';
 import 'srd_tags.dart';
 import 'magic_items.dart';
 import 'monsters.dart';
@@ -25,23 +26,29 @@ import 'traits.dart';
 import 'vehicles.dart';
 import 'weapons.dart';
 
-/// SRD 5.2.1 (CC-BY-4.0) attribution string. Required wherever the pack
+/// SRD 5.2.1 and 5.1 (CC-BY-4.0) attribution string. Required wherever the pack
 /// content is surfaced (campaign settings → About panel).
 const srdAttribution =
     'This work includes material from the System Reference Document 5.2.1 '
     '("SRD 5.2.1") by Wizards of the Coast LLC, available at '
     'https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the '
     'Creative Commons Attribution 4.0 International License, available at '
-    'https://creativecommons.org/licenses/by/4.0/legalcode.';
+    'https://creativecommons.org/licenses/by/4.0/legalcode. '
+    'Cards marked "SRD 5.1" include material taken from the System Reference '
+    'Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at '
+    'https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 '
+    'is licensed under the Creative Commons Attribution 4.0 International '
+    'License available at https://creativecommons.org/licenses/by/4.0/legalcode.';
 
 const srdLicense = 'CC-BY-4.0';
 const srdSourceTag = 'SRD 5.2.1';
+const srd51SourceTag = 'SRD 5.1';
 
 /// Version of the hand-authored SRD core content. Bump on any content
 /// fix / new rows so existing installs re-seed (see [SrdCorePackageBootstrap]).
 /// Hoisted to a top-level const so the bootstrap can compare against the
 /// stored DB version WITHOUT building the full ~2000-entity pack first.
-const srdCorePackVersion = '1.9.0';
+const srdCorePackVersion = '1.10.0';
 
 /// `tool/art_gen` görseli olan slug'lar. Bu kategorilerin HER satırının
 /// görseli var (1247 + 325 sıradan ekipman/hayvan, 2026-09), diğerlerinin
@@ -186,6 +193,9 @@ SrdCorePack buildSrdCorePack() {
       }
       if (_artedSlugs.contains(slug)) {
         row['image_path'] = AssetRef.formatArtUri(id);
+      }
+      if (srd51Names[slug]?.contains(key) ?? false) {
+        row['source'] = srd51SourceTag;
       }
       final tags = srdTags[slug]?[key];
       if (tags != null) row['tags'] = tags;

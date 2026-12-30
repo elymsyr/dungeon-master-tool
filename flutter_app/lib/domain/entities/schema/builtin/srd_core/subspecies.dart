@@ -67,15 +67,6 @@ List<Map<String, dynamic>> srdSubspecies() => [
           'granted_skill_proficiencies': [lookup('skill', 'Insight')],
         },
       ),
-      _sub(
-        parent: 'Dwarf',
-        name: 'Mountain Dwarf',
-        description:
-            'Mountain Dwarf — extra hardiness from harsh peaks. (SRD 5.1 legacy ancestry: +2 max HP)',
-        grants: {
-          'hp_bonus_flat': 2,
-        },
-      ),
 
       // --- Elf lineages ---
       _sub(
@@ -208,15 +199,6 @@ List<Map<String, dynamic>> srdSubspecies() => [
             'Lightfoot — natural sneaks who slip past notice. (SRD 5.1 legacy ancestry: Stealth proficiency)',
         grants: {
           'granted_skill_proficiencies': [lookup('skill', 'Stealth')],
-        },
-      ),
-      _sub(
-        parent: 'Halfling',
-        name: 'Stout Halfling',
-        description:
-            'Stout — dwarven kinship grants poison damage resistance. (SRD 5.1 legacy ancestry)',
-        grants: {
-          'granted_damage_resistances': [lookup('damage-type', 'Poison')],
         },
       ),
 

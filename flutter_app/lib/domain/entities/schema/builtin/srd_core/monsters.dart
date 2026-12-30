@@ -1664,32 +1664,6 @@ List<Map<String, dynamic>> srdMonsters() => [
         },
       ),
 
-      // ─── Nothic (CR 2) ──────────────────────────────────────────────────
-      packEntity(
-        slug: 'monster',
-        name: 'Nothic',
-        description: 'A grotesque, one-eyed aberration cursed by failed magical ambition. It hoards arcane secrets.',
-        attributes: {
-          'size_ref': lookup('size', 'Medium'),
-          'creature_type_ref': lookup('creature-type', 'Aberration'),
-          'alignment_ref': lookup('alignment', 'Neutral Evil'),
-          'ac': 15, 'initiative_modifier': 3, 'initiative_score': 13,
-          'hp_average': 45, 'hp_dice': '6d8+18', 'speed_walk_ft': 30,
-          'stat_block': {'STR': 14, 'DEX': 16, 'CON': 16, 'INT': 13, 'WIS': 10, 'CHA': 8},
-          'cr': '2', 'xp': 450, 'proficiency_bonus': 2, 'passive_perception': 12,
-          'senses': [
-            {'sense_ref': lookup('sense', 'Truesight'), 'range_ft': 120},
-          ],
-          'language_refs': [lookup('language', 'Undercommon')],
-          'trait_refs': [ref('trait', 'Aversion to Light')],
-          'action_refs': [
-            ref('creature-action', 'Multiattack'),
-            ref('creature-action', 'Claw (Nothic)'),
-            ref('creature-action', 'Rotting Gaze'),
-            ref('creature-action', 'Weird Insight'),
-          ],
-        },
-      ),
 
       // ─── Dryad (CR 1) ───────────────────────────────────────────────────
       packEntity(
@@ -1794,47 +1768,6 @@ List<Map<String, dynamic>> srdMonsters() => [
         },
       ),
 
-      // ─── Sphinx of Lore / Wonder placeholder (CR 11 generic) ────────────
-      packEntity(
-        slug: 'monster',
-        name: 'Sphinx',
-        description: 'A guardian celestial with the body of a great cat and the head of a wise being. Sphinxes pose riddles to those they encounter.',
-        attributes: {
-          'size_ref': lookup('size', 'Large'),
-          'creature_type_ref': lookup('creature-type', 'Celestial'),
-          'alignment_ref': lookup('alignment', 'Lawful Neutral'),
-          'ac': 17, 'initiative_modifier': 2, 'initiative_score': 12,
-          'hp_average': 199, 'hp_dice': '19d10+95', 'speed_walk_ft': 40, 'speed_fly_ft': 60,
-          'stat_block': {'STR': 22, 'DEX': 10, 'CON': 20, 'INT': 16, 'WIS': 18, 'CHA': 23},
-          'cr': '11', 'xp': 7200, 'proficiency_bonus': 4, 'passive_perception': 18,
-          'senses': [
-            {'sense_ref': lookup('sense', 'Truesight'), 'range_ft': 120},
-          ],
-          'language_refs': [lookup('language', 'Celestial'), lookup('language', 'Common')],
-          'damage_immunity_refs': [
-            lookup('damage-type', 'Necrotic'),
-            lookup('damage-type', 'Radiant'),
-          ],
-          'resistance_refs': [
-            lookup('damage-type', 'Bludgeoning'),
-            lookup('damage-type', 'Piercing'),
-            lookup('damage-type', 'Slashing'),
-          ],
-          'condition_immunity_refs': [
-            lookup('condition', 'Charmed'),
-            lookup('condition', 'Frightened'),
-          ],
-          'trait_refs': [
-            ref('trait', 'Inscrutable'),
-            ref('trait', 'Innate Spellcasting (Sphinx)'),
-          ],
-          'action_refs': [
-            ref('creature-action', 'Multiattack'),
-            ref('creature-action', 'Claws (Sphinx)'),
-            ref('creature-action', 'Roar (Sphinx)'),
-          ],
-        },
-      ),
 
       // ─── Death Dog (CR 1) ───────────────────────────────────────────────
       packEntity(
@@ -2284,6 +2217,4 @@ List<Map<String, dynamic>> srdMonsters() => [
       packEntity(slug: 'monster', name: 'Worg', description: 'An evil wolflike beast that hunts goblins and other creatures.', attributes: {'size_ref': lookup('size', 'Large'), 'creature_type_ref': lookup('creature-type', 'Fey'), 'alignment_ref': lookup('alignment', 'Neutral Evil'), 'ac': 13, 'initiative_modifier': 1, 'initiative_score': 11, 'hp_average': 26, 'hp_dice': '4d10+4', 'speed_walk_ft': 50, 'stat_block': {'STR': 16, 'DEX': 13, 'CON': 13, 'INT': 7, 'WIS': 11, 'CHA': 8}, 'cr': '1/2', 'xp': 100, 'proficiency_bonus': 2, 'passive_perception': 14, 'skill_bonuses': skills(const {'Perception': 'e'}), 'language_refs': [lookup('language', 'Goblin')], 'trait_refs': [ref('trait', 'Keen Hearing')], 'action_refs': [ref('creature-action', 'Bite (Worg)')]}),
       packEntity(slug: 'monster', name: 'Wyvern', description: 'A two-legged dragonkin with a venomous stinger tail.', attributes: {'size_ref': lookup('size', 'Large'), 'creature_type_ref': lookup('creature-type', 'Dragon'), 'alignment_ref': lookup('alignment', 'Unaligned'), 'ac': 14, 'initiative_modifier': 0, 'initiative_score': 10, 'hp_average': 110, 'hp_dice': '13d10+39', 'speed_walk_ft': 30, 'speed_fly_ft': 80, 'stat_block': {'STR': 19, 'DEX': 10, 'CON': 16, 'INT': 5, 'WIS': 12, 'CHA': 6}, 'cr': '6', 'xp': 2300, 'proficiency_bonus': 3, 'passive_perception': 14, 'skill_bonuses': skills(const {'Perception': 'p'}), 'senses': [{'sense_ref': lookup('sense', 'Darkvision'), 'range_ft': 60}], 'language_refs': [lookup('language', 'Draconic')], 'action_refs': [ref('creature-action', 'Multiattack'), ref('creature-action', 'Bite (Wyvern)'), ref('creature-action', 'Stinger (Wyvern)')]}),
       packEntity(slug: 'monster', name: 'Xorn', description: 'A three-armed earth elemental that devours gems and metals.', attributes: {'size_ref': lookup('size', 'Medium'), 'creature_type_ref': lookup('creature-type', 'Elemental'), 'alignment_ref': lookup('alignment', 'Neutral'), 'ac': 19, 'initiative_modifier': 0, 'initiative_score': 10, 'hp_average': 73, 'hp_dice': '7d8+42', 'speed_walk_ft': 20, 'speed_burrow_ft': 20, 'stat_block': {'STR': 17, 'DEX': 10, 'CON': 22, 'INT': 11, 'WIS': 10, 'CHA': 11}, 'cr': '5', 'xp': 1800, 'proficiency_bonus': 3, 'passive_perception': 16, 'skill_bonuses': skills(const {'Perception': 'e', 'Stealth': 'e'}), 'senses': [{'sense_ref': lookup('sense', 'Darkvision'), 'range_ft': 60}, {'sense_ref': lookup('sense', 'Tremorsense'), 'range_ft': 60}], 'language_refs': [lookup('language', 'Primordial')], 'trait_refs': [ref('trait', 'Earth Glide (Xorn)'), ref('trait', 'Stone Camouflage (Xorn)'), ref('trait', 'Treasure Sense')], 'action_refs': [ref('creature-action', 'Multiattack'), ref('creature-action', 'Bite (Xorn)'), ref('creature-action', 'Claws (Xorn)')]}),
-      packEntity(slug: 'monster', name: 'Banshee', description: 'The vengeful spirit of an elf maiden cursed to wail at the moment of death.', attributes: {'size_ref': lookup('size', 'Medium'), 'creature_type_ref': lookup('creature-type', 'Undead'), 'alignment_ref': lookup('alignment', 'Chaotic Evil'), 'ac': 12, 'initiative_modifier': 2, 'initiative_score': 12, 'hp_average': 58, 'hp_dice': '13d8', 'speed_walk_ft': 5, 'speed_fly_ft': 40, 'can_hover': true, 'stat_block': {'STR': 1, 'DEX': 14, 'CON': 10, 'INT': 12, 'WIS': 11, 'CHA': 17}, 'cr': '4', 'xp': 1100, 'proficiency_bonus': 2, 'passive_perception': 12, 'senses': [{'sense_ref': lookup('sense', 'Darkvision'), 'range_ft': 60}], 'resistance_refs': [lookup('damage-type', 'Acid'), lookup('damage-type', 'Fire'), lookup('damage-type', 'Lightning'), lookup('damage-type', 'Thunder')], 'damage_immunity_refs': [lookup('damage-type', 'Cold'), lookup('damage-type', 'Necrotic'), lookup('damage-type', 'Poison')], 'condition_immunity_refs': [lookup('condition', 'Charmed'), lookup('condition', 'Exhaustion'), lookup('condition', 'Frightened'), lookup('condition', 'Grappled'), lookup('condition', 'Paralyzed'), lookup('condition', 'Petrified'), lookup('condition', 'Poisoned'), lookup('condition', 'Prone'), lookup('condition', 'Restrained')], 'language_refs': [lookup('language', 'Common'), lookup('language', 'Elvish')], 'trait_refs': [ref('trait', 'Incorporeal Movement')], 'action_refs': [ref('creature-action', 'Corrupting Touch (Banshee)'), ref('creature-action', 'Horrifying Visage (Banshee)'), ref('creature-action', 'Wail (Banshee)')]}),
-      packEntity(slug: 'monster', name: 'Pixie', description: 'A diminutive sprite of mischief and protection, no taller than a hand.', attributes: {'size_ref': lookup('size', 'Tiny'), 'creature_type_ref': lookup('creature-type', 'Fey'), 'alignment_ref': lookup('alignment', 'Neutral Good'), 'ac': 15, 'initiative_modifier': 5, 'initiative_score': 15, 'hp_average': 1, 'hp_dice': '1d4-1', 'speed_walk_ft': 10, 'speed_fly_ft': 30, 'stat_block': {'STR': 2, 'DEX': 20, 'CON': 8, 'INT': 10, 'WIS': 14, 'CHA': 15}, 'cr': '1/4', 'xp': 50, 'proficiency_bonus': 2, 'passive_perception': 14, 'senses': [{'sense_ref': lookup('sense', 'Darkvision'), 'range_ft': 60}], 'language_refs': [lookup('language', 'Common'), lookup('language', 'Elvish'), lookup('language', 'Sylvan')], 'trait_refs': [ref('trait', 'Innate Spellcasting (Pixie)'), ref('trait', 'Magic Resistance')], 'action_refs': [ref('creature-action', 'Superior Invisibility (Pixie)')]}),
     ];

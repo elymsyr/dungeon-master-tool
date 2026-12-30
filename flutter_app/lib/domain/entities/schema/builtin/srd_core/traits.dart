@@ -175,7 +175,6 @@ List<Map<String, dynamic>> srdTraits() => [
       _t(name: 'Air Form', kind: 'Movement', description: 'The creature can enter a hostile creature\'s space and stop there. It can move through a space as narrow as 1 inch without squeezing.'),
       _t(name: 'Earth Glide (Xorn)', kind: 'Movement', description: 'The xorn can burrow through nonmagical, unworked earth and stone. While doing so, it doesn\'t disturb the material it moves through.'),
       _t(name: 'Stone Camouflage (Xorn)', kind: 'Passive', description: 'The xorn has Advantage on Dexterity (Stealth) checks made to Hide in rocky terrain.'),
-      _t(name: 'Innate Spellcasting (Pixie)', kind: 'Spellcasting', description: 'The creature\'s innate spellcasting ability is Charisma. It can innately cast certain enchantment and illusion spells.'),
       _t(name: 'Immutable Form', kind: 'Defensive', description: 'The creature is immune to any spell or effect that would alter its form.'),
       _t(name: 'Sunlight Sensitivity (Acute)', kind: 'Defensive', description: 'While in sunlight, the creature has Disadvantage on attack rolls as well as on Wisdom (Perception) checks that rely on sight.'),
       _t(name: 'Sphinx Spellcasting', kind: 'Spellcasting', description: 'The sphinx casts spells using Intelligence as the spellcasting ability. Spell save DC scales with stat block.'),

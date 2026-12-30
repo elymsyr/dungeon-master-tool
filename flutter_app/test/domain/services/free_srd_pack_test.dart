@@ -486,7 +486,7 @@ void main() {
         expect(got, unorderedEquals(want), reason: c.name);
         n += got.length;
       }
-      expect(n, 36);
+      expect(n, 28);
     });
 
     test('a Grants card fits the player card list it goes to', () {
@@ -516,20 +516,6 @@ void main() {
           reason: name,
         );
       }
-    });
-
-    test("Lucky's points follow the level in its Level table", () {
-      final rows = converted[id('feat', 'Lucky')]!['granted_spells_at_level'];
-      expect({
-        for (final r in rows as List)
-          for (final i in r['items'] as List) r['level']: '${i['name']} ${i['max']}',
-      }, {
-        1: 'Luck Points 2',
-        5: 'Luck Points 3',
-        9: 'Luck Points 4',
-        13: 'Luck Points 5',
-        17: 'Luck Points 6',
-      });
     });
 
     test('what a dropped field says is in the card text (R3)', () {
@@ -1195,7 +1181,7 @@ void main() {
 
     test('Speed lines: hover, burrow, swim; a creature with no walk', () {
       expect(of('monster', 'Goblin Warrior')['speed'], '30 ft.');
-      expect(of('monster', 'Banshee')['speed'], '5 ft., Fly 40 ft. (hover)');
+      expect(of('monster', 'Ghost')['speed'], '0 ft., Fly 40 ft. (hover)');
       expect(of('monster', 'Adult White Dragon')['speed'],
           '40 ft., Burrow 30 ft., Fly 80 ft., Swim 40 ft.');
       expect(of('monster', 'Specter')['speed'], '0 ft., Fly 50 ft.');
