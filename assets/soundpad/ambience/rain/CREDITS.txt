@@ -1,0 +1,13 @@
+rain-0.wav
+  Source: 0 A.D. (Wildfire Games, https://www.wildfiregames.com/)
+  Original: ambient/weather/rain_11.ogg
+  Obtained from: https://packages.ubuntu.com/0ad-data (version 0.0.26)
+  License: CC BY-SA 3.0 - https://creativecommons.org/licenses/by-sa/3.0/
+  Changes: 60 s loop with crossfaded ends, level changed. The modified file is released under the same license.
+
+rain-1.wav
+  Source: 0 A.D. (Wildfire Games, https://www.wildfiregames.com/)
+  Original: ambient/weather/rain_12.ogg
+  Obtained from: https://packages.ubuntu.com/0ad-data (version 0.0.26)
+  License: CC BY-SA 3.0 - https://creativecommons.org/licenses/by-sa/3.0/
+  Changes: 60 s loop with crossfaded ends, level changed. The modified file is released under the same license.

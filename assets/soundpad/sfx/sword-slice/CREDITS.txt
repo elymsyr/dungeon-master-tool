@@ -1,0 +1,13 @@
+sword-slice-393847.wav
+  Source: 0 A.D. (Wildfire Games, https://www.wildfiregames.com/)
+  Original: attack/weapon/sword_attack_01.ogg
+  Obtained from: https://packages.ubuntu.com/0ad-data (version 0.0.26)
+  License: CC BY-SA 3.0 - https://creativecommons.org/licenses/by-sa/3.0/
+  Changes: converted, normalised. The modified file is released under the same license.
+
+sword-slice-2-393845.wav
+  Source: 0 A.D. (Wildfire Games, https://www.wildfiregames.com/)
+  Original: attack/weapon/sword_attack_06.ogg
+  Obtained from: https://packages.ubuntu.com/0ad-data (version 0.0.26)
+  License: CC BY-SA 3.0 - https://creativecommons.org/licenses/by-sa/3.0/
+  Changes: converted, normalised. The modified file is released under the same license.

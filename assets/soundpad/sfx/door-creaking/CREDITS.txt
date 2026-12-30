@@ -1,0 +1,20 @@
+door-creaking.wav
+  Source: Vanessa Ezekowitz, Home Decor mod for Minetest
+  Original: homedecor_door_open.ogg + homedecor_door_close.ogg
+  Obtained from: https://packages.ubuntu.com/minetest-mod-homedecor
+  License: CC BY-SA 4.0 - https://creativecommons.org/licenses/by-sa/4.0/
+  Changes: joined with a pause, normalised. The modified file is released under the same license.
+
+door-creaking-metal-closing.wav
+  Source: 0 A.D. (Wildfire Games, https://www.wildfiregames.com/)
+  Original: actor/gate/stonegate_close_21.ogg
+  Obtained from: https://packages.ubuntu.com/0ad-data (version 0.0.26)
+  License: CC BY-SA 3.0 - https://creativecommons.org/licenses/by-sa/3.0/
+  Changes: converted, normalised. The modified file is released under the same license.
+
+door-creaking-open-and-close-102380.wav
+  Source: 0 A.D. (Wildfire Games, https://www.wildfiregames.com/)
+  Original: actor/gate/stonegate_open_21.ogg
+  Obtained from: https://packages.ubuntu.com/0ad-data (version 0.0.26)
+  License: CC BY-SA 3.0 - https://creativecommons.org/licenses/by-sa/3.0/
+  Changes: converted, normalised. The modified file is released under the same license.
