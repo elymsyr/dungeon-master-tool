@@ -508,9 +508,11 @@ class _MapPanel extends ConsumerWidget {
     final l = L10n.of(context)!;
     final notifier = ref.read(battleMapProvider(encounterId).notifier);
     void pick({required bool add}) {
+      final at = (context.findRenderObject() as RenderBox?)
+          ?.localToGlobal(Offset.zero);
       close();
       if (!outer.mounted) return;
-      openBattlemapPicker(outer, outerRef, notifier, add: add);
+      openBattlemapPicker(outer, outerRef, notifier, add: add, at: at);
     }
 
     return Column(

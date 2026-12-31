@@ -1905,7 +1905,7 @@
   "bmShowHp": "TP anzeigen",
   "bmCleanTokensTooltip": "TP-Leiste und Zustände unter Tokens ausblenden",
   "bmTokenLabel": "Token:",
-  "bmCells": "{count} Zellen",
+  "bmCells": "{count, select, 1{1 Zelle} other{{count} Zellen}}",
   "bmEraseTooltip": "Radieren — über Lineale/AoE/Formen/Zeichnungen ziehen, um sie zu löschen",
   "bmClearDrawing": "Zeichnung löschen",
   "bmGridColon": "Raster:",

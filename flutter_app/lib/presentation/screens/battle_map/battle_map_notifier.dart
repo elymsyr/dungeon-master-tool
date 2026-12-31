@@ -791,7 +791,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
       } else if (identical(fog, _lastFogImage)) {
         fogB64 = _lastFogB64;
       } else {
-        fogB64 = await _fogToBase64();
+        fogB64 = await _toBase64(state.fogImage?.clone());
         _lastFogImage = fog;
         _lastFogB64 = fogB64;
       }
@@ -2966,8 +2966,14 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
   }
 
   Future<void> save() async {
-    final fogB64 = await _fogToBase64();
-    final annotB64 = await _annotationToBase64();
+    if (!mounted) return;
+    // Everything is read before the first await: encoding the bitmaps takes a
+    // while, and the DM may leave the map in the meantime.
+    final combat = _ref.read(combatProvider.notifier);
+    final fog = state.fogImage?.clone();
+    final annotation = state.annotationImage?.clone();
+    final tokenSizeMultipliers = state.tokenSizeMultipliers;
+    final tokenSize = state.tokenSize;
     final measurementsJson = state.persistentMeasurements.isEmpty
         ? null
         : jsonEncode(state.persistentMeasurements
@@ -3006,10 +3012,11 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
       tokenPosMap[entry.key] = {'x': entry.value.dx, 'y': entry.value.dy};
     }
 
-    if (!mounted) return;
+    final fogB64 = await _toBase64(fog);
+    final annotB64 = await _toBase64(annotation);
+    if (!combat.mounted) return;
 
-    _selfWrite(() {
-      final combat = _ref.read(combatProvider.notifier);
+    void write() {
       combat.saveFogAndAnnotation(
         encounterId: encounterId,
         fogData: fogB64,
@@ -3021,28 +3028,21 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
       combat.saveMapData(
         encounterId: encounterId,
         tokenPositions: tokenPosMap,
-        tokenSizeMultipliers: state.tokenSizeMultipliers,
-        tokenSize: state.tokenSize,
+        tokenSizeMultipliers: tokenSizeMultipliers,
+        tokenSize: tokenSize,
       );
-    });
+    }
+
+    mounted ? _selfWrite(write) : write();
   }
 
-  Future<String?> _fogToBase64() async {
-    final img = state.fogImage;
+  /// PNG of the fog or of the legacy/imported annotation bitmap; disposes
+  /// [img] (a clone). Pen strokes are not baked here — they persist as vector
+  /// JSON via `strokesData` so each stays individually deletable across reload.
+  static Future<String?> _toBase64(ui.Image? img) async {
     if (img == null) return null;
     final byteData = await img.toByteData(format: ui.ImageByteFormat.png);
-    if (byteData == null) return null;
-    return base64Encode(byteData.buffer.asUint8List());
-  }
-
-  /// Encodes ONLY the legacy/imported annotation bitmap. Pen strokes are no
-  /// longer baked here — they persist as vector JSON via `strokesData` so each
-  /// stays individually deletable across reload. (Baking strokes broke
-  /// whole-stroke erase: once flattened they lost identity and reappeared.)
-  Future<String?> _annotationToBase64() async {
-    final img = state.annotationImage;
-    if (img == null) return null;
-    final byteData = await img.toByteData(format: ui.ImageByteFormat.png);
+    img.dispose();
     if (byteData == null) return null;
     return base64Encode(byteData.buffer.asUint8List());
   }

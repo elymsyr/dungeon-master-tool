@@ -1,5 +1,10 @@
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../../domain/value_objects/asset_ref.dart';
 import '../providers/campaign_provider.dart';
@@ -28,6 +33,42 @@ Future<String> localizeMapImage(ProviderReader read, String path) async {
     path,
     ownerDir: LocalMediaLocalizer.worldDir(worldId),
   );
+}
+
+/// A picture placed on a map travels to online players as card media, which
+/// the cloud caps at [maxBytes]. A heavier one is redrawn smaller (PNG, so
+/// transparency survives) into a temp file; anything else — including a file
+/// that cannot be decoded — comes back as it was.
+Future<String> fitMapImageForCloud(String path, {int? maxBytes}) async {
+  final limit = maxBytes ?? MediaKind.worldEntityImage.maxBytes;
+  try {
+    final file = File(path);
+    if (await file.length() <= limit) return path;
+    final buffer = await ui.ImmutableBuffer.fromFilePath(path);
+    final descriptor = await ui.ImageDescriptor.encoded(buffer);
+    final longest = math.max(descriptor.width, descriptor.height);
+    // 2048 is already far more than a picture on a map shows; halve again
+    // for the rare one still too heavy at that size.
+    for (var side = math.min(longest, 2048); side >= 256; side ~/= 2) {
+      final codec = await descriptor.instantiateCodec(
+        targetWidth: math.max(1, descriptor.width * side ~/ longest),
+        targetHeight: math.max(1, descriptor.height * side ~/ longest),
+      );
+      final image = (await codec.getNextFrame()).image;
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      codec.dispose();
+      if (data == null) break;
+      if (data.lengthInBytes > limit) continue;
+      final dir = await Directory.systemTemp.createTemp('bm_fit');
+      final out = File(p.join(dir.path, '${p.basenameWithoutExtension(path)}.png'));
+      await out.writeAsBytes(data.buffer.asUint8List(), flush: true);
+      return out.path;
+    }
+  } catch (e) {
+    debugPrint('fitMapImageForCloud $path: $e');
+  }
+  return path;
 }
 
 /// Projeksiyon için: hâlâ yerel olan bir harita/mindmap görselinin

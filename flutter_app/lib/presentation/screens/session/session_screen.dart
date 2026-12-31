@@ -619,7 +619,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           color: palette.tabBg,
           child: Row(
             children: [
-              Expanded(flex: 5, child: Text(l10n.sessionName, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: palette.tabText))),
+              Expanded(flex: 6, child: Text(l10n.sessionName, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: palette.tabText))),
               ...cols.map((col) {
                 if (col.subFieldKey == conditionsColumnKey) {
                   // Conditions column lives in the user-chosen position;
@@ -1220,11 +1220,11 @@ class _CombatantRow extends ConsumerWidget {
           // Name — tapping the row (including the name) selects the
           // combatant and switches the bottom tab to Entity Stats.
           Expanded(
-            flex: 5,
+            flex: 6,
             child: _dragHandle(
               Text(
                 srdCombatantName(context, c),
-                maxLines: 1,
+                maxLines: 2,
                 style: TextStyle(
                   fontSize: 13,
                   color: palette.tabActiveText,

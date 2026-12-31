@@ -24,11 +24,17 @@ Future<void> openBattlemapPicker(
   WidgetRef ref,
   BattleMapNotifier notifier, {
   bool add = false,
+  Offset? at,
 }) async {
   final box = context.findRenderObject() as RenderBox?;
   final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
   RelativeRect position;
-  if (box != null && overlay != null) {
+  if (at != null && overlay != null) {
+    // Where the menu that asked for it was, so the choices appear in place.
+    final local = overlay.globalToLocal(at);
+    position = RelativeRect.fromLTRB(local.dx, local.dy,
+        overlay.size.width - local.dx, overlay.size.height - local.dy);
+  } else if (box != null && overlay != null) {
     final topLeft = box.localToGlobal(Offset.zero, ancestor: overlay);
     final bottomRight = box.localToGlobal(
       box.size.bottomRight(Offset.zero),

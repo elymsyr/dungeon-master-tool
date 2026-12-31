@@ -106,7 +106,10 @@ class _MapImageLibraryState extends ConsumerState<_MapImageLibrary> {
     final entities = ref.read(entityProvider.notifier);
     final stored = <String>[];
     for (final file in files) {
-      final path = await localizeMapImage(ref.read, file);
+      final path = await localizeMapImage(
+        ref.read,
+        await fitMapImageForCloud(file),
+      );
       final id = entities.create(
         kMapImageCategorySlug,
         name: p.basenameWithoutExtension(file),

@@ -2611,7 +2611,7 @@
   "bmShowHp": "Show HP",
   "bmCleanTokensTooltip": "Hide HP bar + conditions under tokens",
   "bmTokenLabel": "Token:",
-  "bmCells": "{count} cells",
+  "bmCells": "{count, select, 1{1 cell} other{{count} cells}}",
   "@bmCells": {
     "placeholders": {
       "count": {

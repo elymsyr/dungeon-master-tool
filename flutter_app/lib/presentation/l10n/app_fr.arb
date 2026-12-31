@@ -1905,7 +1905,7 @@
   "bmShowHp": "Afficher les PV",
   "bmCleanTokensTooltip": "Masquer la barre de PV et les états sous les jetons",
   "bmTokenLabel": "Jeton :",
-  "bmCells": "{count} cellules",
+  "bmCells": "{count, select, 1{1 cellule} other{{count} cellules}}",
   "bmEraseTooltip": "Effacer — glissez sur les règles/AoE/formes/dessins pour les supprimer",
   "bmClearDrawing": "Effacer le dessin",
   "bmGridColon": "Grille :",
