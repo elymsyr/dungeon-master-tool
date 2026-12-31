@@ -19,6 +19,7 @@ import '../../domain/entities/projection/projection_output_mode.dart';
 import '../dialogs/screencast_display_picker.dart';
 import '../../application/providers/ui_state_provider.dart';
 import '../../application/providers/soundpad_provider.dart';
+import '../../application/providers/world_soundpad_provider.dart';
 import '../../application/providers/undo_redo_provider.dart';
 import '../../application/providers/role_provider.dart';
 import '../../application/providers/world_mirror_provider.dart';
@@ -571,6 +572,8 @@ class _MainScreenState extends ConsumerState<MainScreen>
     // U1: .select((_) => 0) → keep-alive ama applier resolve/rebuild'i shell'i
     // rebuild ETTİRMEZ (dönüş değeri burada kullanılmıyor).
     ref.watch(worldMirrorApplierProvider.select((_) => 0));
+    // Ortak Soundpad: DM yayınlar, oyuncu indirip çalar.
+    ref.watch(soundpadSessionProvider);
 
     // Faz 4 push pompası — aynı keep-alive kalıbı. Pompa yazma tamponunun
     // tick'ini dinler, 3 sn sessizlikten sonra online dünyanın değişen

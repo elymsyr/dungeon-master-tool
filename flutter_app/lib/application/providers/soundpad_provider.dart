@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +7,7 @@ import '../../core/config/app_paths.dart';
 import '../../data/services/soundpad_engine.dart';
 import '../../data/services/soundpad_loader.dart';
 import '../../domain/entities/audio/audio_models.dart';
+import '../../domain/entities/audio/world_soundpad.dart';
 import '../../domain/entities/events/event_envelope.dart';
 import '../../domain/entities/events/event_types.dart';
 import '../services/event_bus.dart';
@@ -58,6 +60,55 @@ final soundpadEngineProvider = Provider<SoundpadEngine>((ref) {
 });
 
 // =============================================================================
+// Dünya sesleri — bu cihazda olmayan, dünyadan inen tema ve sesler
+// =============================================================================
+
+/// `world_soundpad_provider` doldurur. Oyuncuda [preferWorld]: aynı id'li
+/// kendi sesi varsa da DM'in gönderdiği çalınır.
+class WorldSoundExtras {
+  const WorldSoundExtras({
+    this.themes = const {},
+    this.library = const SoundpadLibrary(),
+    this.preferWorld = false,
+  });
+
+  final Map<String, SoundpadTheme> themes;
+  final SoundpadLibrary library;
+  final bool preferWorld;
+}
+
+final worldSoundExtrasProvider =
+    StateProvider<WorldSoundExtras>((_) => const WorldSoundExtras());
+
+/// Yerel temalar + dünya temaları; çalan ve listeleyen her şey bunu okur.
+final soundpadMergedThemesProvider =
+    Provider<AsyncValue<Map<String, SoundpadTheme>>>((ref) {
+  final extras = ref.watch(worldSoundExtrasProvider);
+  return ref.watch(soundpadThemesProvider).whenData((local) => extras
+          .preferWorld
+      ? {...local, ...extras.themes}
+      : {...extras.themes, ...local});
+});
+
+final soundpadMergedLibraryProvider =
+    Provider<AsyncValue<SoundpadLibrary>>((ref) {
+  final extras = ref.watch(worldSoundExtrasProvider);
+  List<T> merge<T>(List<T> local, List<T> world, String Function(T) id) {
+    final first = extras.preferWorld ? world : local;
+    final second = extras.preferWorld ? local : world;
+    final seen = {for (final e in first) id(e)};
+    return [...first, ...second.where((e) => !seen.contains(id(e)))];
+  }
+
+  return ref.watch(soundpadLibraryProvider).whenData((local) => SoundpadLibrary(
+        ambience:
+            merge(local.ambience, extras.library.ambience, (e) => e.id),
+        sfx: merge(local.sfx, extras.library.sfx, (e) => e.id),
+        shortcuts: local.shortcuts,
+      ));
+});
+
+// =============================================================================
 // Ambience Slot State
 // =============================================================================
 
@@ -65,12 +116,17 @@ class AmbienceSlotState {
   final String? ambienceId;
   final double volume; // 0.0-1.0
 
-  const AmbienceSlotState({this.ambienceId, this.volume = 0.7});
+  /// Girişin kaçıncı dosyası çalıyor — oyuncular da aynısını çalsın.
+  final int file;
 
-  AmbienceSlotState copyWith({String? ambienceId, double? volume, bool clearId = false}) {
+  const AmbienceSlotState({this.ambienceId, this.volume = 0.7, this.file = 0});
+
+  AmbienceSlotState copyWith(
+      {String? ambienceId, double? volume, int? file, bool clearId = false}) {
     return AmbienceSlotState(
       ambienceId: clearId ? null : (ambienceId ?? this.ambienceId),
       volume: volume ?? this.volume,
+      file: file ?? this.file,
     );
   }
 }
@@ -86,13 +142,28 @@ class SoundpadState {
   final List<AmbienceSlotState> ambienceSlots;
   final bool musicPlaying;
 
+  /// Son tetiklenen efekt.
+  final SfxCue? sfx;
+
   const SoundpadState({
     this.activeThemeId,
     this.activeStateName,
     this.intensityLevel = 0,
     this.ambienceSlots = const [],
     this.musicPlaying = false,
+    this.sfx,
   });
+
+  SoundPlayback get playback => SoundPlayback(
+        themeId: activeThemeId,
+        stateName: activeStateName,
+        intensity: intensityLevel,
+        ambience: [
+          for (final s in ambienceSlots)
+            AmbienceCue(id: s.ambienceId, volume: s.volume, file: s.file),
+        ],
+        sfx: sfx,
+      );
 
   SoundpadState copyWith({
     String? activeThemeId,
@@ -100,6 +171,7 @@ class SoundpadState {
     int? intensityLevel,
     List<AmbienceSlotState>? ambienceSlots,
     bool? musicPlaying,
+    SfxCue? sfx,
     bool clearTheme = false,
     bool clearState = false,
   }) {
@@ -109,6 +181,7 @@ class SoundpadState {
       intensityLevel: intensityLevel ?? this.intensityLevel,
       ambienceSlots: ambienceSlots ?? this.ambienceSlots,
       musicPlaying: musicPlaying ?? this.musicPlaying,
+      sfx: sfx ?? this.sfx,
     );
   }
 }
@@ -124,6 +197,7 @@ class SoundpadNotifier extends StateNotifier<SoundpadState> {
   final AppEventBus _eventBus;
   SoundpadLibrary _library = const SoundpadLibrary();
   Map<String, SoundpadTheme> _themes = {};
+  final _rng = Random();
 
   SoundpadNotifier(this._engine, this._soundpadRoot, this._ref, this._eventBus)
       : super(SoundpadState(
@@ -158,8 +232,8 @@ class SoundpadNotifier extends StateNotifier<SoundpadState> {
 
     // _themes normalde listener ile seed edilir; bir ordering regression'a
     // karşı provider'dan güncel değeri de dene.
-    if (_themes.isEmpty) {
-      final fresh = _ref.read(soundpadThemesProvider).valueOrNull;
+    if (!_themes.containsKey(themeId)) {
+      final fresh = _ref.read(soundpadMergedThemesProvider).valueOrNull;
       if (fresh != null) _themes = fresh;
     }
     final theme = _themes[themeId];
@@ -208,13 +282,24 @@ class SoundpadNotifier extends StateNotifier<SoundpadState> {
   // --- Ambience ---
 
   void setAmbienceSlot(int index, String? ambienceId) {
-    final volumePercent = state.ambienceSlots[index].volume * 100;
-    _engine.playAmbience(index, ambienceId, volumePercent, _library, _soundpadRoot);
+    final entry =
+        _library.ambience.where((a) => a.id == ambienceId).firstOrNull;
+    final file = entry == null || entry.files.isEmpty
+        ? 0
+        : _rng.nextInt(entry.files.length);
+    _playAmbienceSlot(
+        index, ambienceId, state.ambienceSlots[index].volume, file);
+  }
+
+  void _playAmbienceSlot(int index, String? id, double volume, int file) {
+    _engine.playAmbience(
+        index, id, volume * 100, _library, _soundpadRoot,
+        fileIndex: file);
 
     final slots = List<AmbienceSlotState>.from(state.ambienceSlots);
-    slots[index] = ambienceId == null
+    slots[index] = id == null
         ? const AmbienceSlotState()
-        : slots[index].copyWith(ambienceId: ambienceId);
+        : AmbienceSlotState(ambienceId: id, volume: volume, file: file);
     state = state.copyWith(ambienceSlots: slots);
   }
 
@@ -229,11 +314,77 @@ class SoundpadNotifier extends StateNotifier<SoundpadState> {
   // --- SFX ---
 
   void playSfx(String sfxId) {
-    _engine.playSfx(sfxId, _library, _soundpadRoot);
+    final entry = _library.sfx.where((e) => e.id == sfxId).firstOrNull;
+    if (entry == null || entry.files.isEmpty) return;
+    final file = _rng.nextInt(entry.files.length);
+    _engine.playSfx(sfxId, _library, _soundpadRoot, fileIndex: file);
+    state = state.copyWith(
+        sfx: SfxCue(id: sfxId, seq: (state.sfx?.seq ?? 0) + 1, file: file));
     _eventBus.emit(EventEnvelope.now(
       EventTypes.audioTrackTriggered,
       {'track_id': sfxId, 'track_name': sfxId},
     ));
+  }
+
+  // --- Oyuncu: DM'de çalanı uygula ---
+
+  Future<void> _applying = Future.value();
+  int? _lastSfxSeq;
+
+  /// DM'in [next] durumunu bu cihazda çalar. [playSfx] false ise (ilk
+  /// okuma) efekt çalınmaz: geçmişte kalmış bir efekt sonradan duyulmasın.
+  Future<void> applyPlayback(SoundPlayback next, {bool playSfx = true}) =>
+      _applying = _applying.then((_) => _apply(next, playSfx)).catchError((_) {});
+
+  Future<void> _apply(SoundPlayback next, bool sfx) async {
+    if (!mounted) return;
+    final theme = next.themeId == null ? null : _themes[next.themeId];
+    if (theme == null) {
+      if (state.activeThemeId != null) {
+        await _engine.setTheme(null);
+        if (!mounted) return;
+        state = state.copyWith(
+            clearTheme: true, clearState: true, musicPlaying: false);
+      }
+    } else {
+      if (state.activeThemeId != theme.id) {
+        _engine.setIntensity(next.intensity);
+        await _engine.setTheme(theme);
+        if (!mounted) return;
+        state = state.copyWith(
+          activeThemeId: theme.id,
+          activeStateName: _engine.currentStateId,
+          intensityLevel: next.intensity,
+          musicPlaying: true,
+        );
+      }
+      final wanted = next.stateName;
+      if (wanted != null && wanted != state.activeStateName) {
+        selectState(wanted);
+      }
+      if (next.intensity != state.intensityLevel) setIntensity(next.intensity);
+    }
+
+    for (var i = 0; i < state.ambienceSlots.length; i++) {
+      final cue =
+          i < next.ambience.length ? next.ambience[i] : const AmbienceCue();
+      final slot = state.ambienceSlots[i];
+      final known = _library.ambience.any((a) => a.id == cue.id);
+      final id = known ? cue.id : null;
+      if (id != slot.ambienceId || (id != null && cue.file != slot.file)) {
+        _playAmbienceSlot(i, id, cue.volume, cue.file);
+      } else if (id != null && cue.volume != slot.volume) {
+        setAmbienceVolume(i, cue.volume);
+      }
+    }
+
+    final cue = next.sfx;
+    final fresh = cue != null && cue.seq != _lastSfxSeq;
+    _lastSfxSeq = cue?.seq;
+    if (fresh && sfx) {
+      await _engine.playSfx(cue.id, _library, _soundpadRoot,
+          fileIndex: cue.file);
+    }
   }
 
   // --- Stop ---
@@ -249,6 +400,7 @@ class SoundpadNotifier extends StateNotifier<SoundpadState> {
   }
 
   void stopAll() {
+    _lastSfxSeq = null;
     _engine.stopAll();
     state = state.copyWith(
       clearTheme: true,
@@ -321,10 +473,10 @@ final soundpadStateProvider = StateNotifierProvider<SoundpadNotifier, SoundpadSt
   // notifier provider zaten çözülmüşken oluşturulursa (örn. mobilde soundpad
   // sekmesi sonradan açılınca) listener'ın mevcut değeri kaçırmaması için.
   // Aksi halde _themes boş kalır ve selectTheme sessizce no-op olur.
-  ref.listen(soundpadLibraryProvider, (_, asyncLib) {
+  ref.listen(soundpadMergedLibraryProvider, (_, asyncLib) {
     asyncLib.whenData(notifier.setLibrary);
   }, fireImmediately: true);
-  ref.listen(soundpadThemesProvider, (_, asyncThemes) {
+  ref.listen(soundpadMergedThemesProvider, (_, asyncThemes) {
     asyncThemes.whenData(notifier.setThemes);
   }, fireImmediately: true);
 

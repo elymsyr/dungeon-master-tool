@@ -9,6 +9,7 @@ import '../../domain/entities/audio/audio_models.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import 'dice/dice_fab.dart';
+import 'world_sound_widgets.dart';
 
 /// Sağ sidebar veya mobil tab olarak gösterilen Soundpad paneli.
 /// Tek scroll: Music → SFX → Ambience + alt global controls.
@@ -23,6 +24,7 @@ class SoundpadSidebar extends ConsumerWidget {
 
     return Column(
       children: [
+        WorldSoundBar(palette: palette),
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -88,7 +90,7 @@ class _MusicSection extends ConsumerWidget {
     final intensityLevel =
         ref.watch(soundpadStateProvider.select((s) => s.intensityLevel));
     final notifier = ref.read(soundpadStateProvider.notifier);
-    final themesAsync = ref.watch(soundpadThemesProvider);
+    final themesAsync = ref.watch(soundpadMergedThemesProvider);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
@@ -146,7 +148,7 @@ class _StateSection extends ConsumerWidget {
     final l10n = L10n.of(context)!;
     final activeStateName =
         ref.watch(soundpadStateProvider.select((s) => s.activeStateName));
-    final themes = ref.watch(soundpadThemesProvider).valueOrNull ?? {};
+    final themes = ref.watch(soundpadMergedThemesProvider).valueOrNull ?? {};
     final theme = themes[activeThemeId];
     if (theme == null) return const SizedBox.shrink();
     final notifier = ref.read(soundpadStateProvider.notifier);
@@ -308,7 +310,7 @@ class _SfxSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(soundpadStateProvider.notifier);
-    final libraryAsync = ref.watch(soundpadLibraryProvider);
+    final libraryAsync = ref.watch(soundpadMergedLibraryProvider);
 
     return libraryAsync.when(
       data: (library) {
@@ -406,7 +408,7 @@ class _AmbienceSection extends ConsumerWidget {
     final ambienceSlots =
         ref.watch(soundpadStateProvider.select((s) => s.ambienceSlots));
     final notifier = ref.read(soundpadStateProvider.notifier);
-    final libraryAsync = ref.watch(soundpadLibraryProvider);
+    final libraryAsync = ref.watch(soundpadMergedLibraryProvider);
 
     return libraryAsync.when(
       data: (library) {

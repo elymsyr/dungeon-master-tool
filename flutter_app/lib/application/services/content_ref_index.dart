@@ -52,6 +52,8 @@ class ContentRefIndex {
         AppPaths.packagesDir,
         AppPaths.charactersDir,
         AppPaths.cacheDir,
+        // Dünyaya eklenen kendi sesleri (`world_settings.soundpad`).
+        AppPaths.soundpadRoot,
         p.join(p.dirname(AppPaths.worldsDir), 'templates'),
       ];
 
