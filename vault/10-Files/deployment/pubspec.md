@@ -5,7 +5,7 @@ path: flutter_app/pubspec.yaml
 layer: core
 language: yaml
 status: stable
-updated: 2026-10-08
+updated: 2026-12-31
 tags: [file]
 ---
 
@@ -50,7 +50,7 @@ tags: [file]
 - **Deliberately commented out**: `assets/open5e_packs/` — the ~32MB Open5e import packs (BB-1). Only consumer is the hidden admin "Install bundled asset packs" toggle; normal releases ship ~32MB smaller. A maintainer uncomments this line for the dev/admin build.
 - Official package banners are NOT bundled — they download from `{worker}/catalog/banners/<slug>.png` (see [[catalog-publish-ops]]).
 
-**Launcher icons:** `flutter_launcher_icons` generates for android/windows(256px)/macos/linux from `assets/app_icon.png`; iOS generation disabled.
+**Launcher icons:** `flutter_launcher_icons` generates for android/windows(256px)/macos/linux from `assets/app_icon.png`; iOS generation disabled. 2026-12-31: the committed icons were written directly (full-bleed on iOS and web maskable, multi-size Windows `.ico`); re-running the generator would overwrite the `.ico` with a single 256px entry.
 
 ## Notes
 - Version `12.0.0` aligns with the v12 fresh Drift schema (full Drift migration). `intl: any` is unpinned (resolved by Flutter SDK constraint).
