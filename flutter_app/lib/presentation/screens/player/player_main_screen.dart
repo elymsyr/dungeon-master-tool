@@ -224,7 +224,7 @@ class _PlayerMainScreenState extends ConsumerState<PlayerMainScreen> {
           ),
           title: Row(
             children: [
-              const AppIconImage(size: 22),
+              const AppIconImage(size: 30),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(

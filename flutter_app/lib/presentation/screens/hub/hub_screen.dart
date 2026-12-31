@@ -309,7 +309,7 @@ class _HubScreenState extends ConsumerState<HubScreen> {
         automaticallyImplyLeading: false,
         title: Row(
           children: [
-            const AppIconImage(size: 22),
+            const AppIconImage(size: 30),
             const SizedBox(width: 8),
             Expanded(
               child: Text(l10n.appTitle,

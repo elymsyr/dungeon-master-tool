@@ -20,7 +20,7 @@ class WorldOpenSplash extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const AppIconImage(size: 160),
+            const AppIconImage(size: 140),
             const SizedBox(height: 24),
             const SizedBox(
               width: 28,
