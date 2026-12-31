@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show Offset;
 
 import 'package:flutter/foundation.dart';
@@ -13,11 +14,14 @@ import '../../domain/entities/projection/projection_item.dart';
 import '../../domain/entities/projection/projection_output_mode.dart';
 import '../../domain/entities/projection/projection_state.dart';
 import '../../domain/entities/session.dart';
+import '../../domain/value_objects/creature_size.dart';
+import '../../domain/value_objects/grid_geometry.dart';
 import '../../presentation/screens/battle_map/battle_map_notifier.dart';
 import '../services/world_sync_service.dart';
 import 'auth_provider.dart';
 import 'character_provider.dart';
 import 'combat_provider.dart';
+import 'entity_provider.dart';
 import 'projection_provider.dart';
 import 'role_provider.dart';
 import 'world_sync_provider.dart';
@@ -375,8 +379,30 @@ void _applyMove(Ref ref, TurnGrant? granted, WorldSyncEvent e) {
   var to = pos;
   if (enc.gridSnap) {
     // Same rule as the DM's own drop (`BattleMapNotifier.snapTokenToGrid`).
-    final gs = enc.gridSize.toDouble();
-    to = Offset((to.dx / gs).round() * gs, (to.dy / gs).round() * gs);
+    final grid = GridGeometry(
+      enc.gridCell > 0 ? enc.gridCell : enc.gridSize.toDouble(),
+      Offset(enc.gridOffsetX, enc.gridOffsetY),
+    );
+    final manual = enc.tokenSizeMultipliers[granted.combatantId];
+    final entities = ref.read(entityProvider);
+    final entityId = enc.combatants
+        .where((c) => c.id == granted.combatantId)
+        .firstOrNull
+        ?.entityId;
+    final entity = entityId == null
+        ? null
+        : entities[entityId] ??
+            ref
+                .read(combatCharactersProvider)
+                .where((c) => c.entity.id == entityId)
+                .firstOrNull
+                ?.entity;
+    to = grid.snapToken(
+      to,
+      manual != null
+          ? grid.spanOf(manual * enc.tokenSize)
+          : math.max(1, tokenCellSpan(entity, entities).round()),
+    );
   }
   ref.read(combatProvider.notifier).saveMapData(
     encounterId: enc.id,

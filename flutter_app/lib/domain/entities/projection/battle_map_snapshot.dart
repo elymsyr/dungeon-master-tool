@@ -1,3 +1,8 @@
+import 'dart:ui' show Offset;
+
+import '../../value_objects/grid_geometry.dart';
+import '../../value_objects/map_image.dart';
+
 /// A serializable snapshot of a battle map state, sized for IPC transport
 /// to the player sub-window. Excludes ui.Image/Path objects — only file
 /// paths, base64 fog bitmap, and primitive token data.
@@ -19,6 +24,15 @@ class BattleMapSnapshot {
 
   /// Grid settings.
   final int gridSize;
+
+  /// Aligned grid: exact cell size (0 = [gridSize]) and first-line offset.
+  final double gridCell;
+  final double gridOffsetX;
+  final double gridOffsetY;
+
+  /// Pictures on the map, bottom to top. Hidden ones are filtered out on the
+  /// DM send side, so this list never carries a DM-only image.
+  final List<MapImage> images;
   final bool gridVisible;
   final bool gridCoordinates;
   final int feetPerCell;
@@ -92,6 +106,10 @@ class BattleMapSnapshot {
     this.canvasWidth = 2048,
     this.canvasHeight = 2048,
     this.gridSize = 50,
+    this.gridCell = 0,
+    this.gridOffsetX = 0,
+    this.gridOffsetY = 0,
+    this.images = const [],
     this.gridVisible = false,
     this.gridCoordinates = false,
     this.feetPerCell = 5,
@@ -111,12 +129,22 @@ class BattleMapSnapshot {
     this.viewportNormalized,
   });
 
+  /// The grid the player draws and snaps to.
+  GridGeometry get grid => GridGeometry(
+        gridCell > 0 ? gridCell : gridSize.toDouble(),
+        Offset(gridOffsetX, gridOffsetY),
+      );
+
   BattleMapSnapshot copyWith({
     String? mapPath,
     String? fogDataBase64,
     int? canvasWidth,
     int? canvasHeight,
     int? gridSize,
+    double? gridCell,
+    double? gridOffsetX,
+    double? gridOffsetY,
+    List<MapImage>? images,
     bool? gridVisible,
     bool? gridCoordinates,
     int? feetPerCell,
@@ -143,6 +171,10 @@ class BattleMapSnapshot {
       canvasWidth: canvasWidth ?? this.canvasWidth,
       canvasHeight: canvasHeight ?? this.canvasHeight,
       gridSize: gridSize ?? this.gridSize,
+      gridCell: gridCell ?? this.gridCell,
+      gridOffsetX: gridOffsetX ?? this.gridOffsetX,
+      gridOffsetY: gridOffsetY ?? this.gridOffsetY,
+      images: images ?? this.images,
       gridVisible: gridVisible ?? this.gridVisible,
       gridCoordinates: gridCoordinates ?? this.gridCoordinates,
       feetPerCell: feetPerCell ?? this.feetPerCell,
@@ -177,7 +209,10 @@ class BattleMapSnapshot {
   ///   older clients ignore them, missing means none.
   /// - v6: `trails` (every token moved this round) replaces `trail`. A v5
   ///   client shows no trails.
-  static const int schemaVersion = 6;
+  /// - v7: additive `gridCell` / `gridOffsetX` / `gridOffsetY` (aligned grid)
+  ///   and `images`. Older clients draw the rounded `gridSize` grid from the
+  ///   corner and show no images.
+  static const int schemaVersion = 7;
 
   Map<String, dynamic> toJson() => {
         '_v': schemaVersion,
@@ -186,6 +221,11 @@ class BattleMapSnapshot {
         'canvasWidth': canvasWidth,
         'canvasHeight': canvasHeight,
         'gridSize': gridSize,
+        if (gridCell > 0) 'gridCell': gridCell,
+        if (gridOffsetX != 0) 'gridOffsetX': gridOffsetX,
+        if (gridOffsetY != 0) 'gridOffsetY': gridOffsetY,
+        if (images.isNotEmpty)
+          'images': [for (final i in images) i.toJson()],
         'gridVisible': gridVisible,
         if (gridCoordinates) 'gridCoordinates': gridCoordinates,
         'feetPerCell': feetPerCell,
@@ -216,6 +256,10 @@ class BattleMapSnapshot {
       canvasWidth: json['canvasWidth'] as int? ?? 2048,
       canvasHeight: json['canvasHeight'] as int? ?? 2048,
       gridSize: json['gridSize'] as int? ?? 50,
+      gridCell: (json['gridCell'] as num?)?.toDouble() ?? 0,
+      gridOffsetX: (json['gridOffsetX'] as num?)?.toDouble() ?? 0,
+      gridOffsetY: (json['gridOffsetY'] as num?)?.toDouble() ?? 0,
+      images: MapImage.parseList(json['images']),
       gridVisible: json['gridVisible'] as bool? ?? false,
       gridCoordinates: json['gridCoordinates'] as bool? ?? false,
       feetPerCell: json['feetPerCell'] as int? ?? 5,

@@ -25,7 +25,7 @@ import '../../dialogs/add_condition_dialog.dart';
 import '../../dialogs/entity_selector_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
-import '../../widgets/battle_map/battle_map_mobile_toolbar.dart';
+import '../../widgets/battle_map/battle_map_controls.dart';
 import '../../widgets/condition_badge.dart';
 import '../../widgets/hp_bar.dart';
 import '../../widgets/markdown_text_area.dart';
@@ -48,7 +48,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   // a phone, where it covers the map.
   bool? _encounterOpen;
   // Desktop/tablet: width of the encounter panel, dragged from its right edge.
-  double _panelWidth = 380;
+  double _panelWidth = 400;
   // The event log can be hidden from the combat bar (phone and desktop).
   bool _logVisible = true;
 
@@ -129,7 +129,15 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               constraints: BoxConstraints(maxWidth: max(0.0, constraints.maxWidth - mapLeft - 8 - kDiceFabLane)),
               child: Consumer(builder: (context, ref, _) {
                 final round = ref.watch(combatProvider.select((s) => s.activeEncounter?.round ?? 1));
-                return _buildCombatBar(palette, round, open: open, phone: phone);
+                // Its own backdrop: the buttons stay readable over a bright map.
+                return Material(
+                  color: palette.tabBg.withValues(alpha: 0.92),
+                  borderRadius: palette.br,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: _buildCombatBar(palette, round, open: open, phone: phone),
+                  ),
+                );
               }),
             ),
           ),
@@ -580,7 +588,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           color: palette.tabBg,
           child: Row(
             children: [
-              Expanded(flex: 2, child: Text(l10n.sessionName, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: palette.tabText))),
+              Expanded(flex: 5, child: Text(l10n.sessionName, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: palette.tabText))),
               ...cols.map((col) {
                 if (col.subFieldKey == conditionsColumnKey) {
                   // Conditions column lives in the user-chosen position;
@@ -588,6 +596,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                   return Expanded(
                     flex: 2,
                     child: Text(col.label.isEmpty ? l10n.sessionConditions : col.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: palette.tabText)),
                   );
                 }
@@ -598,7 +608,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               }),
               if (!hasConditions) ...[
                 const SizedBox(width: 8),
-                Expanded(flex: 2, child: Text(l10n.sessionConditions, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: palette.tabText))),
+                Expanded(flex: 2, child: Text(l10n.sessionConditions, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: palette.tabText))),
               ],
               const SizedBox(width: 28),
             ],
@@ -1181,10 +1191,11 @@ class _CombatantRow extends ConsumerWidget {
           // Name — tapping the row (including the name) selects the
           // combatant and switches the bottom tab to Entity Stats.
           Expanded(
-            flex: 2,
+            flex: 5,
             child: _dragHandle(
               Text(
                 srdCombatantName(context, c),
+                maxLines: 1,
                 style: TextStyle(
                   fontSize: 13,
                   color: palette.tabActiveText,

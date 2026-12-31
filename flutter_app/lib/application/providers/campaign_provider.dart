@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/database/app_database.dart' as drift_db;
 import '../../data/database/database_provider.dart';
 import '../../data/repositories/world_repository_impl.dart';
+import '../../domain/entities/schema/entity_category_schema.dart';
 import '../../domain/entities/online/world_role.dart';
 import '../../domain/entities/schema/world_schema.dart';
 import '../../domain/entities/schema/world_schema_hash.dart';
@@ -545,6 +546,28 @@ class ActiveCampaignNotifier extends StateNotifier<String?> {
     _data!.remove('template_updates_muted');
     await _repo.save(state!, _data!);
     _bumpRevision();
+  }
+
+  /// Adds [category] to the open world's schema when no category has its slug
+  /// yet (the battle map's image library, in any template and in worlds made
+  /// before it existed).
+  Future<void> ensureCategory(EntityCategorySchema category) async {
+    final worldId = state;
+    final schema = _data?['world_schema'];
+    if (worldId == null || schema is! Map) return;
+    final categories = (schema['categories'] as List?) ?? const [];
+    if (categories.any((c) => c is Map && c['slug'] == category.slug)) return;
+    // A new map, not an edit in place: the schema provider caches by identity.
+    _data!['world_schema'] = <String, dynamic>{
+      ...Map<String, dynamic>.from(schema),
+      'categories': [
+        ...categories,
+        deepCopyJson(
+            category.copyWith(orderIndex: categories.length).toJson()),
+      ],
+    };
+    _bumpRevision();
+    await _repo.save(worldId, _data!);
   }
 
   /// Persists the user's "ignore this template version" choice. The

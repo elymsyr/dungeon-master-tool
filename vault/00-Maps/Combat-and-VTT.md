@@ -1,7 +1,7 @@
 ---
 type: moc
 domain: combat-vtt
-updated: 2026-10-06
+updated: 2026-12-31
 tags: [moc]
 ---
 
@@ -19,7 +19,7 @@ tags: [moc]
 - [[map_data]] — grid, grid size, background image entity.
 - [[world_map_data_dao]] — save/load map grids.
 - [[map_pins_dao]] — pinned markers/labels.
-- [[grid_canvas]] — grid render + token placement widget.
+- [[grid_canvas]] — grid render + token placement widget; grid alignment, placed pictures ("Map images" cards), undo.
 - [[turn_control_provider]] — online oyuncu kendi turunda kendi token'ını oynatır ("Sıra sende" + son sürüklemeyi geri al). İzin `world_turn_control` (105), hareket + ara noktalar `move_turn_token` RPC (107) → DM → yayın; hareket izi snapshot'ta (`trail`) herkese gider.
 - [[dice_physics]] — 3D dice roller: bottom-right dice button on world + character screens, results decided before the throw.
 - [[dice_log]] — landed rolls (free, skill check, saving throw) into the session log under username + character; players' via `log_dice_roll` (106).

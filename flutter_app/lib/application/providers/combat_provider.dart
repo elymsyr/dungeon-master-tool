@@ -511,10 +511,14 @@ class CombatNotifier extends StateNotifier<CombatState>
       ac: ac,
       hp: hp,
       maxHp: maxHp,
-      // Free: the table's columns read the row's own copy.
-      stats: isFreeTemplate(_getSchema())
-          ? {...stats, 'hp': '$hp', 'max_hp': '$maxHp'}
-          : const {},
+      // The table's columns read the row's own copy. A free template has no
+      // AC of its own, so none is made up for it.
+      stats: {
+        ...stats,
+        'hp': '$hp',
+        'max_hp': '$maxHp',
+        if (!isFreeTemplate(_getSchema())) 'ac': '$ac',
+      },
     );
 
     _updateEncounter(enc.copyWith(combatants: [...enc.combatants, combatant]));
@@ -1056,6 +1060,17 @@ class CombatNotifier extends StateNotifier<CombatState>
     _saveAndNotify();
   }
 
+  /// The pictures placed on the map (`MapImage.toJson()`, bottom to top).
+  void saveMapImages({
+    required String encounterId,
+    required List<Map<String, dynamic>> images,
+  }) {
+    final enc = state.encounters.where((e) => e.id == encounterId).firstOrNull;
+    if (enc == null) return;
+    _updateEncounter(enc.copyWith(mapImages: images));
+    _saveAndNotify();
+  }
+
   /// Toggle a token's player-visibility. Hidden tokens are filtered out of the
   /// player projection entirely (see [BattleMapSnapshotBuilder]) and render
   /// ghosted on the DM map. Affects the active encounter.
@@ -1101,6 +1116,9 @@ class CombatNotifier extends StateNotifier<CombatState>
   void updateGridSettings({
     required String encounterId,
     required int gridSize,
+    double? gridCell,
+    double? gridOffsetX,
+    double? gridOffsetY,
     required bool gridVisible,
     required bool gridSnap,
     required int feetPerCell,
@@ -1112,6 +1130,9 @@ class CombatNotifier extends StateNotifier<CombatState>
     final enc = state.encounters.firstWhere((e) => e.id == encounterId, orElse: () => throw StateError('Encounter not found'));
     _updateEncounter(enc.copyWith(
       gridSize: gridSize,
+      gridCell: gridCell ?? enc.gridCell,
+      gridOffsetX: gridOffsetX ?? enc.gridOffsetX,
+      gridOffsetY: gridOffsetY ?? enc.gridOffsetY,
       gridVisible: gridVisible,
       gridSnap: gridSnap,
       feetPerCell: feetPerCell,

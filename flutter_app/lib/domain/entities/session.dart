@@ -31,6 +31,17 @@ abstract class Encounter with _$Encounter {
     @Default(1) int round,
     @Default({}) Map<String, dynamic> tokenPositions,
     @Default(50) int gridSize,
+    /// Exact (fractional) cell size in canvas px, set when the grid was aligned
+    /// to a map's printed squares. 0 = [gridSize]. Older clients only know
+    /// [gridSize], which then holds the rounded value.
+    @Default(0.0) double gridCell,
+    /// Where the first grid line sits, in canvas px.
+    @Default(0.0) double gridOffsetX,
+    @Default(0.0) double gridOffsetY,
+    /// Pictures the DM placed on the map as separate, movable objects
+    /// (`MapImage.toJson()`, bottom to top). A real list, not a string blob, so
+    /// the media walkers (localise, sweep, cloud push, `.dmtz`) see the paths.
+    @Default([]) List<Map<String, dynamic>> mapImages,
     @Default(false) bool gridVisible,
     @Default(false) bool gridSnap,
     @Default(5) int feetPerCell,
