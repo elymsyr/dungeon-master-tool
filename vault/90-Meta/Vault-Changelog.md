@@ -1572,3 +1572,4 @@ Kullanıcı gözlemi: "elle oluşturulan karakterde Resolved Grants alanı hiç 
 - 2026-12-31 — Battle Map sadeleştirme: piksel/feet/çapraz/koordinat ayarları "Gelişmiş" altında (`BattleMapAdvanced`); telefonda alt bar 46 px, oyunculara gösterme savaş çubuğunda, zar düğmesi Session sekmesinde barın içinde (`_InMapBarFabLocation`, main_screen).
 - 2026-12-31 — Battle Map son test: 5 MB üstü eklenen görsel küçültülür (`fitMapImageForCloud`, `map_image_upload.dart`); `BattleMapNotifier.save()` ekrandan çıkılırsa da yazıyor; yeni UI testleri `battle_map_ui_test.dart`, `battle_map_images_test.dart`. [[grid_canvas]]
 - 2026-12-31 — Dünyayı linkle paylaşma: migration 132, `cloudflare/share` Worker, uygulamada Paylaş düğmesi ve linkten açma; Linux artık tek kopya. [[share_links]]
+- 2026-12-31 — Ortak Soundpad: migration 133 `world_soundpad`, "Soundpad'im" sayfası, dünyaya ses ekleme, oyuncuda indirme ve çalma. [[world_soundpad]]

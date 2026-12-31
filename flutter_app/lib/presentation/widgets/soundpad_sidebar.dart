@@ -122,7 +122,7 @@ class _MusicSection extends ConsumerWidget {
               l10n: l10n,
               onChanged: notifier.setIntensity,
             ),
-          ] else
+          ] else if (themesAsync.valueOrNull?.isEmpty ?? false)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(

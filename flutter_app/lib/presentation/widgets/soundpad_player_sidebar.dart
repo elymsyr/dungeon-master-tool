@@ -79,9 +79,22 @@ class _SoundpadPlayerSidebarState extends ConsumerState<SoundpadPlayerSidebar> {
         ? null
         : notifier.themes[state.activeThemeId];
     final themeName = theme?.name ?? state.activeThemeId ?? 'No theme';
-    final musicTitle = state.musicPlaying
-        ? (state.activeStateName ?? L10n.of(context)!.soundPlaying)
-        : L10n.of(context)!.soundStopped;
+    final library = ref.watch(soundpadMergedLibraryProvider).valueOrNull;
+    final ambienceIds = {
+      for (final slot in state.ambienceSlots)
+        if (slot.ambienceId != null) slot.ambienceId!,
+    };
+    // Ortam sesi de "çalıyor" sayılır; yalnız temaya bakmak yanıltıyordu.
+    final playing = state.musicPlaying || ambienceIds.isNotEmpty;
+    final titles = [
+      if (state.musicPlaying)
+        state.activeStateName ?? L10n.of(context)!.soundPlaying,
+      for (final a in library?.ambience ?? const [])
+        if (ambienceIds.contains(a.id)) a.name,
+    ];
+    final musicTitle = titles.isEmpty
+        ? L10n.of(context)!.soundStopped
+        : titles.join(', ');
 
     return Container(
       color: palette.tabBg,
@@ -122,7 +135,7 @@ class _SoundpadPlayerSidebarState extends ConsumerState<SoundpadPlayerSidebar> {
                         height: 8,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: state.musicPlaying
+                          color: playing
                               ? palette.successBtnBg
                               : palette.sidebarLabelSecondary,
                         ),
@@ -130,11 +143,11 @@ class _SoundpadPlayerSidebarState extends ConsumerState<SoundpadPlayerSidebar> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          state.musicPlaying ? L10n.of(context)!.soundPlaying : L10n.of(context)!.soundStopped,
+                          playing ? L10n.of(context)!.soundPlaying : L10n.of(context)!.soundStopped,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: state.musicPlaying
+                            color: playing
                                 ? palette.successBtnBg
                                 : palette.sidebarLabelSecondary,
                           ),

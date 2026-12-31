@@ -42,6 +42,7 @@ tags: [moc]
 - [[world_mirror_applier]] — inbound event'leri yerel state'e uygular; paylaşılan kartın gövdesini `get_shared_entities`'ten yazar (Faz 5.5b).
 - [[world_mirror_service]] — doğrudan push (karakter, paket paylaşımı) + 3 sn echo damgası.
 - [[projection_output_online]] — DM'in canlı yayını (`world_projection` manifesti).
+- [[world_soundpad]] — ortak Soundpad: `world_soundpad` satırı, ayrı kanal (migration 133).
 
 **Ortak:**
 - [[pending_write_buffer]] — yerel debounce, `WriteKind` başına 750–2000 ms. Bulut `catchUp`'ı ve `.dmtz` dışa aktarımı önce `flush()` çağırıyor; **kaldırılamaz**.

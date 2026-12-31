@@ -219,24 +219,12 @@ class _SoundpadLibraryScreenState extends ConsumerState<SoundpadLibraryScreen> {
 
     // Tek dosya ise isim sor, çoklu ise dosya adlarını kullan
     if (result.files.length == 1) {
-      final controller = TextEditingController(
-          text: result.files.first.name.replaceAll(RegExp(r'\.[^.]+$'), ''));
       final name = await showDialog<String>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(l10n.soundpadAddSoundDialogTitle),
-          content: TextField(controller: controller, autofocus: true),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: Text(l10n.btnCancel)),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-              child: Text(l10n.btnAdd),
-            ),
-          ],
-        ),
-      ).whenComplete(controller.dispose);
+        builder: (_) => _NameDialog(
+            initial: result.files.first.name
+                .replaceAll(RegExp(r'\.[^.]+$'), '')),
+      );
       if (name == null || name.isEmpty) return;
       final added = await notifier.addSound(category, name, paths.first);
       if (!mounted) return;
@@ -301,6 +289,48 @@ class _SoundpadLibraryScreenState extends ConsumerState<SoundpadLibraryScreen> {
     _snack(result.$1
         ? (theme ? l10n.soundpadThemeDeleted : l10n.soundpadSoundRemoved)
         : result.$2);
+  }
+}
+
+/// Controller'ı diyalog taşır: kapanış animasyonu bitmeden atılırsa ekran
+/// hata veriyor.
+class _NameDialog extends StatefulWidget {
+  const _NameDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.pop(context, _controller.text.trim());
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context)!;
+    return AlertDialog(
+      title: Text(l10n.soundpadAddSoundDialogTitle),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.btnCancel)),
+        FilledButton(onPressed: _submit, child: Text(l10n.btnAdd)),
+      ],
+    );
   }
 }
 
