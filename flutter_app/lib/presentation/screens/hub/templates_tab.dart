@@ -16,6 +16,7 @@ import '../../widgets/metadata_editor_section.dart';
 import '../../widgets/metadata_list_tile.dart';
 import '../../l10n/app_localizations.dart';
 import '../templates/template_styles.dart' show TemplatePill;
+import 'world_building_template.dart';
 
 /// Templates library, laid out like the Worlds tab: tap selects, double tap
 /// opens; View/Edit · Copy · Transfer · Delete act on the selection
@@ -74,21 +75,36 @@ class _TemplatesTabState extends ConsumerState<TemplatesTab> {
                       ],
                     ),
                   ),
-                  Tooltip(
-                    message: l10n.templateNewEmpty,
-                    child: OutlinedButton(
-                      onPressed: () => _createEmpty(context, ref),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 4,
+                  MenuAnchor(
+                    builder: (context, menu, _) => Tooltip(
+                      message: l10n.templateDefaultName,
+                      child: OutlinedButton(
+                        onPressed: () =>
+                            menu.isOpen ? menu.close() : menu.open(),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 4,
+                          ),
+                          minimumSize: const Size(32, 32),
+                          visualDensity: VisualDensity.compact,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        minimumSize: const Size(32, 32),
-                        visualDensity: VisualDensity.compact,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        child: const Icon(Icons.add, size: 16),
                       ),
-                      child: const Icon(Icons.add, size: 16),
                     ),
+                    menuChildren: [
+                      MenuItemButton(
+                        leadingIcon: const Icon(Icons.public, size: 18),
+                        onPressed: () => _createWorldBuilding(context, ref),
+                        child: Text(l10n.wbTemplateName),
+                      ),
+                      MenuItemButton(
+                        leadingIcon: const Icon(Icons.note_add, size: 18),
+                        onPressed: () => _createEmpty(context, ref),
+                        child: Text(l10n.templateNewEmpty),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -222,6 +238,28 @@ class _TemplatesTabState extends ConsumerState<TemplatesTab> {
             playerCardName: l10n.templatePlayerCardName,
             levelLabel: l10n.tplStyleLevel,
             poolLabel: l10n.tplStylePool,
+          ),
+    );
+  }
+
+  Future<void> _createWorldBuilding(BuildContext context, WidgetRef ref) async {
+    final l10n = L10n.of(context)!;
+    final name = await _askName(
+      context,
+      title: l10n.wbTemplateName,
+      initial: l10n.wbTemplateName,
+      confirm: l10n.btnCreate,
+      helper: l10n.wbHint,
+    );
+    if (name == null || !context.mounted) return;
+    await _run(
+      context,
+      l10n.templateCreated(name),
+      () => ref
+          .read(userTemplatesProvider.notifier)
+          .add(
+            (id, now) =>
+                worldBuildingTemplate(l10n, id: id, name: name, now: now),
           ),
     );
   }

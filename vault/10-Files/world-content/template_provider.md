@@ -5,7 +5,7 @@ path: flutter_app/lib/application/providers/template_provider.dart
 layer: application
 language: dart
 status: active
-updated: 2026-10-22
+updated: 2026-12-31
 tags: [file]
 ---
 
@@ -21,7 +21,7 @@ tags: [file]
 
 **Outputs**
 - `allTemplatesProvider` (`FutureProvider<List<WorldSchema>>`) — `[generateBuiltinDnd5eV2Schema().schema]`. Consumers: character wizard, character editor, world creation, package creation, global tags. `customTemplatesProvider` is an alias.
-- `userTemplatesProvider` (`AsyncNotifierProvider<UserTemplatesNotifier, List<WorldSchema>>`) — `copy(source, name)`, `createEmpty(name, playerCardName:)`, `saveInfo(id, name:, description:, tags:, coverImagePath:)` (settings dialog; tags and cover in `metadata` like worlds/packages), `save(template)` (the editor's autosave; stamps `updatedAt`), `delete(id)`. Consumers: the hub Templates tab, [[free_template_editor]].
+- `userTemplatesProvider` (`AsyncNotifierProvider<UserTemplatesNotifier, List<WorldSchema>>`) — `copy(source, name)`, `createEmpty(name, playerCardName:)`, `add(build)` (a ready-made starter, today `worldBuildingTemplate` in `presentation/screens/hub/world_building_template.dart`), `saveInfo(id, name:, description:, tags:, coverImagePath:)` (settings dialog; tags and cover in `metadata` like worlds/packages), `save(template)` (the editor's autosave; stamps `updatedAt`), `delete(id)`. Consumers: the hub Templates tab, [[free_template_editor]].
 
 ## Dependencies & Links
 - Depends on: [[user_templates_dao]], [[free_template]], [[builtin_schema]]

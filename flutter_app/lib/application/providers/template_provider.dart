@@ -72,6 +72,11 @@ class UserTemplatesNotifier extends AsyncNotifier<List<WorldSchema>> {
     ),
   );
 
+  /// Stores a ready-made starter [build] makes as the user's own template.
+  Future<WorldSchema> add(
+    WorldSchema Function(String id, String now) build,
+  ) => _add(build(_uuid.v4(), _now()));
+
   /// Saves the settings dialog: name, description, and the `tags` /
   /// `cover_image_path` metadata keys (the same keys worlds and packages use).
   Future<void> saveInfo(
