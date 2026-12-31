@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui show instantiateImageCodec;
 
+import '../../domain/value_objects/grid_geometry.dart';
+import '../../domain/value_objects/map_image.dart';
 import '../../domain/entities/character.dart';
 import '../../domain/entities/entity.dart';
 import '../../domain/entities/projection/battle_map_snapshot.dart';
@@ -50,6 +52,9 @@ class BattleMapSnapshotBuilder {
       }
     }
 
+    final cell = encounter.gridCell > 0
+        ? encounter.gridCell
+        : encounter.gridSize.toDouble();
     final tokens = <TokenSnapshot>[];
     // Per-token size multiplier sent to players. A manual resize wins; else the
     // creature's 5e size drives a grid-anchored footprint (`cells × gridSize /
@@ -71,9 +76,9 @@ class BattleMapSnapshotBuilder {
         x = (raw['x'] as num?)?.toDouble() ?? 0;
         y = (raw['y'] as num?)?.toDouble() ?? 0;
       } else {
-        final gs = encounter.gridSize.toDouble();
-        x = (col + 1.5) * gs;
-        y = (row + 1.5) * gs;
+        final gs = cell;
+        x = encounter.gridOffsetX + (col + 1.5) * gs;
+        y = encounter.gridOffsetY + (row + 1.5) * gs;
         col++;
         if (col > 4) {
           col = 0;
@@ -105,9 +110,7 @@ class BattleMapSnapshotBuilder {
       final manualMult = encounter.tokenSizeMultipliers[c.id];
       final cells = tokenCellSpan(entity, entities);
       tokenSizeMultsDouble[c.id] = manualMult ??
-          (encounter.tokenSize > 0
-              ? cells * encounter.gridSize / encounter.tokenSize
-              : cells);
+          GridGeometry(cell).autoTokenMultiplier(cells, encounter.tokenSize);
 
       tokens.add(TokenSnapshot(
         id: c.id,
@@ -154,6 +157,13 @@ class BattleMapSnapshotBuilder {
       canvasWidth: canvasWidth,
       canvasHeight: canvasHeight,
       gridSize: encounter.gridSize,
+      gridCell: encounter.gridCell,
+      gridOffsetX: encounter.gridOffsetX,
+      gridOffsetY: encounter.gridOffsetY,
+      images: [
+        for (final i in MapImage.parseList(encounter.mapImages))
+          if (!i.hidden) i,
+      ],
       gridVisible: encounter.gridVisible,
       gridCoordinates: encounter.gridCoordinates,
       feetPerCell: encounter.feetPerCell,

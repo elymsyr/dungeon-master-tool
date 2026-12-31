@@ -4,11 +4,33 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../../domain/value_objects/grid_distance.dart';
+import '../../../domain/value_objects/map_image.dart';
 import '../../../domain/value_objects/map_shape.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/battle_map/grid_coordinates.dart';
 import 'battle_map_notifier.dart';
 import 'render/aoe_render.dart';
+import 'render/map_image_render.dart';
+
+/// Screen positions of a selected image's handles.
+({List<Offset> corners, Offset rotate, Offset top}) imageHandles(
+    MapImage image, ViewTransform vt) {
+  Offset screen(Offset local) =>
+      image.toCanvas(local) * vt.scale + vt.panOffset;
+  final w = image.width / 2, h = image.height / 2;
+  final top = screen(Offset(0, -h));
+  return (
+    corners: [
+      screen(Offset(-w, -h)),
+      screen(Offset(w, -h)),
+      screen(Offset(w, h)),
+      screen(Offset(-w, h)),
+    ],
+    top: top,
+    rotate: top +
+        Offset(math.sin(image.rotation), -math.cos(image.rotation)) * 32,
+  );
+}
 
 /// CustomPainter rendering all battle map layers:
 /// 1. Background (map image or dark fill)
@@ -51,7 +73,9 @@ class BattleMapPainter extends CustomPainter {
     required this.notifier,
     required ValueNotifier<int> strokeTick,
     required ValueNotifier<int> shapeTick,
-  }) : super(repaint: Listenable.merge([viewTransform, strokeTick, shapeTick]));
+  }) : super(
+            repaint: Listenable.merge(
+                [viewTransform, strokeTick, shapeTick, notifier.imageTick]));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -64,6 +88,12 @@ class BattleMapPainter extends CustomPainter {
 
     // Layer 1: Background
     _paintBackground(canvas);
+
+    // Layer 1.5: placed pictures — part of the map, under grid and tokens.
+    for (final image in mapState.images) {
+      final bitmap = notifier.imageCache[image.path];
+      if (bitmap != null) paintMapImage(canvas, image, bitmap);
+    }
 
     // Layer 2: Grid (viewport-clipped)
     if (mapState.gridVisible) _paintGrid(canvas, size, vt);
@@ -125,7 +155,8 @@ class BattleMapPainter extends CustomPainter {
   // ---------------------------------------------------------------------------
 
   void _paintGrid(Canvas canvas, Size screenSize, ViewTransform vt) {
-    final gs = mapState.gridSize.toDouble();
+    final gs = mapState.cellSize;
+    if (gs <= 0) return;
     // Cosmetic pen: 1px regardless of zoom level
     final paint = Paint()
       ..color = const Color(0x37FFFFFF) // 55/255 alpha — matches Python
@@ -141,29 +172,32 @@ class BattleMapPainter extends CustomPainter {
     final visibleRight = visibleLeft + screenSize.width / vt.scale;
     final visibleBottom = visibleTop + screenSize.height / vt.scale;
 
-    // Clamp to canvas bounds with one cell margin
-    final startX = math.max(0.0, (visibleLeft / gs).floor() * gs);
-    final endX = math.min(canvasW + gs, (visibleRight / gs).ceil() * gs + gs);
-    final startY = math.max(0.0, (visibleTop / gs).floor() * gs);
-    final endY = math.min(canvasH + gs, (visibleBottom / gs).ceil() * gs + gs);
+    // Lines start at the aligned grid's offset, not at the map's corner.
+    final off = mapState.gridOffset;
+    double first(double visible, double o) =>
+        o + math.max(0.0, ((visible - o) / gs).floorToDouble()) * gs;
 
-    final yTop = math.max(0.0, startY);
-    final yBot = math.min(canvasH, endY);
-    final xLeft = math.max(0.0, startX);
-    final xRight = math.min(canvasW, endX);
+    final startX = first(visibleLeft, off.dx);
+    final startY = first(visibleTop, off.dy);
+    final endX = math.min(canvasW, (visibleRight / gs).ceil() * gs + 2 * gs);
+    final endY = math.min(canvasH, (visibleBottom / gs).ceil() * gs + 2 * gs);
+    final yTop = math.max(0.0, visibleTop - gs);
+    final yBot = math.min(canvasH, visibleBottom + gs);
+    final xLeft = math.max(0.0, visibleLeft - gs);
+    final xRight = math.min(canvasW, visibleRight + gs);
 
-    for (double x = startX; x <= endX && x <= canvasW; x += gs) {
+    for (double x = startX; x <= endX; x += gs) {
       canvas.drawLine(Offset(x, yTop), Offset(x, yBot), paint);
     }
-    for (double y = startY; y <= endY && y <= canvasH; y += gs) {
+    for (double y = startY; y <= endY; y += gs) {
       canvas.drawLine(Offset(xLeft, y), Offset(xRight, y), paint);
     }
 
     if (mapState.gridCoordinates) {
       paintGridCoordinates(
         canvas,
-        origin: Offset.zero,
-        size: _canvasRect.size,
+        origin: off,
+        size: Size(canvasW - off.dx, canvasH - off.dy),
         cell: gs,
         visible: Rect.fromLTRB(
             visibleLeft, visibleTop, visibleRight, visibleBottom),
@@ -312,7 +346,7 @@ class BattleMapPainter extends CustomPainter {
               labelAt: sEnd, feet: _geoFeet(m.start, m.end));
         case BattleMapTool.aoeLine:
           _drawAoeShape(
-              canvas, aoeLinePath(sStart, sEnd, mapState.gridSize * vt.scale), m,
+              canvas, aoeLinePath(sStart, sEnd, mapState.cellSize * vt.scale), m,
               labelAt: sEnd, feet: _geoFeet(m.start, m.end));
         case BattleMapTool.aoeCircle:
           final r = (sEnd - sStart).distance;
@@ -359,15 +393,15 @@ class BattleMapPainter extends CustomPainter {
   /// Euclidean size of a canvas-space segment in feet — used for AoE template
   /// labels (5e measures templates by geometry, not grid movement).
   double _geoFeet(Offset a, Offset b) {
-    if (mapState.gridSize <= 0) return 0;
-    return (b - a).distance / mapState.gridSize * mapState.feetPerCell;
+    if (mapState.cellSize <= 0) return 0;
+    return (b - a).distance / mapState.cellSize * mapState.feetPerCell;
   }
 
   /// Axis-aligned side length of a canvas-space drag in feet (cube/square).
   double _geoSideFeet(Offset a, Offset b) {
-    if (mapState.gridSize <= 0) return 0;
+    if (mapState.cellSize <= 0) return 0;
     final side = math.max((b.dx - a.dx).abs(), (b.dy - a.dy).abs());
-    return side / mapState.gridSize * mapState.feetPerCell;
+    return side / mapState.cellSize * mapState.feetPerCell;
   }
 
   // Per-tool default color resolved caller-side, then shared memoized parse.
@@ -407,7 +441,7 @@ class BattleMapPainter extends CustomPainter {
     canvas.drawCircle(e, 4, Paint()..color = const Color(0xFFFFDC32));
 
     final feet = gridDistanceFeet(m.start, m.end,
-        gridSize: mapState.gridSize.toDouble(),
+        gridSize: mapState.cellSize,
         feetPerCell: mapState.feetPerCell.toDouble(),
         rule: rule);
     final squares =
@@ -428,7 +462,7 @@ class BattleMapPainter extends CustomPainter {
     canvas.drawCircle(center, 4, Paint()..color = const Color(0xFF50C8FF));
 
     final feet = gridDistanceFeet(m.start, m.end,
-        gridSize: mapState.gridSize.toDouble(),
+        gridSize: mapState.cellSize,
         feetPerCell: mapState.feetPerCell.toDouble(),
         rule: rule);
     _drawLabel(canvas, center - Offset(0, r + 16), 'r = ${feet.toStringAsFixed(0)} ft');
@@ -512,6 +546,7 @@ class BattleMapForegroundPainter extends CustomPainter {
   final BattleMapState mapState;
   final ValueNotifier<ViewTransform> viewTransform;
   final BattleMapNotifier notifier;
+  final DmToolColors palette;
 
   final Paint _fill = Paint()..style = PaintingStyle.fill;
   final Paint _stroke = Paint()
@@ -519,6 +554,7 @@ class BattleMapForegroundPainter extends CustomPainter {
     ..strokeWidth = 2;
 
   BattleMapForegroundPainter({
+    required this.palette,
     required this.mapState,
     required this.viewTransform,
     required this.notifier,
@@ -595,6 +631,9 @@ class BattleMapForegroundPainter extends CustomPainter {
       canvas.restore();
     }
 
+    _paintImageMarks(canvas, vt);
+    _paintAlignBox(canvas, vt);
+
     // Object + GM measurements (screen-space)
     final rule = diagonalRuleFromInt(mapState.diagonalRule);
     final fgMeasurements = [
@@ -606,6 +645,71 @@ class BattleMapForegroundPainter extends CustomPainter {
     ];
     if (fgMeasurements.isNotEmpty) {
       _paintFgMeasurements(canvas, vt, fgMeasurements, rule);
+    }
+  }
+
+  /// Above the fog, so the DM never loses a picture: an eye badge on hidden
+  /// ones, and the outline + handles of the selected one.
+  void _paintImageMarks(Canvas canvas, ViewTransform vt) {
+    for (final image in mapState.images) {
+      if (!image.hidden) continue;
+      final at = image.center * vt.scale + vt.panOffset;
+      canvas.drawCircle(at, 12, Paint()..color = palette.uiFloatingBg);
+      canvas.drawCircle(
+          at,
+          12,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..color = palette.uiFloatingBorder);
+      final icon = TextPainter(
+        text: TextSpan(
+          text: String.fromCharCode(Icons.visibility_off.codePoint),
+          style: TextStyle(
+            fontFamily: Icons.visibility_off.fontFamily,
+            fontSize: 15,
+            color: palette.uiFloatingText,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      icon.paint(canvas, at - Offset(icon.width / 2, icon.height / 2));
+    }
+
+    final sel = mapState.selectedImage;
+    if (sel == null) return;
+    final h = imageHandles(sel, vt);
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = palette.tabIndicator;
+    canvas.drawPath(Path()..addPolygon(h.corners, true), line);
+    if (sel.locked) return;
+    canvas.drawLine(h.top, h.rotate, line);
+    final dot = Paint()..color = Colors.white;
+    for (final p in [...h.corners, h.rotate]) {
+      canvas.drawCircle(p, 7, dot);
+      canvas.drawCircle(p, 7, line);
+    }
+  }
+
+  void _paintAlignBox(Canvas canvas, ViewTransform vt) {
+    final box = mapState.alignBox;
+    if (box == null) return;
+    final screen = Rect.fromPoints(box.topLeft * vt.scale + vt.panOffset,
+        box.bottomRight * vt.scale + vt.panOffset);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = const Color(0xFFFFEA00);
+    canvas.drawRect(screen, paint);
+    // The squares the box is split into.
+    final n = mapState.alignSquares;
+    for (var i = 1; i < n; i++) {
+      final x = screen.left + screen.width * i / n;
+      final y = screen.top + screen.height * i / n;
+      canvas.drawLine(Offset(x, screen.top), Offset(x, screen.bottom),
+          paint..strokeWidth = 1);
+      canvas.drawLine(Offset(screen.left, y), Offset(screen.right, y), paint);
     }
   }
 
@@ -635,7 +739,7 @@ class BattleMapForegroundPainter extends CustomPainter {
         case BattleMapTool.aoeLine:
           _drawFgAoeShape(
               canvas,
-              aoeLinePath(sStart, sEnd, mapState.gridSize * vt.scale),
+              aoeLinePath(sStart, sEnd, mapState.cellSize * vt.scale),
               m, aoeFill, aoeStroke,
               labelAt: sEnd, feet: _geoFeet(m.start, m.end));
         case BattleMapTool.aoeCircle:
@@ -748,14 +852,14 @@ class BattleMapForegroundPainter extends CustomPainter {
       hexToColor(m.colorHex ?? defaultAoeColorHex(m.type) ?? '#ff9800');
 
   double _geoFeet(Offset a, Offset b) {
-    if (mapState.gridSize <= 0) return 0;
-    return (b - a).distance / mapState.gridSize * mapState.feetPerCell;
+    if (mapState.cellSize <= 0) return 0;
+    return (b - a).distance / mapState.cellSize * mapState.feetPerCell;
   }
 
   double _geoSideFeet(Offset a, Offset b) {
-    if (mapState.gridSize <= 0) return 0;
+    if (mapState.cellSize <= 0) return 0;
     final side = math.max((b.dx - a.dx).abs(), (b.dy - a.dy).abs());
-    return side / mapState.gridSize * mapState.feetPerCell;
+    return side / mapState.cellSize * mapState.feetPerCell;
   }
 
   @override

@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,6 +22,8 @@ import '../../../domain/entities/session.dart';
 import '../../../domain/value_objects/asset_ref.dart';
 import '../../../domain/value_objects/creature_size.dart';
 import '../../../domain/value_objects/grid_distance.dart';
+import '../../../domain/value_objects/grid_geometry.dart';
+import '../../../domain/value_objects/map_image.dart';
 import '../../../domain/value_objects/map_shape.dart';
 import '../../widgets/battle_map/map_compose_dialog.dart';
 import '../../utils/stroke_path.dart';
@@ -53,7 +55,12 @@ enum BattleMapTool {
   rect,
   line,
   text,
+  // Drag a square over the map's printed squares to line the grid up.
+  gridAlign,
 }
+
+/// How the fog brush (reveal or cover) is drawn.
+enum FogShape { free, rect, circle }
 
 /// True for the geometric vector-shape tools (Phase 6). These do NOT use the
 /// measurement pipeline or the `battleMapToolToTypeString` maps — they own a
@@ -234,8 +241,23 @@ class BattleMapState {
   // Token positions (combatantId → canvas-space Offset)
   final Map<String, Offset> tokenPositions;
 
+  // Placed pictures, bottom to top, and the one the DM has selected.
+  final List<MapImage> images;
+  final String? selectedImageId;
+
+  final FogShape fogShape;
+
+  // Grid alignment: the square being dragged / last applied, and how many of
+  // the map's printed squares it spans.
+  final Rect? alignBox;
+  final int alignSquares;
+
   // Grid & sizing
   final int gridSize;
+
+  /// Exact cell size from alignment; 0 = [gridSize].
+  final double gridCell;
+  final Offset gridOffset;
   final bool gridVisible;
   final bool gridSnap;
   final bool showAllHp;
@@ -266,7 +288,14 @@ class BattleMapState {
     this.shapes = const [],
     this.activeLayer = ShapeLayer.object,
     this.tokenPositions = const {},
+    this.images = const [],
+    this.selectedImageId,
+    this.fogShape = FogShape.free,
+    this.alignBox,
+    this.alignSquares = 1,
     this.gridSize = 50,
+    this.gridCell = 0,
+    this.gridOffset = Offset.zero,
     this.gridVisible = false,
     this.gridSnap = false,
     this.showAllHp = false,
@@ -279,6 +308,14 @@ class BattleMapState {
     this.canvasWidth = 2048,
     this.canvasHeight = 2048,
   });
+
+  /// Cell size + offset everything on the map measures and snaps with.
+  GridGeometry get grid =>
+      GridGeometry(gridCell > 0 ? gridCell : gridSize.toDouble(), gridOffset);
+  double get cellSize => grid.cell;
+
+  MapImage? get selectedImage =>
+      images.where((i) => i.id == selectedImageId).firstOrNull;
 
   BattleMapState copyWith({
     BattleMapTool? activeTool,
@@ -294,6 +331,15 @@ class BattleMapState {
     ShapeLayer? activeLayer,
     Map<String, Offset>? tokenPositions,
     int? gridSize,
+    double? gridCell,
+    Offset? gridOffset,
+    List<MapImage>? images,
+    String? selectedImageId,
+    FogShape? fogShape,
+    Rect? alignBox,
+    int? alignSquares,
+    bool clearSelectedImage = false,
+    bool clearAlignBox = false,
     bool? gridVisible,
     bool? gridSnap,
     bool? showAllHp,
@@ -326,6 +372,14 @@ class BattleMapState {
       activeLayer: activeLayer ?? this.activeLayer,
       tokenPositions: tokenPositions ?? this.tokenPositions,
       gridSize: gridSize ?? this.gridSize,
+      gridCell: gridCell ?? this.gridCell,
+      gridOffset: gridOffset ?? this.gridOffset,
+      images: images ?? this.images,
+      selectedImageId:
+          clearSelectedImage ? null : (selectedImageId ?? this.selectedImageId),
+      fogShape: fogShape ?? this.fogShape,
+      alignBox: clearAlignBox ? null : (alignBox ?? this.alignBox),
+      alignSquares: alignSquares ?? this.alignSquares,
       gridVisible: gridVisible ?? this.gridVisible,
       gridSnap: gridSnap ?? this.gridSnap,
       showAllHp: showAllHp ?? this.showAllHp,
@@ -456,6 +510,117 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
   /// commit, so the lifecycle methods adjust the sweep instead of the radius.
   bool _awaitingSectorAngle = false;
 
+  // -------------------------------------------------------------------------
+  // Undo history
+  // -------------------------------------------------------------------------
+
+  static const int _historyLimit = 40;
+  final List<_HistoryEntry> _history = [];
+
+  /// Entries the Undo button can still take back — repaints the button.
+  final ValueNotifier<int> undoCount = ValueNotifier<int>(0);
+
+  /// Remember the drawings / fog / pictures as they are *now*, before a change.
+  /// Lists in the state are never mutated in place, so holding them is free.
+  /// A bitmap is kept as PNG bytes: a fog bitmap is megabytes raw.
+  void _record({bool fog = false, bool annotation = false}) {
+    _push(_HistoryEntry(
+      strokes: state.strokes,
+      measurements: state.persistentMeasurements,
+      shapes: state.shapes,
+      images: state.images,
+      fog: fog ? _Bitmap(_pngOf(state.fogImage)) : null,
+      annotation: annotation ? _Bitmap(_pngOf(state.annotationImage)) : null,
+    ));
+  }
+
+  void _push(_HistoryEntry e) {
+    _history.add(e);
+    if (_history.length > _historyLimit) _history.removeAt(0);
+    undoCount.value = _history.length;
+  }
+
+  void _clearHistory() {
+    _history.clear();
+    undoCount.value = 0;
+  }
+
+  /// `toByteData` copies the pixels when it is called, so the caller may replace
+  /// or dispose [img] right after.
+  static Future<Uint8List?> _pngOf(ui.Image? img) async {
+    if (img == null) return null;
+    final data = await img.toByteData(format: ui.ImageByteFormat.png);
+    return data?.buffer.asUint8List();
+  }
+
+  static Future<ui.Image?> _imageOf(Uint8List? bytes) async {
+    if (bytes == null) return null;
+    final completer = Completer<ui.Image>();
+    ui.decodeImageFromList(bytes, completer.complete);
+    return completer.future;
+  }
+
+  /// The state, for gesture code that must not rebuild on it.
+  BattleMapState get current => state;
+
+  bool get canUndo => _history.isNotEmpty || lastMove != null;
+
+  bool _undoing = false;
+
+  /// Takes back the last change: a token move, a fog / drawing / mark / shape /
+  /// picture edit, or a clear.
+  Future<void> undo() async {
+    if (_undoing) return;
+    _undoing = true;
+    try {
+      while (_history.isNotEmpty) {
+        final e = _history.removeLast();
+        undoCount.value = _history.length;
+        final tokenId = e.tokenId;
+        if (tokenId != null) {
+          // A trail the round change (or "clear trails") dropped is gone —
+          // step over it.
+          if (!tokenMoves.value.containsKey(tokenId)) continue;
+          undoTokenMove(tokenId);
+          return;
+        }
+        await _restore(e);
+        return;
+      }
+      undoTokenMove();
+    } finally {
+      _undoing = false;
+    }
+  }
+
+  Future<void> _restore(_HistoryEntry e) async {
+    final fog = e.fog == null ? null : await _imageOf(await e.fog!.png);
+    final annot =
+        e.annotation == null ? null : await _imageOf(await e.annotation!.png);
+    if (!mounted) return;
+    _shapeDraft = null;
+    _awaitingSectorAngle = false;
+    state = state.copyWith(
+      strokes: e.strokes,
+      persistentMeasurements: e.measurements,
+      shapes: e.shapes,
+      images: e.images,
+      clearSelectedImage:
+          !(e.images ?? const []).any((i) => i.id == state.selectedImageId),
+      fogImage: fog,
+      clearFogImage: e.fog != null && fog == null,
+      annotationImage: annot,
+      clearAnnotationImage: e.annotation != null && annot == null,
+      clearActiveMeasurement: true,
+    );
+    shapeTick.value++;
+    if (e.fog != null) _fogDirtyForProjection = true;
+    _persistImages();
+    unawaited(_loadPlacedImages());
+    _scheduleDrawingsSync();
+    _debouncedAutoSave();
+  }
+
   BattleMapNotifier(this.encounterId, this._ref)
       : super(const BattleMapState()) {
     // Restore the cached view (scale + pan) for this encounter, if any —
@@ -507,6 +672,8 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     shapeTick.dispose();
     drawColor.dispose();
     tokenMoves.dispose();
+    undoCount.dispose();
+    imageTick.dispose();
     super.dispose();
   }
 
@@ -624,7 +791,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
       } else if (identical(fog, _lastFogImage)) {
         fogB64 = _lastFogB64;
       } else {
-        fogB64 = await _fogToBase64();
+        fogB64 = await _toBase64(state.fogImage?.clone());
         _lastFogImage = fog;
         _lastFogB64 = fogB64;
       }
@@ -701,9 +868,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
             : null;
         final cells = tokenCellSpan(entity, entityMap);
         fullMultipliers[c.id] = manualMult ??
-            (state.tokenSize > 0
-                ? cells * state.gridSize / state.tokenSize
-                : cells);
+            state.grid.autoTokenMultiplier(cells, state.tokenSize);
       }
     }
 
@@ -716,6 +881,13 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
           tokenSizeMultipliers: fullMultipliers,
           gridVisible: state.gridVisible,
           gridSize: state.gridSize,
+          gridCell: state.gridCell,
+          gridOffsetX: state.gridOffset.dx,
+          gridOffsetY: state.gridOffset.dy,
+          images: [
+            for (final i in state.images)
+              if (!i.hidden) i,
+          ],
           feetPerCell: state.feetPerCell,
           diagonalRule: state.diagonalRule,
           showAllHp: state.showAllHp,
@@ -761,7 +933,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
               ? null
               : [
                   for (final m in moves)
-                    trailSnapshotOf(m, gridSize: state.gridSize.toDouble()),
+                    trailSnapshotOf(m, gridSize: state.cellSize),
                 ],
           ack: ack,
         );
@@ -803,6 +975,8 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
       'ms': e.measurementsData ?? '',
       'st': e.strokesData ?? '',
       'sv': e.sceneVectorJson,
+      'im': e.mapImages,
+      'ga': '${e.gridCell}/${e.gridOffsetX}/${e.gridOffsetY}',
       'g': '${e.gridSize}/${e.gridVisible}/${e.gridSnap}/${e.feetPerCell}/${e.diagonalRule}',
       'hp': e.showAllHp,
       'hud': e.hideTokenHud,
@@ -850,7 +1024,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
   /// last applied snapshot, or when a local battlemap write is still pending
   /// (about to overwrite cloud anyway).
   Future<void> syncFromEncounter(Encounter encounter) async {
-    if (encounter.id != encounterId) return;
+    if (encounter.id != encounterId || _writingSelf) return;
     final fp = _fingerprintOf(encounter);
     if (fp == _appliedFingerprint) {
       _applyTokenDelta(encounter.tokenPositions);
@@ -868,6 +1042,9 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     // Grid settings
     var s = state.copyWith(
       gridSize: encounter.gridSize,
+      gridCell: encounter.gridCell,
+      gridOffset: Offset(encounter.gridOffsetX, encounter.gridOffsetY),
+      images: MapImage.parseList(encounter.mapImages),
       gridVisible: encounter.gridVisible,
       gridSnap: encounter.gridSnap,
       showAllHp: encounter.showAllHp,
@@ -955,8 +1132,9 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     var row = 0;
     for (final c in encounter.combatants) {
       if (!positions.containsKey(c.id)) {
-        final gs = encounter.gridSize.toDouble();
-        positions[c.id] = Offset((col + 1.5) * gs, (row + 1.5) * gs);
+        final gs = s.cellSize;
+        positions[c.id] =
+            s.gridOffset + Offset((col + 1.5) * gs, (row + 1.5) * gs);
         col++;
         if (col > 4) { col = 0; row++; }
       }
@@ -969,7 +1147,13 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     );
 
     if (!mounted) return;
-    state = s;
+    // Another source replaced the encounter: the old history no longer fits.
+    _clearHistory();
+    state = s.copyWith(
+      clearSelectedImage:
+          !s.images.any((i) => i.id == s.selectedImageId),
+    );
+    unawaited(_loadPlacedImages());
 
     // Load assets asynchronously
     final bgFuture = encounter.mapPath != null ? _loadImageFromFile(encounter.mapPath!) : Future<ui.Image?>.value(null);
@@ -1094,7 +1278,30 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
   // Tool
   // -------------------------------------------------------------------------
 
+  /// The tool each toolbar group comes back to.
+  BattleMapTool lastMeasureTool = BattleMapTool.ruler;
+  BattleMapTool lastDrawTool = BattleMapTool.draw;
+  BattleMapTool lastFogTool = BattleMapTool.fogErase;
+
   void setTool(BattleMapTool tool) {
+    if (tool == BattleMapTool.fogAdd || tool == BattleMapTool.fogErase) {
+      lastFogTool = tool;
+    } else if (tool == BattleMapTool.ruler ||
+        tool == BattleMapTool.circle ||
+        isAoeTool(tool)) {
+      lastMeasureTool = tool;
+    } else if (tool == BattleMapTool.draw ||
+        tool == BattleMapTool.eraseMark ||
+        isShapeTool(tool)) {
+      lastDrawTool = tool;
+    }
+    // Selection and the alignment box belong to the tool that made them.
+    if (tool != BattleMapTool.navigate && state.selectedImageId != null) {
+      state = state.copyWith(clearSelectedImage: true);
+    }
+    if (tool != BattleMapTool.gridAlign && state.alignBox != null) {
+      state = state.copyWith(clearAlignBox: true);
+    }
     // Abandon a half-placed sector (radius set, angle pending) when switching
     // tools so it doesn't linger as a ghost wedge.
     if (_awaitingSectorAngle) {
@@ -1123,16 +1330,19 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     final stored = await localizeMapImage(_ref.read, pathOrRef);
     final img = await _loadImageFromFile(stored);
     if (!mounted) return;
+    _clearHistory();
     state = state.copyWith(
       backgroundImage: img,
       mapPath: stored,
       canvasWidth: img?.width ?? 2048,
       canvasHeight: img?.height ?? 2048,
     );
-    _ref.read(combatProvider.notifier).saveMapData(
+    // Show the whole new map, not a corner of it.
+    if (img != null) resetView();
+    _selfWrite(() => _ref.read(combatProvider.notifier).saveMapData(
       encounterId: encounterId,
       mapPath: stored,
-    );
+    ));
     unawaited(cleanupMapImageRef(
       _ref.read,
       removedRef: oldRef,
@@ -1205,7 +1415,13 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     final annot = await reframe(state.annotationImage);
     if (!mounted) return;
     final oldRef = state.mapPath;
+    _clearHistory();
     state = state.copyWith(
+      images: [
+        for (final i in state.images) i.copyWith(center: i.center + shift),
+      ],
+      gridOffset: GridGeometry.wrapOffset(
+          state.gridOffset + shift, state.cellSize),
       backgroundImage: img,
       mapPath: stored,
       canvasWidth: w,
@@ -1250,10 +1466,12 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
       panOffset: vt.panOffset - shift * vt.scale,
     );
 
-    _ref.read(combatProvider.notifier).saveMapData(
+    _selfWrite(() => _ref.read(combatProvider.notifier).saveMapData(
       encounterId: encounterId,
       mapPath: stored,
-    );
+    ));
+    _persistGridSettings();
+    _persistImages();
     _fogDirtyForProjection = true;
     _scheduleDrawingsSync();
     await save();
@@ -1268,11 +1486,51 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
   // Fog
   // -------------------------------------------------------------------------
 
+  void setFogShape(FogShape shape) {
+    state = state.copyWith(fogShape: shape, fogDraftPoints: []);
+  }
+
+  Offset? _fogAnchor;
+
+  /// Rectangle / circle fog snaps to half cells, so it can follow both the
+  /// lines and the middles of the squares.
+  Offset _snapFog(Offset p) => state.gridSnap
+      ? GridGeometry(state.cellSize / 2, state.gridOffset).snapPoint(p)
+      : p;
+
   void startFogDraft(Offset canvasPoint) {
-    state = state.copyWith(fogDraftPoints: [canvasPoint]);
+    final shaped = state.fogShape != FogShape.free;
+    final at = shaped ? _snapFog(canvasPoint) : canvasPoint;
+    _fogAnchor = at;
+    state = state.copyWith(fogDraftPoints: [at]);
   }
 
   void continueFogDraft(Offset canvasPoint) {
+    final anchor = _fogAnchor;
+    if (state.fogShape != FogShape.free && anchor != null) {
+      if (state.fogDraftPoints.isEmpty) return;
+      final p = _snapFog(canvasPoint);
+      final List<Offset> points;
+      if (state.fogShape == FogShape.rect) {
+        final r = Rect.fromPoints(anchor, p);
+        points = r.width < 2 || r.height < 2
+            ? [anchor]
+            : [r.topLeft, r.topRight, r.bottomRight, r.bottomLeft];
+      } else {
+        final radius = (p - anchor).distance;
+        points = radius < 2
+            ? [anchor]
+            : [
+                for (var i = 0; i < 72; i++)
+                  anchor +
+                      Offset(math.cos(i * math.pi / 36),
+                              math.sin(i * math.pi / 36)) *
+                          radius,
+              ];
+      }
+      state = state.copyWith(fogDraftPoints: points);
+      return;
+    }
     final pts = state.fogDraftPoints;
     if (pts.isEmpty) return;
     final last = pts.last;
@@ -1292,6 +1550,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     final w = _canvasWidth;
     final h = _canvasHeight;
 
+    _record(fog: true);
     final existing = state.fogImage ?? await _createBlankFog(w, h, filled: false);
     final newFog = await _paintFogPolygon(existing, pts, isAdding, w, h);
 
@@ -1302,11 +1561,12 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     _debouncedAutoSave();
   }
 
-  Future<void> fillFog() async {
+  Future<void> fillFog({bool record = true}) async {
     final w = _canvasWidth;
     final h = _canvasHeight;
     final fog = await _createBlankFog(w, h, filled: true);
     if (!mounted) return;
+    if (record) _record(fog: true);
     state.fogImage?.dispose();
     state = state.copyWith(fogImage: fog, fogDraftPoints: []);
     _fogDirtyForProjection = true;
@@ -1314,11 +1574,12 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     _debouncedAutoSave();
   }
 
-  Future<void> clearFog() async {
+  Future<void> clearFog({bool record = true}) async {
     final w = _canvasWidth;
     final h = _canvasHeight;
     final fog = await _createBlankFog(w, h, filled: false);
     if (!mounted) return;
+    if (record) _record(fog: true);
     state.fogImage?.dispose();
     state = state.copyWith(fogImage: fog, fogDraftPoints: []);
     _fogDirtyForProjection = true;
@@ -1451,6 +1712,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     );
     _currentPath = null;
     _currentRawPoints.clear();
+    _record();
     state = state.copyWith(strokes: [...state.strokes, stroke]);
     _scheduleDrawingsSync();
     _debouncedAutoSave();
@@ -1488,6 +1750,13 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     final w = _canvasWidth;
     final h = _canvasHeight;
     final old = state.annotationImage!;
+    // One undo step per drag: add the bitmap to the step the vector deletes
+    // already opened, or open one.
+    if (_eraseDirty && _history.isNotEmpty) {
+      _history.last.annotation ??= _Bitmap(_pngOf(old));
+    } else {
+      _record(annotation: true);
+    }
     final recorder = ui.PictureRecorder();
     final bounds = Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble());
     final canvas = Canvas(recorder, bounds);
@@ -1533,6 +1802,10 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
   void clearAnnotation({ShapeLayer? layer}) {
     _currentPath = null;
     _currentRawPoints.clear();
+    final changes = layer != null
+        ? state.strokes.any((s) => s.layer == layer)
+        : state.strokes.isNotEmpty || state.annotationImage != null;
+    if (changes) _record(annotation: layer == null);
     if (layer != null) {
       state = state.copyWith(
         strokes: [for (final s in state.strokes) if (s.layer != layer) s],
@@ -1587,7 +1860,8 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     if (tool == BattleMapTool.aoeSector && _awaitingSectorAngle) return;
     // AoE origins snap to the nearest grid intersection (when Snap is on) so
     // templates sit cleanly on the grid; rulers stay freeform.
-    final origin = (isAoeTool(tool) && state.gridSnap) ? _snapToGrid(pt) : pt;
+    final origin =
+        (isAoeTool(tool) && state.gridSnap) ? state.grid.snapPoint(pt) : pt;
     state = state.copyWith(
       activeMeasurement: MeasurementMark(
         type: tool,
@@ -1679,6 +1953,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
       colorHex: m.colorHex,
       sweepDeg: m.sweepDeg,
     );
+    _record();
     state = state.copyWith(
       persistentMeasurements: [...state.persistentMeasurements, persistent],
       clearActiveMeasurement: true,
@@ -1688,6 +1963,10 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
   }
 
   void clearMeasurements({ShapeLayer? layer}) {
+    if (state.persistentMeasurements
+        .any((m) => layer == null || m.layer == layer)) {
+      _record();
+    }
     if (layer != null) {
       state = state.copyWith(
         persistentMeasurements: [
@@ -1725,6 +2004,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
 
     if (closest != null && closestDist < threshold) {
       final updated = List<MeasurementMark>.from(marks)..removeAt(closest);
+      _record();
       state = state.copyWith(persistentMeasurements: updated);
       _scheduleDrawingsSync();
       _debouncedAutoSave();
@@ -1759,6 +2039,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
         keptStrokes.length != strokes.length ||
         keptShapes.length != shapes.length;
     if (!changed) return;
+    if (!_eraseDirty) _record();
     state = state.copyWith(
       persistentMeasurements: keptMarks,
       strokes: keptStrokes,
@@ -1798,7 +2079,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
       case BattleMapTool.aoeCone:
         return aoeConePath(m.start, m.end).contains(p);
       case BattleMapTool.aoeLine:
-        return aoeLinePath(m.start, m.end, state.gridSize.toDouble()).contains(p);
+        return aoeLinePath(m.start, m.end, state.cellSize).contains(p);
       case BattleMapTool.aoeSquare:
         return aoeSquareRect(m.start, m.end).contains(p);
       case BattleMapTool.aoeSector:
@@ -1832,7 +2113,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
 
   /// rect/line — begin a single-drag draft. Origin snaps to grid when Snap is on.
   void startShapeDraft(Offset pt, ShapeKind kind) {
-    final origin = state.gridSnap ? _snapToGrid(pt) : pt;
+    final origin = state.gridSnap ? state.grid.snapPoint(pt) : pt;
     _shapeDraft = MapShape(
       id: _newShapeId(),
       kind: kind,
@@ -1847,7 +2128,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
   void updateShapeDraft(Offset pt) {
     final d = _shapeDraft;
     if (d == null) return;
-    final p = state.gridSnap ? _snapToGrid(pt) : pt;
+    final p = state.gridSnap ? state.grid.snapPoint(pt) : pt;
     _shapeDraft = d.copyWith(points: [d.points.first, p]);
     shapeTick.value++;
   }
@@ -1868,7 +2149,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
   void addTextShape(Offset pt, String text, {double? fontSize}) {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
-    final p = state.gridSnap ? _snapToGrid(pt) : pt;
+    final p = state.gridSnap ? state.grid.snapPoint(pt) : pt;
     _addShape(MapShape(
       id: _newShapeId(),
       kind: ShapeKind.text,
@@ -1876,11 +2157,12 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
       points: [p],
       colorHex: _colorToHex(drawColor.value),
       text: trimmed,
-      fontSize: fontSize ?? (state.gridSize * 0.4),
+      fontSize: fontSize ?? (state.cellSize * 0.4),
     ));
   }
 
   void _addShape(MapShape shape) {
+    _record();
     state = state.copyWith(shapes: [...state.shapes, shape]);
     shapeTick.value++;
     _scheduleDrawingsSync();
@@ -1891,6 +2173,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
   void clearShapes({ShapeLayer? layer}) {
     if (state.shapes.isEmpty && _shapeDraft == null) return;
     _shapeDraft = null;
+    if (state.shapes.any((s) => layer == null || s.layer == layer)) _record();
     if (layer != null) {
       state = state.copyWith(
         shapes: [for (final s in state.shapes) if (s.layer != layer) s],
@@ -1908,6 +2191,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     _currentPath = null;
     _currentRawPoints.clear();
     _shapeDraft = null;
+    _record(fog: true, annotation: true);
     state = state.copyWith(
       strokes: [],
       clearAnnotationImage: true,
@@ -1917,7 +2201,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     );
     shapeTick.value++;
     clearTokenMoves();
-    await clearFog();
+    await clearFog(record: false);
     _scheduleDrawingsSync();
     _debouncedAutoSave();
   }
@@ -1933,10 +2217,16 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     return null;
   }
 
+  bool _shapeMoving = false;
+
   /// Live-translate every vertex of shape [id] by [delta] (canvas-space) while
   /// dragging. Repaints via `shapeTick`; persist/project on [commitShapeMove].
   void moveShapeBy(String id, Offset delta) {
     if (delta == Offset.zero) return;
+    if (!_shapeMoving) {
+      _shapeMoving = true;
+      _record();
+    }
     final updated = [
       for (final s in state.shapes)
         if (s.id == id)
@@ -1950,6 +2240,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
 
   /// Flush a finished label drag to persistence + the projection.
   void commitShapeMove() {
+    _shapeMoving = false;
     _scheduleDrawingsSync();
     _debouncedAutoSave();
   }
@@ -2053,8 +2344,9 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     var idx = 0;
     for (final c in combatants) {
       if (!positions.containsKey(c.id)) {
-        final gs = state.gridSize.toDouble();
-        positions[c.id] = Offset((idx % 5 + 1.5) * gs, (idx ~/ 5 + 1.5) * gs);
+        final gs = state.cellSize;
+        positions[c.id] = state.gridOffset +
+            Offset((idx % 5 + 1.5) * gs, (idx ~/ 5 + 1.5) * gs);
         changed = true;
       }
       idx++;
@@ -2073,7 +2365,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
 
   /// Trail samples are kept at least this far apart (canvas px): a quarter
   /// cell, so a quick circle still comes out round.
-  double get _trailStep => state.gridSize / 4;
+  double get _trailStep => state.cellSize / 4;
 
   /// Extends the trail while a token is dragged. [from] is where this drag
   /// started; the first update of a drag opens the token's trail, or
@@ -2113,6 +2405,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
       _dropLastStop(m);
     } else {
       _setMove(id, m.copy(current: landed, dragging: false));
+      _push(_HistoryEntry(tokenId: id));
     }
   }
 
@@ -2132,9 +2425,13 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     MoveAck? ack,
   }) {
     if (!mounted) return;
-    final at = state.gridSnap ? _snapToGrid(to) : to;
+    final at = state.gridSnap ? _snapToken(id, to) : to;
     final from = state.tokenPositions[id];
+    final legs = tokenMoves.value[id]?.stops.length ?? 0;
     if (from != null) _extendTrail(id, from, at, via: via, newLeg: newLeg);
+    if ((tokenMoves.value[id]?.stops.length ?? 0) > legs) {
+      _push(_HistoryEntry(tokenId: id));
+    }
     moveToken(id, at);
     persistTokenPositions();
     _ack(ack);
@@ -2154,8 +2451,14 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     final m = tokenMoves.value[id];
     if (m != null && !m.dragging) {
       undoTokenMove(id);
+      // Their undo used up the DM's newest step for this token.
+      final i = _history.lastIndexWhere((e) => e.tokenId == id);
+      if (i >= 0) {
+        _history.removeAt(i);
+        undoCount.value = _history.length;
+      }
     } else {
-      moveToken(id, state.gridSnap ? _snapToGrid(fallback) : fallback);
+      moveToken(id, state.gridSnap ? _snapToken(id, fallback) : fallback);
       persistTokenPositions();
     }
     _ack(ack);
@@ -2224,10 +2527,34 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     );
   }
 
+  /// Whole cells combatant [id]'s token covers.
+  int tokenSpan(String id) {
+    final manual = state.tokenSizeMultipliers[id];
+    if (manual != null) return state.grid.spanOf(manual * state.tokenSize);
+    final enc = _ref
+        .read(combatProvider)
+        .encounters
+        .where((e) => e.id == encounterId)
+        .firstOrNull;
+    final c = enc?.combatants.where((c) => c.id == id).firstOrNull;
+    if (c?.entityId == null) return 1;
+    final entities = _ref.read(entityProvider);
+    final entity = entities[c!.entityId!] ??
+        _ref
+            .read(combatCharactersProvider)
+            .where((ch) => ch.entity.id == c.entityId)
+            .firstOrNull
+            ?.entity;
+    return math.max(1, tokenCellSpan(entity, entities).round());
+  }
+
+  Offset _snapToken(String id, Offset p) =>
+      state.grid.snapToken(p, tokenSpan(id));
+
   void snapTokenToGrid(String combatantId) {
     final pos = state.tokenPositions[combatantId];
     if (pos == null) return;
-    final snapped = _snapToGrid(pos);
+    final snapped = _snapToken(combatantId, pos);
     moveToken(combatantId, snapped);
   }
 
@@ -2250,20 +2577,12 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     for (final entry in state.tokenPositions.entries) {
       tokenPosMap[entry.key] = {'x': entry.value.dx, 'y': entry.value.dy};
     }
-    _ref.read(combatProvider.notifier).saveMapData(
+    _selfWrite(() => _ref.read(combatProvider.notifier).saveMapData(
       encounterId: encounterId,
       tokenPositions: tokenPosMap,
       tokenSizeMultipliers: state.tokenSizeMultipliers,
       tokenSize: state.tokenSize,
-    );
-  }
-
-  Offset _snapToGrid(Offset pt) {
-    final gs = state.gridSize.toDouble();
-    return Offset(
-      (pt.dx / gs).round() * gs,
-      (pt.dy / gs).round() * gs,
-    );
+    ));
   }
 
   // -------------------------------------------------------------------------
@@ -2303,17 +2622,272 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     _scheduleDrawingsSync();
   }
 
-  void setGridSize(int size) {
-    state = state.copyWith(gridSize: size.clamp(10, 300));
+  void setGridSize(int size) => _applyGrid(size.clamp(10, 300).toDouble());
+
+  /// Exactly [columns] squares across the map — fractional cell and all, so the
+  /// grid does not drift off the printed one towards the far edge.
+  void setGridColumns(double columns) {
+    if (columns <= 0) return;
+    _applyGrid((state.canvasWidth / columns).clamp(10.0, 300.0));
+  }
+
+  /// [cell] may be fractional; [offset] defaults to the current one.
+  void _applyGrid(double cell, [Offset? offset]) {
+    _resizeTokensWithGrid(state.cellSize, cell);
+    final whole = cell.roundToDouble();
+    state = state.copyWith(
+      gridSize: whole.toInt(),
+      gridCell: (cell - whole).abs() < 0.001 ? 0 : cell,
+      gridOffset:
+          GridGeometry.wrapOffset(offset ?? state.gridOffset, cell),
+    );
     _persistGridSettings();
     _scheduleDrawingsSync();
   }
 
-  void setGridColumns(double columns) {
-    final cellSize = (state.canvasWidth / columns).round().clamp(10, 300);
-    state = state.copyWith(gridSize: cellSize);
-    _persistGridSettings();
+  /// Tokens keep their size in squares when the square changes. The DM's
+  /// screen sizes them from `tokenSize`, the players' from the cell, so the
+  /// two only agree while this holds.
+  void _resizeTokensWithGrid(double from, double to) {
+    if (from <= 0 || (from - to).abs() < 0.001) return;
+    final following = (state.tokenSize - from.clamp(20, 300)).abs() <= 1;
+    final size = (following ? to : state.tokenSize * to / from)
+        .round()
+        .clamp(20, 300);
+    if (size == state.tokenSize) return;
+    state = state.copyWith(tokenSize: size);
+    _selfWrite(() => _ref.read(combatProvider.notifier).saveMapData(
+          encounterId: encounterId,
+          tokenSize: size,
+        ));
+  }
+
+  // -------------------------------------------------------------------------
+  // Grid alignment (draw a square over the map's printed squares)
+  // -------------------------------------------------------------------------
+
+  Offset? _alignAnchor;
+
+  void startAlign(Offset p) {
+    _alignAnchor = p;
+    state = state.copyWith(alignBox: Rect.fromPoints(p, p));
+  }
+
+  void updateAlign(Offset p) {
+    final a = _alignAnchor;
+    if (a == null) return;
+    state = state.copyWith(alignBox: Rect.fromPoints(a, p));
+  }
+
+  void endAlign() {
+    _alignAnchor = null;
+    final box = state.alignBox;
+    if (box == null) return;
+    // A tap or a stray twitch is not a square.
+    if (box.width < 8 || box.height < 8) {
+      state = state.copyWith(clearAlignBox: true);
+      return;
+    }
+    _alignTo(box);
+  }
+
+  void setAlignSquares(int n) {
+    state = state.copyWith(alignSquares: n.clamp(1, 40));
+    final box = state.alignBox;
+    if (box != null) _alignTo(box);
+  }
+
+  void _alignTo(Rect box) {
+    final g = GridGeometry.fromDrawnSquare(box, state.alignSquares);
+    if (g.cell < 10 || g.cell > 300) return;
+    if (!state.gridVisible) state = state.copyWith(gridVisible: true);
+    _applyGrid(g.cell, g.offset);
+  }
+
+  /// Fine tuning: shift the lines by [delta] canvas px.
+  void nudgeGrid(Offset delta) =>
+      _applyGrid(state.cellSize, state.gridOffset + delta);
+
+  /// Fine tuning: grow / shrink the squares.
+  void nudgeCell(double delta) =>
+      _applyGrid((state.cellSize + delta).clamp(10.0, 300.0));
+
+  /// Back to whole-pixel squares starting at the map's corner.
+  void resetAlignment() {
+    state = state.copyWith(clearAlignBox: true);
+    _applyGrid(state.cellSize.roundToDouble(), Offset.zero);
+  }
+
+  // -------------------------------------------------------------------------
+  // Placed pictures
+  // -------------------------------------------------------------------------
+
+  /// Decoded bitmaps by path, for the painter. [imageTick] repaints it.
+  final Map<String, ui.Image> imageCache = {};
+  final ValueNotifier<int> imageTick = ValueNotifier<int>(0);
+  final Set<String> _loadingImages = {};
+
+  Future<void> _loadPlacedImages() async {
+    for (final path in {for (final i in state.images) i.path}) {
+      if (imageCache.containsKey(path) || !_loadingImages.add(path)) continue;
+      final img = await _loadImageFromFile(path);
+      _loadingImages.remove(path);
+      if (!mounted) {
+        img?.dispose();
+        return;
+      }
+      if (img == null) continue;
+      imageCache[path] = img;
+      imageTick.value++;
+    }
+  }
+
+  static int _imageIdSeq = 0;
+  String _newImageId() =>
+      'i${DateTime.now().microsecondsSinceEpoch}_${_imageIdSeq++}';
+
+  /// Places the picture at [pathOrRef] in the middle of what the DM is looking
+  /// at, about two cells wide, and selects it. False when it cannot be read.
+  /// [at] places it there instead (a card dropped on the map).
+  Future<bool> addImage(String pathOrRef, {Offset? at}) async {
+    final stored = await localizeMapImage(_ref.read, pathOrRef);
+    final img = imageCache[stored] ?? await _loadImageFromFile(stored);
+    if (img == null || !mounted) return false;
+    imageCache[stored] = img;
+    final long = state.cellSize * 2;
+    final scale = long / math.max(img.width, img.height);
+    final w = img.width * scale;
+    final h = img.height * scale;
+    final canvas =
+        Size(state.canvasWidth.toDouble(), state.canvasHeight.toDouble());
+    var center = at ??
+        (_viewportSize == Size.zero
+            ? canvas.center(Offset.zero)
+            : screenToCanvas(_viewportSize.center(Offset.zero)));
+    center = Offset(center.dx.clamp(0, canvas.width),
+        center.dy.clamp(0, canvas.height));
+    var image = MapImage(
+        id: _newImageId(), path: stored, center: center, width: w, height: h);
+    if (state.gridSnap) image = _snapImage(image);
+    _record();
+    setTool(BattleMapTool.navigate);
+    state = state.copyWith(
+        images: [...state.images, image], selectedImageId: image.id);
+    imageTick.value++;
+    _commitImages();
+    return true;
+  }
+
+  /// Topmost picture under [p]; hidden ones count too (the DM still sees them).
+  MapImage? hitImage(Offset p) {
+    for (var i = state.images.length - 1; i >= 0; i--) {
+      if (state.images[i].contains(p)) return state.images[i];
+    }
+    return null;
+  }
+
+  void selectImage(String? id) {
+    if (id == state.selectedImageId) return;
+    state = id == null
+        ? state.copyWith(clearSelectedImage: true)
+        : state.copyWith(selectedImageId: id);
+  }
+
+  MapImage _snapImage(MapImage i) {
+    final corner = state.grid.snapPoint(i.rect.topLeft);
+    return i.copyWith(center: corner + Offset(i.width / 2, i.height / 2));
+  }
+
+  /// Opens a drag (move / resize / rotate): one undo step for the whole drag.
+  void beginImageEdit() => _record();
+
+  /// Live update while dragging — no persist, no broadcast.
+  void updateImage(MapImage next) {
+    state = state.copyWith(images: [
+      for (final i in state.images) i.id == next.id ? next : i,
+    ]);
+  }
+
+  /// Ends a drag. [snap] puts a moved picture on the grid when Snap is on. A
+  /// drag that changed nothing leaves no undo step behind.
+  void endImageEdit({bool snap = false}) {
+    if (snap && state.gridSnap) {
+      final sel = state.selectedImage;
+      if (sel != null) updateImage(_snapImage(sel));
+    }
+    final before = _history.lastOrNull?.images;
+    if (before != null && listEquals(before, state.images)) {
+      _history.removeLast();
+      undoCount.value = _history.length;
+      return;
+    }
+    _commitImages();
+  }
+
+  void _editImage(String id, MapImage Function(MapImage) change) {
+    final image = state.images.where((i) => i.id == id).firstOrNull;
+    if (image == null) return;
+    _record();
+    updateImage(change(image));
+    _commitImages();
+  }
+
+  void toggleImageHidden(String id) =>
+      _editImage(id, (i) => i.copyWith(hidden: !i.hidden));
+
+  void toggleImageLocked(String id) =>
+      _editImage(id, (i) => i.copyWith(locked: !i.locked));
+
+  /// Draw [id] over the other pictures.
+  void bringImageToFront(String id) {
+    final image = state.images.where((i) => i.id == id).firstOrNull;
+    if (image == null || state.images.last.id == id) return;
+    _record();
+    state = state.copyWith(images: [
+      for (final i in state.images)
+        if (i.id != id) i,
+      image,
+    ]);
+    _commitImages();
+  }
+
+  void duplicateImage(String id) {
+    final image = state.images.where((i) => i.id == id).firstOrNull;
+    if (image == null) return;
+    final copy = image.copyWith(
+      id: _newImageId(),
+      center: image.center + Offset(state.cellSize, state.cellSize),
+      locked: false,
+    );
+    _record();
+    state = state.copyWith(
+        images: [...state.images, copy], selectedImageId: copy.id);
+    _commitImages();
+  }
+
+  /// The file stays: Undo brings the picture back, and unused media is swept
+  /// later.
+  void deleteImage(String id) {
+    if (!state.images.any((i) => i.id == id)) return;
+    _record();
+    state = state.copyWith(
+      images: [for (final i in state.images) if (i.id != id) i],
+      clearSelectedImage: state.selectedImageId == id,
+    );
+    _commitImages();
+  }
+
+  void _commitImages() {
+    _persistImages();
     _scheduleDrawingsSync();
+  }
+
+  void _persistImages() {
+    if (!mounted) return;
+    _selfWrite(() => _ref.read(combatProvider.notifier).saveMapImages(
+      encounterId: encounterId,
+      images: [for (final i in state.images) i.toJson()],
+    ));
   }
 
   void setFeetPerCell(int feet) {
@@ -2332,9 +2906,12 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
 
   void _persistGridSettings() {
     if (!mounted) return;
-    _ref.read(combatProvider.notifier).updateGridSettings(
+    _selfWrite(() => _ref.read(combatProvider.notifier).updateGridSettings(
       encounterId: encounterId,
       gridSize: state.gridSize,
+      gridCell: state.gridCell,
+      gridOffsetX: state.gridOffset.dx,
+      gridOffsetY: state.gridOffset.dy,
       gridVisible: state.gridVisible,
       gridSnap: state.gridSnap,
       showAllHp: state.showAllHp,
@@ -2342,18 +2919,29 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
       gridCoordinates: state.gridCoordinates,
       feetPerCell: state.feetPerCell,
       diagonalRule: state.diagonalRule,
-    );
-    // updateGridSettings republishes activeEncounter synchronously. Restamp the
-    // fingerprint from it so the listener-driven syncFromEncounter does NOT
-    // re-run init() for our own grid write — re-init re-decodes bg/fog/annot and
-    // re-encodes+pushes the full fog PNG over IPC on every spinbox step. A
-    // genuinely different remote encounter still differs in fingerprint and
-    // re-inits normally. The setters' own _scheduleDrawingsSync() already
-    // pushes grid/diagonal to the projection without touching fog.
-    final enc = _ref.read(combatProvider).activeEncounter;
-    if (enc != null && enc.id == encounterId) {
-      _stampFingerprint(enc);
+    ));
+  }
+
+  bool _writingSelf = false;
+
+  /// Runs one of our own writes to the encounter and marks it as applied, so
+  /// neither the synchronous listener nor a later echo re-runs [init] (which
+  /// would re-decode every bitmap and drop the undo history).
+  void _selfWrite(void Function() write) {
+    final was = _writingSelf;
+    _writingSelf = true;
+    try {
+      write();
+      _restampFingerprint();
+    } finally {
+      _writingSelf = was;
     }
+  }
+
+  /// Marks the encounter as it is now as applied.
+  void _restampFingerprint() {
+    final enc = _ref.read(combatProvider).activeEncounter;
+    if (enc != null && enc.id == encounterId) _stampFingerprint(enc);
   }
 
   // -------------------------------------------------------------------------
@@ -2378,8 +2966,14 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
   }
 
   Future<void> save() async {
-    final fogB64 = await _fogToBase64();
-    final annotB64 = await _annotationToBase64();
+    if (!mounted) return;
+    // Everything is read before the first await: encoding the bitmaps takes a
+    // while, and the DM may leave the map in the meantime.
+    final combat = _ref.read(combatProvider.notifier);
+    final fog = state.fogImage?.clone();
+    final annotation = state.annotationImage?.clone();
+    final tokenSizeMultipliers = state.tokenSizeMultipliers;
+    final tokenSize = state.tokenSize;
     final measurementsJson = state.persistentMeasurements.isEmpty
         ? null
         : jsonEncode(state.persistentMeasurements
@@ -2418,46 +3012,37 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
       tokenPosMap[entry.key] = {'x': entry.value.dx, 'y': entry.value.dy};
     }
 
-    if (!mounted) return;
+    final fogB64 = await _toBase64(fog);
+    final annotB64 = await _toBase64(annotation);
+    if (!combat.mounted) return;
 
-    _ref.read(combatProvider.notifier).saveFogAndAnnotation(
-      encounterId: encounterId,
-      fogData: fogB64,
-      annotationData: annotB64,
-      measurementsData: measurementsJson,
-      strokesData: strokesJson,
-      sceneVectorJson: sceneVectorJson,
-    );
-    _ref.read(combatProvider.notifier).saveMapData(
-      encounterId: encounterId,
-      tokenPositions: tokenPosMap,
-      tokenSizeMultipliers: state.tokenSizeMultipliers,
-      tokenSize: state.tokenSize,
-    );
-    // Stamp fingerprint from the just-pushed encounter so the CDC echo or
-    // own-write activeEncounter update doesn't trigger syncFromEncounter.
-    final enc = _ref.read(combatProvider).activeEncounter;
-    if (enc != null && enc.id == encounterId) {
-      _stampFingerprint(enc);
+    void write() {
+      combat.saveFogAndAnnotation(
+        encounterId: encounterId,
+        fogData: fogB64,
+        annotationData: annotB64,
+        measurementsData: measurementsJson,
+        strokesData: strokesJson,
+        sceneVectorJson: sceneVectorJson,
+      );
+      combat.saveMapData(
+        encounterId: encounterId,
+        tokenPositions: tokenPosMap,
+        tokenSizeMultipliers: tokenSizeMultipliers,
+        tokenSize: tokenSize,
+      );
     }
+
+    mounted ? _selfWrite(write) : write();
   }
 
-  Future<String?> _fogToBase64() async {
-    final img = state.fogImage;
+  /// PNG of the fog or of the legacy/imported annotation bitmap; disposes
+  /// [img] (a clone). Pen strokes are not baked here — they persist as vector
+  /// JSON via `strokesData` so each stays individually deletable across reload.
+  static Future<String?> _toBase64(ui.Image? img) async {
     if (img == null) return null;
     final byteData = await img.toByteData(format: ui.ImageByteFormat.png);
-    if (byteData == null) return null;
-    return base64Encode(byteData.buffer.asUint8List());
-  }
-
-  /// Encodes ONLY the legacy/imported annotation bitmap. Pen strokes are no
-  /// longer baked here — they persist as vector JSON via `strokesData` so each
-  /// stays individually deletable across reload. (Baking strokes broke
-  /// whole-stroke erase: once flattened they lost identity and reappeared.)
-  Future<String?> _annotationToBase64() async {
-    final img = state.annotationImage;
-    if (img == null) return null;
-    final byteData = await img.toByteData(format: ui.ImageByteFormat.png);
+    img.dispose();
     if (byteData == null) return null;
     return base64Encode(byteData.buffer.asUint8List());
   }
@@ -2574,6 +3159,34 @@ TrailSnapshot trailSnapshotOf(TokenMove m, {required double gridSize}) {
     stops: stops,
     colorHex: BattleMapNotifier._colorToHex(m.color),
   );
+}
+
+/// One undo step: what the drawings looked like before a change, or (with
+/// [tokenId]) "a token was moved".
+class _HistoryEntry {
+  final List<DrawStroke>? strokes;
+  final List<MeasurementMark>? measurements;
+  final List<MapShape>? shapes;
+  final List<MapImage>? images;
+  final _Bitmap? fog;
+  _Bitmap? annotation;
+  final String? tokenId;
+
+  _HistoryEntry({
+    this.strokes,
+    this.measurements,
+    this.shapes,
+    this.images,
+    this.fog,
+    this.annotation,
+    this.tokenId,
+  });
+}
+
+/// A bitmap being encoded; `png` completes with null when there was none.
+class _Bitmap {
+  final Future<Uint8List?> png;
+  const _Bitmap(this.png);
 }
 
 /// A token's movement trail. All positions are canvas-space.

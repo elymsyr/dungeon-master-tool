@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../application/providers/character_provider.dart';
@@ -12,12 +14,14 @@ import '../../../domain/entities/session.dart';
 import '../../../domain/services/free_template.dart' show isFreeTemplate;
 import '../../../domain/value_objects/creature_size.dart';
 import '../../../domain/value_objects/grid_distance.dart';
+import '../../../domain/value_objects/map_image.dart';
 import '../../../domain/value_objects/map_shape.dart';
 import '../../dialogs/add_condition_dialog.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../../core/utils/screen_type.dart';
-import '../../widgets/battle_map/battle_map_mobile_toolbar.dart';
-import '../../widgets/battle_map/battle_map_toolbar.dart';
+import '../../widgets/battle_map/battle_map_controls.dart';
+import '../../widgets/battle_map/battle_map_style.dart';
+import '../../widgets/battle_map/map_image_library.dart';
 import '../../utils/stroke_path.dart';
 import '../../widgets/battle_map/token_widget.dart';
 import 'battle_map_notifier.dart';
@@ -55,8 +59,11 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
     });
   }
 
+  final _focus = FocusNode(debugLabel: 'battleMap');
+
   @override
   void dispose() {
+    _focus.dispose();
     _notifier.trailStyle = null;
     // Auto-save on screen dispose (tab switch / session close)
     unawaited(_notifier.save());
@@ -99,10 +106,37 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
 
     final phone = isPhone(context);
 
-    return Column(
+    void escape() {
+      if (notifier.current.selectedImageId != null) {
+        notifier.selectImage(null);
+      } else {
+        notifier.setTool(BattleMapTool.navigate);
+      }
+    }
+
+    void deleteSelected() {
+      final id = notifier.current.selectedImageId;
+      if (id != null) notifier.deleteImage(id);
+    }
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyZ, control: true):
+            notifier.undo,
+        const SingleActivator(LogicalKeyboardKey.keyZ, meta: true):
+            notifier.undo,
+        const SingleActivator(LogicalKeyboardKey.delete): deleteSelected,
+        const SingleActivator(LogicalKeyboardKey.backspace): deleteSelected,
+        const SingleActivator(LogicalKeyboardKey.escape): escape,
+      },
+      child: Focus(
+        focusNode: _focus,
+        autofocus: true,
+        child: Column(
       children: [
-        // Toolbar (DM view only) — desktop/tablet gets the full horizontal toolbar
-        if (!phone) BattleMapToolbar(encounterId: widget.encounterId),
+        // Tools and menus: a top bar on desktop, a bottom bar on a phone.
+        if (!phone)
+          BattleMapBar(encounterId: widget.encounterId, phone: false),
 
         // Canvas area
         Expanded(
@@ -121,8 +155,11 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
             // tracked before the switch would never see their up event.
             if (!dragTool) _resetTool();
             final canvas = Listener(
-              onPointerDown:
-                  dragTool ? (e) => _toolDown(e, notifier, activeTool) : null,
+              onPointerDown: (e) {
+                if (!_focus.hasPrimaryFocus) _focus.requestFocus();
+                _downAt = e.localPosition;
+                if (dragTool) _toolDown(e, notifier, activeTool);
+              },
               onPointerMove:
                   dragTool ? (e) => _toolMove(e, notifier, activeTool) : null,
               onPointerUp:
@@ -220,6 +257,7 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
                           child: CustomPaint(
                             size: canvasSize,
                             painter: BattleMapForegroundPainter(
+                              palette: palette,
                               mapState: mapState,
                               viewTransform: notifier.viewTransform,
                               notifier: notifier,
@@ -236,11 +274,28 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
             ),  // GestureDetector
             );  // Listener
 
+            final overlay = Stack(
+              fit: StackFit.expand,
+              children: [
+                canvas,
+                Positioned(
+                  left: 8,
+                  right: phone ? 8 : 64,
+                  top: 8,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: BattleMapOptions(encounterId: widget.encounterId),
+                  ),
+                ),
+              ],
+            );
+
             // Sidebar entity dropped on the map joins the encounter with its
-            // token where it was dropped.
+            // token where it was dropped; a map image card is placed there.
             return DragTarget<String>(
               onWillAcceptWithDetails: (d) =>
-                  ref.read(combatProvider.notifier).canAddToEncounter(d.data),
+                  ref.read(combatProvider.notifier).canAddToEncounter(d.data) ||
+                  _droppedImage(d.data) != null,
               onAcceptWithDetails: (d) => _dropEntity(
                 d.data,
                 (context.findRenderObject()! as RenderBox).globalToLocal(d.offset),
@@ -252,15 +307,16 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
                       ? null
                       : Border.all(color: palette.tabIndicator, width: 2),
                 ),
-                child: canvas,
+                child: overlay,
               ),
             );
           }),
         ),
 
-        // Mobile: compact bottom toolbar with expand-to-sheet
-        if (phone) BattleMapMobileToolbar(encounterId: widget.encounterId),
+        if (phone) BattleMapBar(encounterId: widget.encounterId, phone: true),
       ],
+    ),
+      ),
     );
   }
 
@@ -328,9 +384,23 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
     return tokenCellSpan(_entityFor(entityId), ref.read(entityProvider));
   }
 
+  /// The picture of a map image card being dragged onto the map.
+  String? _droppedImage(String entityId) {
+    final e = ref.read(entityProvider)[entityId];
+    return e != null && e.categorySlug == kMapImageCategorySlug
+        ? mapImagePathOf(e)
+        : null;
+  }
+
   /// Adds [entityId] to the encounter and centres its new token on [local]
   /// (canvas-widget coordinates; the sidebar drags anchor on the pointer).
   void _dropEntity(String entityId, Offset local) {
+    final picture = _droppedImage(entityId);
+    if (picture != null) {
+      unawaited(_notifier.addImage(picture,
+          at: _notifier.screenToCanvas(local)));
+      return;
+    }
     ref.read(combatProvider.notifier).addCombatantFromEntity(entityId);
     final placed = ref.read(battleMapProvider(widget.encounterId)).tokenPositions;
     final added = ref
@@ -508,7 +578,7 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
   Widget _moveLabel(BattleMapNotifier notifier, BattleMapState s, TokenMove m) {
     final feet = gridPathFeet(
       m.points,
-      gridSize: s.gridSize.toDouble(),
+      gridSize: s.cellSize,
       feetPerCell: s.feetPerCell.toDouble(),
       rule: diagonalRuleFromInt(s.diagonalRule),
     );
@@ -548,9 +618,82 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
   String? _draggingLabelId;
   Offset _lastDragCanvas = Offset.zero;
 
+  // Dragging the selected / touched image (navigate tool): its body, its
+  // resize corner or its rotate knob.
+  _ImageDrag? _imageDrag;
+
+  /// Where the last pointer went down. A scale gesture only starts once the
+  /// pointer is past the touch slop — too far to tell which handle was grabbed.
+  Offset? _downAt;
+
+  /// The handle of the selected image under [screen], if any.
+  _Handle? _handleAt(Offset screen, BattleMapNotifier notifier) {
+    final image = notifier.current.selectedImage;
+    if (image == null || image.locked) return null;
+    final h = imageHandles(image, notifier.viewTransform.value);
+    final reach = isPhone(context) ? 24.0 : 14.0;
+    if ((screen - h.rotate).distance <= reach) return _Handle.rotate;
+    // Inside the picture the handles shrink with it, so the middle of a small
+    // one still moves it instead of resizing.
+    final inside = image.contains(notifier.screenToCanvas(screen));
+    final side = math.min(image.width, image.height) *
+        notifier.viewTransform.value.scale;
+    final corner = inside ? math.min(reach, side / 3) : reach;
+    if (h.corners.any((c) => (screen - c).distance <= corner)) {
+      return _Handle.resize;
+    }
+    return null;
+  }
+
+  bool _startImageDrag(
+      ScaleStartDetails d, BattleMapNotifier notifier, BattleMapTool tool) {
+    if (tool != BattleMapTool.navigate || d.pointerCount != 1) return false;
+    final screen = _downAt ?? d.localFocalPoint;
+    final canvas = notifier.screenToCanvas(screen);
+    var handle = _handleAt(screen, notifier);
+    var image = notifier.current.selectedImage;
+    if (handle == null) {
+      image = notifier.hitImage(canvas);
+      if (image == null || image.locked) return false;
+      notifier.selectImage(image.id);
+      handle = _Handle.move;
+    }
+    notifier.beginImageEdit();
+    _imageDrag = _ImageDrag(handle, image!, canvas);
+    return true;
+  }
+
+  void _updateImageDrag(Offset screen, BattleMapNotifier notifier) {
+    final drag = _imageDrag!;
+    final canvas = notifier.screenToCanvas(screen);
+    final start = drag.image;
+    switch (drag.handle) {
+      case _Handle.move:
+        notifier.updateImage(
+            start.copyWith(center: start.center + canvas - drag.from));
+      case _Handle.resize:
+        // Keeps the shape: the pointer's distance from the centre scales it.
+        final was = (drag.from - start.center).distance;
+        if (was < 1) return;
+        final scale = ((canvas - start.center).distance / was)
+            .clamp(12 / math.min(start.width, start.height), 50.0);
+        notifier.updateImage(start.copyWith(
+            width: start.width * scale, height: start.height * scale));
+      case _Handle.rotate:
+        final to = canvas - start.center;
+        // The knob sits above the image, so "straight up" is no rotation.
+        var angle = math.atan2(to.dx, -to.dy);
+        const step = math.pi / 12; // 15°
+        final nearest = (angle / step).roundToDouble() * step;
+        if ((angle - nearest).abs() < 0.06) angle = nearest;
+        notifier.updateImage(start.copyWith(rotation: angle));
+    }
+  }
+
   void _onNavScaleStart(
       ScaleStartDetails d, BattleMapNotifier notifier, BattleMapTool tool) {
     final canvas = notifier.screenToCanvas(d.localFocalPoint);
+    if (_startImageDrag(d, notifier, tool)) return;
     final id = tool == BattleMapTool.navigate && d.pointerCount == 1
         ? notifier.hitTextLabel(canvas)
         : null;
@@ -566,6 +709,10 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
     // A live tool drag owns its pointer; pinch/pan resume once a second
     // finger cancels it.
     if (_toolPointer != null) return;
+    if (_imageDrag != null) {
+      _updateImageDrag(d.localFocalPoint, notifier);
+      return;
+    }
     if (_draggingLabelId != null) {
       final canvas = notifier.screenToCanvas(d.localFocalPoint);
       notifier.moveShapeBy(_draggingLabelId!, canvas - _lastDragCanvas);
@@ -576,6 +723,12 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
   }
 
   void _onNavScaleEnd(BattleMapNotifier notifier) {
+    final drag = _imageDrag;
+    if (drag != null) {
+      _imageDrag = null;
+      notifier.endImageEdit(snap: drag.handle == _Handle.move);
+      return;
+    }
     if (_draggingLabelId != null) {
       _draggingLabelId = null;
       notifier.commitShapeMove();
@@ -681,6 +834,8 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
         notifier.startShapeDraft(canvas, ShapeKind.line);
       case BattleMapTool.text:
         break; // tap-driven (handled in onTapUp)
+      case BattleMapTool.gridAlign:
+        notifier.startAlign(canvas);
       case BattleMapTool.navigate:
         break;
     }
@@ -710,6 +865,8 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
         notifier.updateShapeDraft(canvas);
       case BattleMapTool.text:
         break; // tap-driven
+      case BattleMapTool.gridAlign:
+        notifier.updateAlign(canvas);
       case BattleMapTool.navigate:
         break;
     }
@@ -738,6 +895,8 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
         notifier.commitShapeDraft();
       case BattleMapTool.text:
         break; // tap-driven
+      case BattleMapTool.gridAlign:
+        notifier.endAlign();
       case BattleMapTool.navigate:
         break;
     }
@@ -751,7 +910,11 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
     final canvas = notifier.screenToCanvas(localPos);
     switch (activeTool) {
       case BattleMapTool.navigate:
-        notifier.deleteMeasurementAt(canvas);
+        // A tap picks an image (locked ones too, to unlock them); elsewhere it
+        // drops the selection and deletes the mark under it.
+        final image = notifier.hitImage(canvas);
+        notifier.selectImage(image?.id);
+        if (image == null) notifier.deleteMeasurementAt(canvas);
       case BattleMapTool.text:
         final text = await _showTextShapeDialog();
         if (!mounted || text == null || text.trim().isEmpty) return;
@@ -958,7 +1121,9 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
 
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => Theme(
+        data: battleMapDialogTheme(context),
+        child: AlertDialog(
         title: Text(L10n.of(context)!.bmTokenSizeMultiplier),
         content: StatefulBuilder(
           builder: (ctx, setDialogState) => Column(
@@ -984,9 +1149,24 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
             child: Text(L10n.of(context)!.hubFilterApply),
           ),
         ],
+        ),
       ),
     );
   }
+}
+
+enum _Handle { move, resize, rotate }
+
+class _ImageDrag {
+  final _Handle handle;
+
+  /// The image as it was when the drag began.
+  final MapImage image;
+
+  /// Canvas position where it began.
+  final Offset from;
+
+  const _ImageDrag(this.handle, this.image, this.from);
 }
 
 /// Screen-space dashed curves of the tokens' movement trails.

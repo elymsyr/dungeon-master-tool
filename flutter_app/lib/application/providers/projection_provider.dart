@@ -13,6 +13,7 @@ import '../../domain/entities/projection/entity_snapshot.dart';
 import '../../domain/entities/projection/projection_item.dart';
 import '../../domain/entities/projection/projection_output_mode.dart';
 import '../../domain/entities/projection/projection_state.dart';
+import '../../domain/value_objects/map_image.dart';
 import '../../domain/value_objects/asset_ref.dart';
 import '../services/asset_ref_resolver.dart';
 import '../services/battle_map_snapshot_builder.dart';
@@ -502,6 +503,10 @@ class ProjectionController extends StateNotifier<ProjectionState> {
     required bool gridVisible,
     required int gridSize,
     required int feetPerCell,
+    double gridCell = 0,
+    double gridOffsetX = 0,
+    double gridOffsetY = 0,
+    List<MapImage> images = const [],
     required String? fogDataBase64,
     int diagonalRule = 0,
     bool includeFog = false,
@@ -523,6 +528,10 @@ class ProjectionController extends StateNotifier<ProjectionState> {
       tokenSizeMultipliers: tokenSizeMultipliers,
       gridVisible: gridVisible,
       gridSize: gridSize,
+      gridCell: gridCell,
+      gridOffsetX: gridOffsetX,
+      gridOffsetY: gridOffsetY,
+      images: images,
       feetPerCell: feetPerCell,
       diagonalRule: diagonalRule,
       showAllHp: showAllHp,
@@ -546,6 +555,10 @@ class ProjectionController extends StateNotifier<ProjectionState> {
       'tokenSizeMultipliers': tokenSizeMultipliers,
       'gridVisible': gridVisible,
       'gridSize': gridSize,
+      'gridCell': gridCell,
+      'gridOffsetX': gridOffsetX,
+      'gridOffsetY': gridOffsetY,
+      'images': [for (final i in images) i.toJson()],
       'feetPerCell': feetPerCell,
       'diagonalRule': diagonalRule,
       'showAllHp': showAllHp,

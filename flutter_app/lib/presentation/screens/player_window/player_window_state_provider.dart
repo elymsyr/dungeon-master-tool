@@ -4,6 +4,7 @@ import '../../../application/providers/content_translator_provider.dart';
 import '../../../application/services/content_store.dart';
 import '../../../core/config/app_paths.dart';
 
+import '../../../domain/value_objects/map_image.dart';
 import '../../../domain/entities/projection/battle_map_snapshot.dart';
 import '../../../domain/entities/projection/projection_item.dart';
 import '../../../domain/entities/projection/projection_state.dart';
@@ -86,6 +87,12 @@ class PlayerProjectionStateNotifier extends StateNotifier<ProjectionState> {
           : null,
       gridVisible: patch['gridVisible'] as bool?,
       gridSize: patch['gridSize'] as int?,
+      gridCell: (patch['gridCell'] as num?)?.toDouble(),
+      gridOffsetX: (patch['gridOffsetX'] as num?)?.toDouble(),
+      gridOffsetY: (patch['gridOffsetY'] as num?)?.toDouble(),
+      images: patch.containsKey('images')
+          ? MapImage.parseList(patch['images'])
+          : null,
       feetPerCell: patch['feetPerCell'] as int?,
       diagonalRule: patch['diagonalRule'] as int?,
       showAllHp: patch['showAllHp'] as bool?,

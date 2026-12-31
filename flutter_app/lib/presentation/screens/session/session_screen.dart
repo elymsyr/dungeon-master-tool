@@ -25,7 +25,8 @@ import '../../dialogs/add_condition_dialog.dart';
 import '../../dialogs/entity_selector_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
-import '../../widgets/battle_map/battle_map_mobile_toolbar.dart';
+import '../../widgets/battle_map/battle_map_controls.dart';
+import '../../widgets/battle_map/battle_map_style.dart';
 import '../../widgets/condition_badge.dart';
 import '../../widgets/hp_bar.dart';
 import '../../widgets/markdown_text_area.dart';
@@ -48,7 +49,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   // a phone, where it covers the map.
   bool? _encounterOpen;
   // Desktop/tablet: width of the encounter panel, dragged from its right edge.
-  double _panelWidth = 380;
+  double _panelWidth = 400;
   // The event log can be hidden from the combat bar (phone and desktop).
   bool _logVisible = true;
 
@@ -76,7 +77,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       // Buttons sit straight on the map, clear of the phone map bar and the
       // dice button; the log sits above them and the dice button on the right.
       final barBottom = (phone ? kBattleMapMobileToolbarHeight : 0.0) + 8;
-      const barHeight = 40.0;
+      final barHeight = phone ? 36.0 : 40.0;
       final chatWidth = min(constraints.maxWidth - 24, 320.0);
       return Stack(
         children: [
@@ -129,7 +130,11 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               constraints: BoxConstraints(maxWidth: max(0.0, constraints.maxWidth - mapLeft - 8 - kDiceFabLane)),
               child: Consumer(builder: (context, ref, _) {
                 final round = ref.watch(combatProvider.select((s) => s.activeEncounter?.round ?? 1));
-                return _buildCombatBar(palette, round, open: open, phone: phone);
+                // Its own backdrop: the buttons stay readable over a bright map.
+                return BattleMapFloating(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: _buildCombatBar(palette, round, open: open, phone: phone),
+                );
               }),
             ),
           ),
@@ -236,16 +241,21 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
             visualDensity: VisualDensity.compact,
             onPressed: () => setState(() => _encounterOpen = !open),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-            decoration: BoxDecoration(color: palette.featureCardBg, borderRadius: palette.chr),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
               phone ? l10n.sessionRoundShort(round) : l10n.sessionRound(round),
-              style: TextStyle(fontSize: phone ? 11 : 12, fontWeight: FontWeight.bold, color: palette.tabActiveText),
+              style: TextStyle(fontSize: phone ? 11 : 12, fontWeight: FontWeight.bold, color: palette.uiFloatingText),
             ),
           ),
           const SizedBox(width: 6),
           ..._combatButtons(palette, compact: phone),
+          // The phone has no top bar: showing the map to players sits here.
+          if (phone)
+            Consumer(builder: (context, ref, _) {
+              final id = ref.watch(combatProvider.select((s) => s.activeEncounter?.id));
+              return id == null ? const SizedBox.shrink() : BattleMapCastButton(encounterId: id);
+            }),
         ],
       ),
     );
@@ -265,7 +275,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   /// [compact] (phone) drops the labels except on Next.
   List<Widget> _combatButtons(DmToolColors palette, {required bool compact}) {
     final l10n = L10n.of(context)!;
-    final height = compact ? 30.0 : 36.0;
+    final height = compact ? 28.0 : 36.0;
     final text = TextStyle(fontSize: compact ? 11 : 12);
     final compactIcon = IconButton.styleFrom(visualDensity: VisualDensity.compact);
     // A free template without anything to roll has no roll button (V18).
@@ -319,11 +329,11 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         child: compact
             ? null
             : IgnorePointer(
-                child: FilledButton.icon(
+                child: OutlinedButton.icon(
                   onPressed: () {},
                   icon: const Icon(Icons.add_circle_outline, size: 18),
                   label: Text(l10n.sessionAdd, style: text),
-                  style: FilledButton.styleFrom(
+                  style: OutlinedButton.styleFrom(
                     minimumSize: Size(0, height),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                   ),
@@ -555,6 +565,35 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     return null;
   }
 
+  /// The conditions column is often narrower than its name: show an icon then,
+  /// rather than a cut-off word.
+  Widget _conditionsHeader(DmToolColors palette, String label) {
+    final style = TextStyle(
+        fontSize: 10, fontWeight: FontWeight.w600, color: palette.tabText);
+    return LayoutBuilder(builder: (context, constraints) {
+      final painter = TextPainter(
+        text: TextSpan(
+            text: label,
+            style: DefaultTextStyle.of(context).style.merge(style)),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final fits = painter.width <= constraints.maxWidth;
+      painter.dispose();
+      return fits
+          ? Text(label, maxLines: 1, style: style)
+          : Tooltip(
+              message: label,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Icon(Icons.label_outline,
+                    size: 12, color: palette.tabText),
+              ),
+            );
+    });
+  }
+
   Widget _buildCombatTable(DmToolColors palette, Encounter enc) {
     final l10n = L10n.of(context)!;
     // `watch` (not `read`) so the table rebuilds when the lazy template
@@ -580,15 +619,15 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           color: palette.tabBg,
           child: Row(
             children: [
-              Expanded(flex: 2, child: Text(l10n.sessionName, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: palette.tabText))),
+              Expanded(flex: 6, child: Text(l10n.sessionName, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: palette.tabText))),
               ...cols.map((col) {
                 if (col.subFieldKey == conditionsColumnKey) {
                   // Conditions column lives in the user-chosen position;
                   // give it `Expanded` so the badges have room to wrap.
                   return Expanded(
                     flex: 2,
-                    child: Text(col.label.isEmpty ? l10n.sessionConditions : col.label,
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: palette.tabText)),
+                    child: _conditionsHeader(palette,
+                        col.label.isEmpty ? l10n.sessionConditions : col.label),
                   );
                 }
                 return SizedBox(
@@ -598,7 +637,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               }),
               if (!hasConditions) ...[
                 const SizedBox(width: 8),
-                Expanded(flex: 2, child: Text(l10n.sessionConditions, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: palette.tabText))),
+                Expanded(flex: 2, child: _conditionsHeader(palette, l10n.sessionConditions)),
               ],
               const SizedBox(width: 28),
             ],
@@ -1181,10 +1220,11 @@ class _CombatantRow extends ConsumerWidget {
           // Name — tapping the row (including the name) selects the
           // combatant and switches the bottom tab to Entity Stats.
           Expanded(
-            flex: 2,
+            flex: 6,
             child: _dragHandle(
               Text(
                 srdCombatantName(context, c),
+                maxLines: 2,
                 style: TextStyle(
                   fontSize: 13,
                   color: palette.tabActiveText,
@@ -1572,6 +1612,25 @@ class _SessionChatState extends ConsumerState<_SessionChat> {
     return true;
   }
 
+  InputDecoration _quickLogDecoration(BuildContext context, String hint) {
+    final palette = Theme.of(context).extension<DmToolColors>()!;
+    final border = OutlineInputBorder(
+      borderRadius: palette.br,
+      borderSide: BorderSide(color: palette.uiFloatingBorder),
+    );
+    return InputDecoration(
+      hintText: hint,
+      isDense: true,
+      filled: true,
+      fillColor: palette.uiFloatingBg,
+      hintStyle: TextStyle(
+          fontSize: 11,
+          color: palette.uiFloatingText.withValues(alpha: 0.7)),
+      enabledBorder: border,
+      focusedBorder: border,
+    );
+  }
+
   void _send(String _) {
     final text = _input.text.trim();
     if (text.isEmpty) return;
@@ -1602,7 +1661,8 @@ class _SessionChatState extends ConsumerState<_SessionChat> {
             IgnorePointer(
               ignoring: !active,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 150),
+                // A phone has less map to spare.
+                constraints: BoxConstraints(maxHeight: isPhone(context) ? 72 : 150),
                 child: ListView.builder(
                   reverse: true,
                   shrinkWrap: true,
@@ -1619,7 +1679,9 @@ class _SessionChatState extends ConsumerState<_SessionChat> {
               controller: _input,
               focusNode: _focus,
               maxLines: 1,
-              decoration: InputDecoration(hintText: l10n.sessionQuickLogHint, isDense: true),
+              // Sits on the map: the floating controls' surface, not the
+              // app's see-through field.
+              decoration: _quickLogDecoration(context, l10n.sessionQuickLogHint),
               textStyle: const TextStyle(fontSize: 11),
               onSubmitted: _send,
             ),

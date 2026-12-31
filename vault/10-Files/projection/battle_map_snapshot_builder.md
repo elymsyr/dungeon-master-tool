@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/battle_map_snapshot_builder.dart
 layer: application
 language: dart
 status: stable
-updated: 2026-12-03
+updated: 2026-12-31
 tags: [file]
 ---
 
@@ -32,6 +32,7 @@ tags: [file]
 - Spec / reference: [[Combat-and-VTT]]
 
 ## Key Logic / Variables
+- **Token size (2026-12-31):** `GridGeometry.autoTokenMultiplier` — while `tokenSize` is the default (50) an unresized token fills its squares; once the DM picked a size, players see that size.
 - **Hidden-token filter**: `if (encounter.hiddenTokenIds.contains(c.id)) continue;` — hidden combatants never enter `tokens` or `tokenSizeMultipliers`, so position/HP/name never leave the DM. `battle_map_notifier.dart`'s own `fullMultipliers` loop skips them the same way (it used to leak hidden ids and their count).
 - Token position: from `encounter.tokenPositions[c.id]` (Map `{x,y}`); fallback auto-grid layout `(col+1.5)*gs, (row+1.5)*gs`, wrapping after 4 columns.
 - Entity resolution: `entities[c.entityId]` with a local `charEntities` fallback (PCs not yet injected into the entity provider still resolve → correct image, `isPlayer=true`, HP). `isPlayer = kPlayerCategorySlugs.contains(entity.categorySlug)`.

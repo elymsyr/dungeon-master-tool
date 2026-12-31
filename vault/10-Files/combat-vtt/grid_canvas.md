@@ -5,7 +5,7 @@ path: flutter_app/lib/presentation/screens/battle_map/battle_map_painter.dart
 layer: presentation
 language: dart
 status: stable
-updated: 2026-12-14
+updated: 2026-12-31
 tags: [file]
 ---
 
@@ -33,6 +33,8 @@ tags: [file]
 - Spec / reference: [[SRD-5.2.1]]
 
 ## Key Logic / Variables
+- **Grid geometry and placed pictures (2026-12-31).** The grid is `GridGeometry(cell, offset)` (`domain/value_objects/grid_geometry.dart`): `Encounter.gridCell` (0 = use the whole `gridSize`) plus `gridOffsetX/Y`. Never read `gridSize` for geometry. Order is background → `MapImage`s (`render/map_image_render.dart`, shared with the player view) → grid → rest; hidden pictures draw faded for the DM only. Selection handles and the alignment box are in the foreground painter. Buttons live in `widgets/battle_map/battle_map_controls.dart` (one bar + one options bar, desktop and phone); the picture library is `map_image_library.dart` (cards of category `map-image`). Image hit tests use the pointer-DOWN position, because a scale gesture starts past the touch slop. Control styling (menus, floating surfaces, check rows, chips) is in `battle_map_style.dart`; use it instead of stock Material switches/segmented buttons.
+- **Undo (2026-12-31).** `BattleMapNotifier` keeps one history (fog, pen, shapes, marks, pictures, token drags; cap 40), dropped when the map is replaced or the encounter reloads.
 - **`_canvasRect` — the canvas has a size even with no background image (fixed 2026-09-13).** `_paintBackground` / `_paintGrid` / `_paintAnnotation` each fell back to `screenSize / vt.scale` when `backgroundImage` was null: a rect pinned to canvas origin but *sized in screen pixels*. On a mapless encounter the dark fill and the grid therefore kept a constant on-screen size while the tokens scaled with the zoom — the "map" appeared to grow and shrink independently of what was standing on it, and panning slid the dark patch out from under the tokens. All three now read `mapState.canvasWidth/Height`, the 2048×2048 virtual canvas that the fog (`BattleMapNotifier._canvasWidth`), the mark protocol and the player's [[battle_map_snapshot]] were already using — so the DM sees the same extent the player does. `_paintBackground` and `_paintAnnotation` lost their now-unused `screenSize`/`vt` params.
 - Layer order in `BattleMapPainter.paint` (all inside `save`/`translate(pan)`/`scale` except measurements): 1 background → 2 grid (if `gridVisible`) → 2.5 background-layer vector shapes → 3 annotation → 4 fog → 5 fog draft; `restore()`; then 6 measurements drawn in SCREEN-space.
 - Grid: viewport-clipped for performance — only draws lines within the visible viewport (canvas-space) clamped to canvas bounds + one-cell margin. Cosmetic 1px pen: `strokeWidth = 1.0 / vt.scale`, color `0x37FFFFFF` (55/255 alpha, matches the legacy Python tool). Step = `mapState.gridSize`.

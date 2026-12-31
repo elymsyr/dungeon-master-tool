@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../application/providers/turn_control_provider.dart';
 import '../../../../application/services/asset_ref_resolver.dart';
 import '../../../../domain/entities/projection/battle_map_snapshot.dart';
+import '../../battle_map/render/map_image_render.dart';
 import '../../../../domain/entities/projection/projection_item.dart';
 import '../../../../domain/value_objects/asset_ref.dart';
 import '../../../../domain/value_objects/grid_distance.dart';
@@ -131,6 +132,7 @@ class _BattleMapProjectionViewState
     _maybeReloadBackground();
     _maybeReloadFog();
     _preloadTokenImages();
+    _preloadMapImages();
   }
 
   @override
@@ -139,6 +141,7 @@ class _BattleMapProjectionViewState
     _maybeReloadBackground();
     _maybeReloadFog();
     _preloadTokenImages();
+    _preloadMapImages();
     _releaseOwnIfCaughtUp();
   }
 
@@ -163,7 +166,7 @@ class _BattleMapProjectionViewState
       final t =
           snap.tokens.where((t) => t.id == grant.combatantId).firstOrNull;
       caughtUp = t == null ||
-          (Offset(t.x, t.y) - own).distance <= snap.gridSize * 0.75;
+          (Offset(t.x, t.y) - own).distance <= snap.grid.cell * 0.75;
     }
     if (caughtUp) {
       _dropOwn();
@@ -203,7 +206,7 @@ class _BattleMapProjectionViewState
 
   /// Trail samples are kept at least a quarter cell apart — the DM's rule,
   /// so both sides build the same path from the same points.
-  static double _trailStep(BattleMapSnapshot snap) => snap.gridSize / 4;
+  static double _trailStep(BattleMapSnapshot snap) => snap.grid.cell / 4;
 
   /// The viewer's grant when it is their turn on this map, else null.
   TurnGrant? _grantOn(BattleMapSnapshot snap) {
@@ -322,6 +325,9 @@ class _BattleMapProjectionViewState
     for (final img in _tokenImageCache.values) {
       img.dispose();
     }
+    for (final img in _mapImageCache.values) {
+      img.dispose();
+    }
     super.dispose();
   }
 
@@ -393,6 +399,39 @@ class _BattleMapProjectionViewState
       });
     } catch (_) {
       if (mounted) setState(() => _fogImage = null);
+    }
+  }
+
+  /// Bitmaps of the pictures placed on the map, by path.
+  final Map<String, ui.Image> _mapImageCache = {};
+  int _mapImageRevision = 0;
+
+  Future<void> _preloadMapImages() async {
+    final paths = {for (final i in widget.item.snapshot.images) i.path};
+    final stale =
+        _mapImageCache.keys.where((p) => !paths.contains(p)).toList();
+    for (final p in stale) {
+      _mapImageCache.remove(p)?.dispose();
+    }
+    for (final p in paths) {
+      if (_mapImageCache.containsKey(p)) continue;
+      try {
+        final file =
+            await ref.read(assetRefResolverProvider).resolve(AssetRef(p));
+        if (file == null) continue;
+        final codec = await ui.instantiateImageCodec(await file.readAsBytes());
+        final frame = await codec.getNextFrame();
+        if (!mounted || _mapImageCache.containsKey(p)) {
+          frame.image.dispose();
+          continue;
+        }
+        setState(() {
+          _mapImageCache[p] = frame.image;
+          _mapImageRevision++;
+        });
+      } catch (_) {
+        // Skip — the map stays usable without it.
+      }
     }
   }
 
@@ -501,6 +540,8 @@ class _BattleMapProjectionViewState
           bgImage: _bgImage,
           fogImage: _fogImage,
           tokenImages: _tokenImageCache,
+          mapImages: _mapImageCache,
+          mapImageRevision: _mapImageRevision,
           compact: isCompact,
           ownTokenId: grant?.combatantId,
           trails: trails,
@@ -668,6 +709,10 @@ class _BattleMapProjectionPainter extends CustomPainter {
   final ui.Image? bgImage;
   final ui.Image? fogImage;
   final Map<String, ui.Image> tokenImages;
+  final Map<String, ui.Image> mapImages;
+
+  /// Bumped when a picture finishes decoding ([mapImages] is mutated in place).
+  final int mapImageRevision;
 
   /// When true, render strokes thinner and labels smaller for narrow
   /// viewports (mobile second-screen).
@@ -684,6 +729,8 @@ class _BattleMapProjectionPainter extends CustomPainter {
     required this.bgImage,
     required this.fogImage,
     required this.tokenImages,
+    this.mapImages = const {},
+    this.mapImageRevision = 0,
     this.compact = false,
     this.ownTokenId,
     this.trails = const [],
@@ -725,28 +772,43 @@ class _BattleMapProjectionPainter extends CustomPainter {
       canvas.drawRect(destRect, Paint()..color = const Color(0xFF1a1a1a));
     }
 
+    // 1.5. Placed pictures — part of the map, under grid and tokens.
+    if (snapshot.images.isNotEmpty) {
+      canvas.save();
+      canvas.clipRect(destRect);
+      canvas.translate(dx, dy);
+      canvas.scale(scale);
+      for (final image in snapshot.images) {
+        final bitmap = mapImages[image.path];
+        if (bitmap != null) paintMapImage(canvas, image, bitmap);
+      }
+      canvas.restore();
+    }
+
     // 2. Grid — uses the same destRect (full canvas in screen space).
     // Matches DM grid style (dim 55/255 alpha, cosmetic 1px pen).
-    if (snapshot.gridVisible && snapshot.gridSize > 0) {
+    if (snapshot.gridVisible && snapshot.grid.cell > 0) {
       final gridPaint = Paint()
         ..color = const Color(0x37ffffff)
         ..strokeWidth = 1;
-      final step = snapshot.gridSize * scale;
-      final gx0 = destRect.left;
-      final gy0 = destRect.top;
+      final step = snapshot.grid.cell * scale;
+      final gx0 = destRect.left + snapshot.gridOffsetX * scale;
+      final gy0 = destRect.top + snapshot.gridOffsetY * scale;
       final gx1 = destRect.right;
       final gy1 = destRect.bottom;
       for (double x = gx0; x <= gx1; x += step) {
-        canvas.drawLine(Offset(x, gy0), Offset(x, gy1), gridPaint);
+        canvas.drawLine(
+            Offset(x, destRect.top), Offset(x, gy1), gridPaint);
       }
       for (double y = gy0; y <= gy1; y += step) {
-        canvas.drawLine(Offset(gx0, y), Offset(gx1, y), gridPaint);
+        canvas.drawLine(
+            Offset(destRect.left, y), Offset(gx1, y), gridPaint);
       }
       if (snapshot.gridCoordinates) {
         paintGridCoordinates(
           canvas,
-          origin: destRect.topLeft,
-          size: destRect.size,
+          origin: Offset(gx0, gy0),
+          size: Size(gx1 - gx0, gy1 - gy0),
           cell: step,
           visible: Offset.zero & size,
         );
@@ -830,10 +892,10 @@ class _BattleMapProjectionPainter extends CustomPainter {
     }
 
     double geoFeet(double cx1, double cy1, double cx2, double cy2) {
-      if (snapshot.gridSize <= 0) return 0;
+      if (snapshot.grid.cell <= 0) return 0;
       final d = math.sqrt(
           (cx2 - cx1) * (cx2 - cx1) + (cy2 - cy1) * (cy2 - cy1));
-      return d / snapshot.gridSize * snapshot.feetPerCell;
+      return d / snapshot.grid.cell * snapshot.feetPerCell;
     }
 
     // 2.6. Background-layer measurements — under tokens.
@@ -870,7 +932,7 @@ class _BattleMapProjectionPainter extends CustomPainter {
                 Paint()..color = const Color(0xFFFFD54F));
             final feet = geoFeet(m.x1, m.y1, m.x2, m.y2);
             final squares =
-                snapshot.gridSize > 0 ? feet / snapshot.feetPerCell : 0.0;
+                snapshot.grid.cell > 0 ? feet / snapshot.feetPerCell : 0.0;
             drawFeetLabel(
                 (p1 + p2) / 2 - const Offset(0, 14),
                 '${feet.toStringAsFixed(0)} ft (${squares.toStringAsFixed(1)} sq)',
@@ -895,7 +957,7 @@ class _BattleMapProjectionPainter extends CustomPainter {
                 '${geoFeet(m.x1, m.y1, m.x2, m.y2).toStringAsFixed(0)} ft');
           case 'aoeLine':
             drawBgAoe(
-                aoeLinePath(p1, p2, snapshot.gridSize * scale),
+                aoeLinePath(p1, p2, snapshot.grid.cell * scale),
                 m.colorHex,
                 p2,
                 '${geoFeet(m.x1, m.y1, m.x2, m.y2).toStringAsFixed(0)} ft');
@@ -909,7 +971,7 @@ class _BattleMapProjectionPainter extends CustomPainter {
                 'r = ${feet.toStringAsFixed(0)} ft');
           case 'aoeSquare':
             final feet = geoFeet(m.x1, m.y1, m.x2, m.y2);
-            final sw = feet * snapshot.gridSize / snapshot.feetPerCell * scale;
+            final sw = feet * snapshot.grid.cell / snapshot.feetPerCell * scale;
             drawBgAoe(
                 Path()
                   ..addRect(Rect.fromCenter(
@@ -956,7 +1018,7 @@ class _BattleMapProjectionPainter extends CustomPainter {
       );
       final feet = gridPathFeet(
         trail.points,
-        gridSize: snapshot.gridSize.toDouble(),
+        gridSize: snapshot.grid.cell,
         feetPerCell: snapshot.feetPerCell.toDouble(),
         rule: rule,
       );
@@ -1197,7 +1259,7 @@ class _BattleMapProjectionPainter extends CustomPainter {
             final feet = gridDistanceFeet(
               Offset(m.x1, m.y1),
               Offset(m.x2, m.y2),
-              gridSize: snapshot.gridSize.toDouble(),
+              gridSize: snapshot.grid.cell,
               feetPerCell: snapshot.feetPerCell.toDouble(),
               rule: rule,
             ).round();
@@ -1219,7 +1281,7 @@ class _BattleMapProjectionPainter extends CustomPainter {
             final feet = gridDistanceFeet(
               Offset(m.x1, m.y1),
               Offset(m.x2, m.y2),
-              gridSize: snapshot.gridSize.toDouble(),
+              gridSize: snapshot.grid.cell,
               feetPerCell: snapshot.feetPerCell.toDouble(),
               rule: rule,
             ).round();
@@ -1229,7 +1291,7 @@ class _BattleMapProjectionPainter extends CustomPainter {
             drawAoe(aoeConePath(p1, p2), m.colorHex, p2,
                 '${geoFeet(m.x1, m.y1, m.x2, m.y2).round()} ft');
           case 'line':
-            drawAoe(aoeLinePath(p1, p2, snapshot.gridSize * scale), m.colorHex,
+            drawAoe(aoeLinePath(p1, p2, snapshot.grid.cell * scale), m.colorHex,
                 p2, '${geoFeet(m.x1, m.y1, m.x2, m.y2).round()} ft');
           case 'aoeCircle':
             final r = (p2 - p1).distance;
@@ -1241,8 +1303,8 @@ class _BattleMapProjectionPainter extends CustomPainter {
           case 'square':
             final rect = aoeSquareRect(p1, p2);
             final side = math.max((m.x2 - m.x1).abs(), (m.y2 - m.y1).abs());
-            final feet = snapshot.gridSize > 0
-                ? (side / snapshot.gridSize * snapshot.feetPerCell).round()
+            final feet = snapshot.grid.cell > 0
+                ? (side / snapshot.grid.cell * snapshot.feetPerCell).round()
                 : 0;
             drawAoe(
                 Path()..addRect(rect), m.colorHex, rect.topCenter, '$feet ft');
@@ -1379,6 +1441,7 @@ class _BattleMapProjectionPainter extends CustomPainter {
         old.bgImage != bgImage ||
         old.fogImage != fogImage ||
         old.tokenImages.length != tokenImages.length ||
+        old.mapImageRevision != mapImageRevision ||
         old.compact != compact ||
         old.ownTokenId != ownTokenId ||
         old.trails != trails;

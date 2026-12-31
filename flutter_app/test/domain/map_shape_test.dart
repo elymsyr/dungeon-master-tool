@@ -111,8 +111,8 @@ void main() {
       expect(BattleMapSnapshot.fromJson(const {}).shapes, isEmpty);
     });
 
-    test('schemaVersion is 6 (trails replace trail)', () {
-      expect(BattleMapSnapshot.schemaVersion, 6);
+    test('schemaVersion is 7 (grid alignment and placed pictures)', () {
+      expect(BattleMapSnapshot.schemaVersion, 7);
     });
   });
 }

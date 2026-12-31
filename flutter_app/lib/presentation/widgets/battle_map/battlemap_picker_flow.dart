@@ -24,11 +24,17 @@ Future<void> openBattlemapPicker(
   WidgetRef ref,
   BattleMapNotifier notifier, {
   bool add = false,
+  Offset? at,
 }) async {
   final box = context.findRenderObject() as RenderBox?;
   final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
   RelativeRect position;
-  if (box != null && overlay != null) {
+  if (at != null && overlay != null) {
+    // Where the menu that asked for it was, so the choices appear in place.
+    final local = overlay.globalToLocal(at);
+    position = RelativeRect.fromLTRB(local.dx, local.dy,
+        overlay.size.width - local.dx, overlay.size.height - local.dy);
+  } else if (box != null && overlay != null) {
     final topLeft = box.localToGlobal(Offset.zero, ancestor: overlay);
     final bottomRight = box.localToGlobal(
       box.size.bottomRight(Offset.zero),
@@ -49,20 +55,24 @@ Future<void> openBattlemapPicker(
     items: [
       PopupMenuItem(
         value: _PickerSource.device,
-        child: ListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.folder_open),
-          title: Text(L10n.of(context)!.bmPickFromDevice),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.folder_open, size: 16),
+            const SizedBox(width: 10),
+            Flexible(child: Text(L10n.of(context)!.bmPickFromDevice)),
+          ],
         ),
       ),
       PopupMenuItem(
         value: _PickerSource.location,
-        child: ListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.place_outlined),
-          title: Text(L10n.of(context)!.bmPickFromLocations),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.place_outlined, size: 16),
+            const SizedBox(width: 10),
+            Flexible(child: Text(L10n.of(context)!.bmPickFromLocations)),
+          ],
         ),
       ),
     ],
