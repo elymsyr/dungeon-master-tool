@@ -51,20 +51,33 @@ class VersionIndicatorButton extends ConsumerWidget {
       error: (_, _) => 'Version $appReleaseTag',
     );
 
+    // Phones show an icon only: the tag text would truncate the app name.
+    final isPhone = getScreenType(context) == ScreenType.phone;
+
     final content = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (isUpdate) ...[
+          if (isPhone)
             Icon(
-              Icons.arrow_circle_up,
-              size: 16,
-              color: palette.featureCardAccent,
-            ),
-            const SizedBox(width: 4),
+              isUpdate ? Icons.arrow_circle_up : Icons.info_outline,
+              size: 22,
+              color: isUpdate
+                  ? palette.featureCardAccent
+                  : palette.sidebarLabelSecondary,
+            )
+          else ...[
+            if (isUpdate) ...[
+              Icon(
+                Icons.arrow_circle_up,
+                size: 16,
+                color: palette.featureCardAccent,
+              ),
+              const SizedBox(width: 4),
+            ],
+            label,
           ],
-          label,
         ],
       ),
     );
@@ -113,7 +126,11 @@ class VersionIndicatorButton extends ConsumerWidget {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(isUpdate ? L10n.of(context)!.updateAvailable : L10n.of(context)!.releaseNotes),
+              child: Text(
+                isUpdate
+                    ? L10n.of(context)!.updateAvailable
+                    : L10n.of(context)!.releaseNotes,
+              ),
             ),
           ],
         ),
@@ -150,13 +167,15 @@ class VersionIndicatorButton extends ConsumerWidget {
                       if (href == null) return;
                       final uri = Uri.tryParse(href);
                       if (uri != null) {
-                        await launchUrl(uri,
-                            mode: LaunchMode.externalApplication);
+                        await launchUrl(
+                          uri,
+                          mode: LaunchMode.externalApplication,
+                        );
                       }
                     },
-                    styleSheet: dmMarkdownStyle(context).copyWith(
-                      p: const TextStyle(fontSize: 13, height: 1.4),
-                    ),
+                    styleSheet: dmMarkdownStyle(
+                      context,
+                    ).copyWith(p: const TextStyle(fontSize: 13, height: 1.4)),
                   )
                 else
                   Text(
@@ -178,8 +197,7 @@ class VersionIndicatorButton extends ConsumerWidget {
                   label: Text(L10n.of(context)!.marketplaceDownload),
                   onPressed: () async {
                     final uri = Uri.parse(info.htmlUrl);
-                    await launchUrl(uri,
-                        mode: LaunchMode.externalApplication);
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
                     if (ctx.mounted) Navigator.of(ctx).pop();
                   },
                 ),
@@ -194,8 +212,7 @@ class VersionIndicatorButton extends ConsumerWidget {
                   label: Text(L10n.of(context)!.viewOnGithub),
                   onPressed: () async {
                     final uri = Uri.parse(info.htmlUrl);
-                    await launchUrl(uri,
-                        mode: LaunchMode.externalApplication);
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
                   },
                 ),
               ],
