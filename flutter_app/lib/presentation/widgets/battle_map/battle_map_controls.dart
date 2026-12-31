@@ -11,6 +11,7 @@ import '../../screens/battle_map/battle_map_notifier.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../dice/dice_fab.dart';
 import '../pen_color_picker.dart';
+import 'battle_map_style.dart';
 import 'battlemap_picker_flow.dart';
 import 'map_image_library.dart';
 
@@ -28,23 +29,23 @@ const kBattleMapMobileToolbarHeight = 56.0;
 
 /// Label + icon of every tool, for the bar and the options.
 (IconData, String) battleMapToolLook(BattleMapTool t, L10n l) => switch (t) {
-      BattleMapTool.navigate => (Icons.pan_tool_outlined, l.bmToolMove),
-      BattleMapTool.ruler => (Icons.straighten, l.bmRuler),
-      BattleMapTool.circle => (Icons.radio_button_unchecked, l.bmCircle),
-      BattleMapTool.aoeCone => (Icons.change_history, l.bmCone),
-      BattleMapTool.aoeLine => (Icons.horizontal_rule, l.bmAoeLine),
-      BattleMapTool.aoeCircle => (Icons.lens, l.bmSphere),
-      BattleMapTool.aoeSquare => (Icons.square, l.bmCube),
-      BattleMapTool.aoeSector => (Icons.pie_chart_outline, l.bmSector),
-      BattleMapTool.draw => (Icons.edit_outlined, l.bmPen),
-      BattleMapTool.line => (Icons.show_chart, l.bmLine),
-      BattleMapTool.rect => (Icons.crop_square, l.bmRectangle),
-      BattleMapTool.text => (Icons.text_fields, l.bmText),
-      BattleMapTool.eraseMark => (Icons.auto_fix_normal, l.bmErase),
-      BattleMapTool.fogAdd => (Icons.cloud, l.bmFogCover),
-      BattleMapTool.fogErase => (Icons.cloud_off, l.bmFogReveal),
-      BattleMapTool.gridAlign => (Icons.grid_4x4, l.bmAlignGrid),
-    };
+  BattleMapTool.navigate => (Icons.pan_tool_outlined, l.bmToolMove),
+  BattleMapTool.ruler => (Icons.straighten, l.bmRuler),
+  BattleMapTool.circle => (Icons.radio_button_unchecked, l.bmCircle),
+  BattleMapTool.aoeCone => (Icons.change_history, l.bmCone),
+  BattleMapTool.aoeLine => (Icons.horizontal_rule, l.bmAoeLine),
+  BattleMapTool.aoeCircle => (Icons.lens, l.bmSphere),
+  BattleMapTool.aoeSquare => (Icons.square, l.bmCube),
+  BattleMapTool.aoeSector => (Icons.pie_chart_outline, l.bmSector),
+  BattleMapTool.draw => (Icons.edit_outlined, l.bmPen),
+  BattleMapTool.line => (Icons.show_chart, l.bmLine),
+  BattleMapTool.rect => (Icons.crop_square, l.bmRectangle),
+  BattleMapTool.text => (Icons.text_fields, l.bmText),
+  BattleMapTool.eraseMark => (Icons.auto_fix_normal, l.bmErase),
+  BattleMapTool.fogAdd => (Icons.cloud, l.bmFogCover),
+  BattleMapTool.fogErase => (Icons.cloud_off, l.bmFogReveal),
+  BattleMapTool.gridAlign => (Icons.grid_4x4, l.bmAlignGrid),
+};
 
 const _measureTools = [
   BattleMapTool.ruler,
@@ -65,30 +66,37 @@ const _drawTools = [
 ];
 
 String _layerName(ShapeLayer layer, L10n l) => switch (layer) {
-      ShapeLayer.background => l.bmLayerBackground,
-      ShapeLayer.object => l.bmLayerObject,
-      ShapeLayer.gm => l.bmLayerGmOnly,
-    };
+  ShapeLayer.background => l.bmLayerBackground,
+  ShapeLayer.object => l.bmLayerObject,
+  ShapeLayer.gm => l.bmLayerGmOnly,
+};
 
 Future<void> _castToPlayers(
-    BuildContext context, WidgetRef ref, String encounterId) async {
+  BuildContext context,
+  WidgetRef ref,
+  String encounterId,
+) async {
   final encounter = ref
       .read(combatProvider)
       .encounters
       .where((e) => e.id == encounterId)
       .firstOrNull;
   if (encounter == null) return;
-  await ref.read(projectionControllerProvider.notifier).addBattleMap(
+  await ref
+      .read(projectionControllerProvider.notifier)
+      .addBattleMap(
         encounterId: encounterId,
         label: encounter.name.isEmpty ? 'Battle Map' : encounter.name,
       );
   if (!context.mounted) return;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      duration: const Duration(seconds: 2),
-      content: Text(L10n.of(context)!.bmProjectedToPlayer),
-    ));
+    ..showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 2),
+        content: Text(L10n.of(context)!.bmProjectedToPlayer),
+      ),
+    );
 }
 
 BattleMapProjection? _projectionOf(WidgetRef ref, String encounterId) => ref
@@ -106,44 +114,68 @@ class BattleMapBar extends ConsumerWidget {
   final String encounterId;
   final bool phone;
 
-  const BattleMapBar(
-      {required this.encounterId, required this.phone, super.key});
+  const BattleMapBar({
+    required this.encounterId,
+    required this.phone,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final l = L10n.of(context)!;
     final tool = ref.watch(
-        battleMapProvider(encounterId).select((s) => s.activeTool));
+      battleMapProvider(encounterId).select((s) => s.activeTool),
+    );
     final notifier = ref.read(battleMapProvider(encounterId).notifier);
 
-    Widget group(IconData icon, String label, bool active, VoidCallback onTap) =>
-        _BarButton(
-            icon: icon,
-            label: label,
-            active: active,
-            onTap: onTap,
-            expand: phone);
+    Widget group(
+      IconData icon,
+      String label,
+      bool active,
+      VoidCallback onTap,
+    ) => _BarButton(
+      icon: icon,
+      label: label,
+      active: active,
+      onTap: onTap,
+      expand: phone,
+    );
 
     final tools = <Widget>[
-      group(Icons.pan_tool_outlined, l.bmToolMove,
-          tool == BattleMapTool.navigate,
-          () => notifier.setTool(BattleMapTool.navigate)),
-      group(Icons.straighten, l.bmToolMeasure, _measureTools.contains(tool),
-          () => notifier.setTool(notifier.lastMeasureTool)),
-      group(Icons.edit_outlined, l.bmDraw, _drawTools.contains(tool),
-          () => notifier.setTool(notifier.lastDrawTool)),
       group(
-          Icons.cloud,
-          l.bmToolFog,
-          tool == BattleMapTool.fogAdd || tool == BattleMapTool.fogErase,
-          () => notifier.setTool(notifier.lastFogTool)),
-      group(Icons.image_outlined, l.bmToolImages, false,
-          () => showMapImageLibrary(context, ref, notifier)),
+        Icons.pan_tool_outlined,
+        l.bmToolMove,
+        tool == BattleMapTool.navigate,
+        () => notifier.setTool(BattleMapTool.navigate),
+      ),
+      group(
+        Icons.straighten,
+        l.bmToolMeasure,
+        _measureTools.contains(tool),
+        () => notifier.setTool(notifier.lastMeasureTool),
+      ),
+      group(
+        Icons.edit_outlined,
+        l.bmDraw,
+        _drawTools.contains(tool),
+        () => notifier.setTool(notifier.lastDrawTool),
+      ),
+      group(
+        Icons.cloud,
+        l.bmToolFog,
+        tool == BattleMapTool.fogAdd || tool == BattleMapTool.fogErase,
+        () => notifier.setTool(notifier.lastFogTool),
+      ),
+      group(
+        Icons.image_outlined,
+        l.bmToolImages,
+        false,
+        () => showMapImageLibrary(context, ref, notifier),
+      ),
       // Undo greys out when there is nothing to take back.
       ListenableBuilder(
-        listenable:
-            Listenable.merge([notifier.undoCount, notifier.tokenMoves]),
+        listenable: Listenable.merge([notifier.undoCount, notifier.tokenMoves]),
         builder: (context, _) => _BarButton(
           icon: Icons.undo,
           label: l.bmUndo,
@@ -188,18 +220,20 @@ class BattleMapBar extends ConsumerWidget {
         children: [
           ...tools,
           Container(
-              width: 1,
-              height: 32,
-              color: palette.sidebarDivider,
-              margin: const EdgeInsets.symmetric(horizontal: 4)),
+            width: 1,
+            height: 32,
+            color: palette.sidebarDivider,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+          ),
           _BarMenu(
             icon: Icons.map_outlined,
             label: l.bmMenuMap,
             builder: (close) => _MapPanel(
-                encounterId: encounterId,
-                outer: context,
-                outerRef: ref,
-                close: close),
+              encounterId: encounterId,
+              outer: context,
+              outerRef: ref,
+              close: close,
+            ),
           ),
           _BarMenu(
             icon: Icons.grid_on,
@@ -219,10 +253,11 @@ class BattleMapBar extends ConsumerWidget {
                 _ClearPanel(encounterId: encounterId, close: close),
           ),
           Container(
-              width: 1,
-              height: 32,
-              color: palette.sidebarDivider,
-              margin: const EdgeInsets.symmetric(horizontal: 4)),
+            width: 1,
+            height: 32,
+            color: palette.sidebarDivider,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+          ),
           FilledButton.tonalIcon(
             onPressed: () => _castToPlayers(context, ref, encounterId),
             icon: const Icon(Icons.cast, size: 18),
@@ -234,40 +269,54 @@ class BattleMapBar extends ConsumerWidget {
     );
   }
 
-  void _showMoreSheet(
-      BuildContext context, WidgetRef ref, String encounterId) {
+  void _showMoreSheet(BuildContext context, WidgetRef ref, String encounterId) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      backgroundColor: Theme.of(context).extension<DmToolColors>()!.uiPopupBg,
       builder: (sheet) {
+        final palette = Theme.of(sheet).extension<DmToolColors>()!;
         void close() => Navigator.of(sheet).pop();
         final l = L10n.of(sheet)!;
         Widget title(String text) => Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-              child: Text(text,
-                  style: Theme.of(sheet).textTheme.titleSmall),
-            );
+          padding: const EdgeInsets.fromLTRB(12, 14, 12, 4),
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: palette.tabIndicator,
+            ),
+          ),
+        );
+        Widget divider() => Divider(height: 9, color: palette.uiPopupBorder);
         return ConstrainedBox(
           constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(sheet).height * 0.8),
+            maxHeight: MediaQuery.sizeOf(sheet).height * 0.8,
+          ),
           child: SingleChildScrollView(
             padding: EdgeInsets.only(
-                bottom: MediaQuery.paddingOf(sheet).bottom + 12),
+              bottom: MediaQuery.paddingOf(sheet).bottom + 12,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 title(l.bmMenuPlayers),
                 _PlayersPanel(encounterId: encounterId, withCast: true),
+                divider(),
                 title(l.bmGrid),
                 _GridPanel(encounterId: encounterId, close: close),
+                divider(),
                 title(l.bmMenuMap),
                 _MapPanel(
-                    encounterId: encounterId,
-                    outer: context,
-                    outerRef: ref,
-                    close: close),
+                  encounterId: encounterId,
+                  outer: context,
+                  outerRef: ref,
+                  close: close,
+                ),
+                divider(),
                 title(l.bmMenuClear),
                 _ClearPanel(encounterId: encounterId, close: close),
               ],
@@ -305,7 +354,10 @@ class _BarButton extends StatelessWidget {
         borderRadius: palette.br,
         child: Container(
           constraints: BoxConstraints(minWidth: expand ? 0 : 52),
-          padding: EdgeInsets.symmetric(horizontal: expand ? 0 : 4, vertical: 4),
+          padding: EdgeInsets.symmetric(
+            horizontal: expand ? 0 : 4,
+            vertical: 4,
+          ),
           margin: expand
               ? const EdgeInsets.symmetric(horizontal: 1, vertical: 2)
               : null,
@@ -313,7 +365,8 @@ class _BarButton extends StatelessWidget {
             color: active ? palette.tabIndicator.withValues(alpha: 0.18) : null,
             borderRadius: palette.br,
             border: Border.all(
-                color: active ? palette.tabIndicator : Colors.transparent),
+              color: active ? palette.tabIndicator : Colors.transparent,
+            ),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -321,11 +374,16 @@ class _BarButton extends StatelessWidget {
             children: [
               Icon(icon, size: 20, color: color),
               const SizedBox(height: 2),
-              Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: expand ? 10 : 11, color: color, height: 1.1)),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: expand ? 10 : 11,
+                  color: color,
+                  height: 1.1,
+                ),
+              ),
             ],
           ),
         ),
@@ -341,23 +399,24 @@ class _BarMenu extends StatelessWidget {
   final String label;
   final Widget Function(VoidCallback close) builder;
 
-  const _BarMenu(
-      {required this.icon, required this.label, required this.builder});
+  const _BarMenu({
+    required this.icon,
+    required this.label,
+    required this.builder,
+  });
 
   @override
   Widget build(BuildContext context) {
     final controller = MenuController();
     return MenuAnchor(
       controller: controller,
-      menuChildren: [
-        SizedBox(width: 320, child: builder(controller.close)),
-      ],
+      style: battleMapMenuStyle(Theme.of(context).extension<DmToolColors>()!),
+      menuChildren: [SizedBox(width: 320, child: builder(controller.close))],
       child: _BarButton(
         icon: icon,
         label: label,
         active: false,
-        onTap: () =>
-            controller.isOpen ? controller.close() : controller.open(),
+        onTap: () => controller.isOpen ? controller.close() : controller.open(),
       ),
     );
   }
@@ -375,7 +434,13 @@ class _LockButton extends ConsumerWidget {
     return IconButton(
       tooltip: locked ? l.bmPlayerViewLocked : l.bmPlayerViewFollows,
       isSelected: locked,
-      icon: Icon(locked ? Icons.lock : Icons.lock_open, size: 20),
+      icon: Icon(
+        locked ? Icons.lock : Icons.lock_open,
+        size: 20,
+        color: locked
+            ? Theme.of(context).extension<DmToolColors>()!.tabIndicator
+            : null,
+      ),
       onPressed: () => ref
           .read(projectionControllerProvider.notifier)
           .setBattleMapLocked(projection.id, !locked),
@@ -387,79 +452,38 @@ class _LockButton extends ConsumerWidget {
 // Menu panels (shared by the desktop menus and the phone sheet)
 // ===========================================================================
 
-class _Row extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String? detail;
-  final VoidCallback? onTap;
-
-  const _Row(
-      {required this.icon,
-      required this.label,
-      required this.onTap,
-      this.detail});
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-        dense: true,
-        visualDensity: VisualDensity.compact,
-        leading: Icon(icon, size: 20),
-        title: Text(label),
-        subtitle: detail == null ? null : Text(detail!),
-        enabled: onTap != null,
-        onTap: onTap,
-      );
-}
-
-class _Switch extends StatelessWidget {
-  final String label;
-  final bool value;
-  final ValueChanged<bool>? onChanged;
-
-  const _Switch(
-      {required this.label, required this.value, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) => SwitchListTile(
-        dense: true,
-        visualDensity: VisualDensity.compact,
-        title: Text(label),
-        value: value,
-        onChanged: onChanged,
-      );
-}
-
 class _Stepper extends StatelessWidget {
   final String label;
   final String value;
   final VoidCallback? onMinus;
   final VoidCallback? onPlus;
 
-  const _Stepper(
-      {required this.label,
-      required this.value,
-      required this.onMinus,
-      required this.onPlus});
+  const _Stepper({
+    required this.label,
+    required this.value,
+    required this.onMinus,
+    required this.onPlus,
+  });
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
-        child: Row(
-          children: [
-            Expanded(
-                child: Text(label, style: const TextStyle(fontSize: 13))),
-            IconButton(
-                onPressed: onMinus,
-                icon: const Icon(Icons.remove_circle_outline, size: 20)),
-            SizedBox(
-                width: 44,
-                child: Text(value, textAlign: TextAlign.center)),
-            IconButton(
-                onPressed: onPlus,
-                icon: const Icon(Icons.add_circle_outline, size: 20)),
-          ],
-        ),
-      );
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).extension<DmToolColors>()!.uiPopupText;
+    final style = TextStyle(fontSize: 13, color: color);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 3, 10, 3),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: style)),
+          BattleMapSquareButton(icon: Icons.remove, onPressed: onMinus),
+          SizedBox(
+            width: 44,
+            child: Text(value, textAlign: TextAlign.center, style: style),
+          ),
+          BattleMapSquareButton(icon: Icons.add, onPressed: onPlus),
+        ],
+      ),
+    );
+  }
 }
 
 class _MapPanel extends ConsumerWidget {
@@ -471,11 +495,12 @@ class _MapPanel extends ConsumerWidget {
   final WidgetRef outerRef;
   final VoidCallback close;
 
-  const _MapPanel(
-      {required this.encounterId,
-      required this.outer,
-      required this.outerRef,
-      required this.close});
+  const _MapPanel({
+    required this.encounterId,
+    required this.outer,
+    required this.outerRef,
+    required this.close,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -490,22 +515,25 @@ class _MapPanel extends ConsumerWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _Row(
-            icon: Icons.map_outlined,
-            label: l.bmOpenMapImage,
-            onTap: () => pick(add: false)),
-        _Row(
-            icon: Icons.add_photo_alternate_outlined,
-            label: l.bmAddMap,
-            detail: l.bmAddMapTooltip,
-            onTap: () => pick(add: true)),
-        _Row(
-            icon: Icons.fit_screen,
-            label: l.bmFit,
-            onTap: () {
-              notifier.resetView();
-              close();
-            }),
+        BattleMapMenuRow(
+          icon: Icons.map_outlined,
+          label: l.bmOpenMapImage,
+          onTap: () => pick(add: false),
+        ),
+        BattleMapMenuRow(
+          icon: Icons.add_photo_alternate_outlined,
+          label: l.bmAddMap,
+          detail: l.bmAddMapTooltip,
+          onTap: () => pick(add: true),
+        ),
+        BattleMapMenuRow(
+          icon: Icons.fit_screen,
+          label: l.bmFit,
+          onTap: () {
+            notifier.resetView();
+            close();
+          },
+        ),
       ],
     );
   }
@@ -520,7 +548,9 @@ class _GridPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context)!;
-    final s = ref.watch(battleMapProvider(encounterId).select((s) => (
+    final s = ref.watch(
+      battleMapProvider(encounterId).select(
+        (s) => (
           visible: s.gridVisible,
           coords: s.gridCoordinates,
           snap: s.gridSnap,
@@ -530,39 +560,47 @@ class _GridPanel extends ConsumerWidget {
           height: s.canvasHeight,
           feet: s.feetPerCell,
           diagonal: s.diagonalRule,
-        )));
+        ),
+      ),
+    );
     final notifier = ref.read(battleMapProvider(encounterId).notifier);
     final across = s.width / s.cell;
+    final palette = Theme.of(context).extension<DmToolColors>()!;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Switch(
-            label: l.bmShowGrid,
-            value: s.visible,
-            onChanged: notifier.setGridVisible),
-        _Switch(
-            label: l.bmCoordinates,
-            value: s.coords,
-            onChanged: s.visible ? notifier.setGridCoordinates : null),
-        _Switch(
-            label: l.bmSnapToGrid,
-            value: s.snap,
-            onChanged: notifier.setGridSnap),
-        _Row(
-            icon: Icons.grid_4x4,
-            label: l.bmAlignGrid,
-            detail: l.bmAlignHint,
-            onTap: () {
-              close();
-              notifier.setTool(BattleMapTool.gridAlign);
-            }),
+        BattleMapCheckRow(
+          label: l.bmShowGrid,
+          value: s.visible,
+          onChanged: notifier.setGridVisible,
+        ),
+        BattleMapCheckRow(
+          label: l.bmCoordinates,
+          value: s.coords,
+          onChanged: s.visible ? notifier.setGridCoordinates : null,
+        ),
+        BattleMapCheckRow(
+          label: l.bmSnapToGrid,
+          value: s.snap,
+          onChanged: notifier.setGridSnap,
+        ),
+        BattleMapMenuRow(
+          icon: Icons.grid_4x4,
+          label: l.bmAlignGrid,
+          detail: l.bmAlignHint,
+          onTap: () {
+            close();
+            notifier.setTool(BattleMapTool.gridAlign);
+          },
+        ),
         _Stepper(
           label:
               '${l.bmSquaresAcross}  (× ${(s.height / s.cell).toStringAsFixed(1)})',
           value: across.toStringAsFixed(
-              (across - across.round()).abs() < 0.05 ? 0 : 1),
+            (across - across.round()).abs() < 0.05 ? 0 : 1,
+          ),
           onMinus: across > 1.5
               ? () => notifier.setGridColumns(across.round() - 1.0)
               : null,
@@ -573,7 +611,8 @@ class _GridPanel extends ConsumerWidget {
         _Stepper(
           label: l.bmSquareSize,
           value: s.cell.toStringAsFixed(
-              (s.cell - s.cell.round()).abs() < 0.05 ? 0 : 1),
+            (s.cell - s.cell.round()).abs() < 0.05 ? 0 : 1,
+          ),
           onMinus: s.cell > 10
               ? () => notifier.setGridSize(s.cell.round() - 1)
               : null,
@@ -584,29 +623,35 @@ class _GridPanel extends ConsumerWidget {
         _Stepper(
           label: l.bmFeetPerCell,
           value: '${s.feet}',
-          onMinus:
-              s.feet > 1 ? () => notifier.setFeetPerCell(s.feet - 1) : null,
-          onPlus:
-              s.feet < 100 ? () => notifier.setFeetPerCell(s.feet + 1) : null,
+          onMinus: s.feet > 1
+              ? () => notifier.setFeetPerCell(s.feet - 1)
+              : null,
+          onPlus: s.feet < 100
+              ? () => notifier.setFeetPerCell(s.feet + 1)
+              : null,
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l.bmDiagonalRule, style: const TextStyle(fontSize: 13)),
+              Text(
+                l.bmDiagonalRule,
+                style: TextStyle(fontSize: 13, color: palette.uiPopupText),
+              ),
               const SizedBox(height: 4),
-              SegmentedButton<int>(
-                showSelectedIcon: false,
-                segments: [
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: [
                   for (final r in DiagonalRule.values)
-                    ButtonSegment(
-                        value: r.index,
-                        label: Text(diagonalRuleLabel(r),
-                            style: const TextStyle(fontSize: 12))),
+                    BattleMapChip(
+                      label: diagonalRuleLabel(r),
+                      color: palette.uiPopupText,
+                      selected: diagonalRuleFromInt(s.diagonal) == r,
+                      onTap: () => notifier.setDiagonalRule(r.index),
+                    ),
                 ],
-                selected: {diagonalRuleFromInt(s.diagonal).index},
-                onSelectionChanged: (v) => notifier.setDiagonalRule(v.first),
               ),
             ],
           ),
@@ -628,56 +673,67 @@ class _PlayersPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context)!;
-    final s = ref.watch(battleMapProvider(encounterId).select((s) => (
+    final s = ref.watch(
+      battleMapProvider(encounterId).select(
+        (s) => (
           hp: s.showAllHp,
           hud: s.hideTokenHud,
           token: s.tokenSize,
           cell: s.cellSize,
-        )));
+        ),
+      ),
+    );
     final notifier = ref.read(battleMapProvider(encounterId).notifier);
     final proj = _projectionOf(ref, encounterId);
     final cells = s.token / s.cell;
+    final palette = Theme.of(context).extension<DmToolColors>()!;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (withCast)
-          _Row(
-              icon: Icons.cast,
-              label: l.bmShowPlayers,
-              onTap: () => _castToPlayers(context, ref, encounterId)),
+          BattleMapMenuRow(
+            icon: Icons.cast,
+            label: l.bmShowPlayers,
+            onTap: () => _castToPlayers(context, ref, encounterId),
+          ),
         if (withCast && proj != null)
-          _Switch(
+          BattleMapCheckRow(
             label: l.bmLockPlayerView,
             value: proj.viewportLocked,
             onChanged: (v) => ref
                 .read(projectionControllerProvider.notifier)
                 .setBattleMapLocked(proj.id, v),
           ),
-        _Switch(
-            label: l.bmPlayersSeeMonsterHp,
-            value: s.hp,
-            onChanged: notifier.setShowAllHp),
-        _Switch(
-            label: l.bmPlayersSeeBars,
-            value: !s.hud,
-            onChanged: (v) => notifier.setHideTokenHud(!v)),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-          child: Text(
-              '${l.bmTokenSize}: ${l.bmCells(cells.toStringAsFixed(2))}',
-              style: const TextStyle(fontSize: 13)),
+        BattleMapCheckRow(
+          label: l.bmPlayersSeeMonsterHp,
+          value: s.hp,
+          onChanged: notifier.setShowAllHp,
         ),
-        Slider(
-          value: cells.clamp(0.25, 6.0),
-          min: 0.25,
-          max: 6,
-          divisions: 23,
-          onChanged: (v) =>
-              notifier.setGlobalTokenSize((v * s.cell).round()),
-          // Kept even if no token is moved afterwards.
-          onChangeEnd: (_) => notifier.persistTokenPositions(),
+        BattleMapCheckRow(
+          label: l.bmPlayersSeeBars,
+          value: !s.hud,
+          onChanged: (v) => notifier.setHideTokenHud(!v),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+          child: Text(
+            '${l.bmTokenSize}: ${l.bmCells(cells.toStringAsFixed(2))}',
+            style: TextStyle(fontSize: 13, color: palette.uiPopupText),
+          ),
+        ),
+        SliderTheme(
+          data: battleMapSliderTheme(palette),
+          child: Slider(
+            value: cells.clamp(0.25, 6.0),
+            min: 0.25,
+            max: 6,
+            divisions: 23,
+            onChanged: (v) => notifier.setGlobalTokenSize((v * s.cell).round()),
+            // Kept even if no token is moved afterwards.
+            onChangeEnd: (_) => notifier.persistTokenPositions(),
+          ),
         ),
       ],
     );
@@ -694,41 +750,47 @@ class _ClearPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context)!;
     final layer = ref.watch(
-        battleMapProvider(encounterId).select((s) => s.activeLayer));
+      battleMapProvider(encounterId).select((s) => s.activeLayer),
+    );
     final notifier = ref.read(battleMapProvider(encounterId).notifier);
     final onLayer = l.bmOnLayer(_layerName(layer, l));
     VoidCallback then(VoidCallback action) => () {
-          action();
-          close();
-        };
+      action();
+      close();
+    };
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _Row(
-            icon: Icons.cleaning_services_outlined,
-            label: l.bmClearPen,
-            detail: onLayer,
-            onTap: then(() => notifier.clearAnnotation(layer: layer))),
-        _Row(
-            icon: Icons.straighten_outlined,
-            label: l.bmClearMeasure,
-            detail: onLayer,
-            onTap: then(() => notifier.clearMeasurements(layer: layer))),
-        _Row(
-            icon: Icons.format_shapes_outlined,
-            label: l.bmClearShapeItems,
-            detail: onLayer,
-            onTap: then(() => notifier.clearShapes(layer: layer))),
-        _Row(
-            icon: Icons.route_outlined,
-            label: l.bmClearTrailItems,
-            onTap: then(notifier.clearTokenMoves)),
-        _Row(
-            icon: Icons.delete_sweep_outlined,
-            label: l.bmClearEverything,
-            detail: l.bmClearEverythingHint,
-            onTap: then(notifier.clearAll)),
+        BattleMapMenuRow(
+          icon: Icons.cleaning_services_outlined,
+          label: l.bmClearPen,
+          detail: onLayer,
+          onTap: then(() => notifier.clearAnnotation(layer: layer)),
+        ),
+        BattleMapMenuRow(
+          icon: Icons.straighten_outlined,
+          label: l.bmClearMeasure,
+          detail: onLayer,
+          onTap: then(() => notifier.clearMeasurements(layer: layer)),
+        ),
+        BattleMapMenuRow(
+          icon: Icons.format_shapes_outlined,
+          label: l.bmClearShapeItems,
+          detail: onLayer,
+          onTap: then(() => notifier.clearShapes(layer: layer)),
+        ),
+        BattleMapMenuRow(
+          icon: Icons.route_outlined,
+          label: l.bmClearTrailItems,
+          onTap: then(notifier.clearTokenMoves),
+        ),
+        BattleMapMenuRow(
+          icon: Icons.delete_sweep_outlined,
+          label: l.bmClearEverything,
+          detail: l.bmClearEverythingHint,
+          onTap: then(notifier.clearAll),
+        ),
       ],
     );
   }
@@ -747,78 +809,112 @@ class BattleMapOptions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final l = L10n.of(context)!;
-    final s = ref.watch(battleMapProvider(encounterId).select((s) => (
+    final s = ref.watch(
+      battleMapProvider(encounterId).select(
+        (s) => (
           tool: s.activeTool,
           layer: s.activeLayer,
           fog: s.fogShape,
           squares: s.alignSquares,
           cell: s.cellSize,
           image: s.selectedImage,
-        )));
+        ),
+      ),
+    );
     final notifier = ref.read(battleMapProvider(encounterId).notifier);
 
-    Widget chip(IconData icon, String label, VoidCallback onTap,
-            {bool selected = false}) =>
-        _Chip(icon: icon, label: label, onTap: onTap, selected: selected);
+    Widget chip(
+      IconData icon,
+      String label,
+      VoidCallback onTap, {
+      bool selected = false,
+      Color? color,
+    }) => BattleMapChip(
+      icon: icon,
+      label: label,
+      onTap: onTap,
+      selected: selected,
+      color: color,
+    );
 
     Widget gap() => Container(
-        width: 1,
-        height: 24,
-        color: palette.sidebarDivider,
-        margin: const EdgeInsets.symmetric(horizontal: 4));
+      width: 1,
+      height: 24,
+      color: palette.sidebarDivider,
+      margin: const EdgeInsets.symmetric(horizontal: 4),
+    );
 
     Widget layerPicker() => PopupMenuButton<ShapeLayer>(
-          tooltip: l.bmShapeLayer,
-          onSelected: notifier.setActiveLayer,
-          itemBuilder: (_) => [
-            for (final layer in ShapeLayer.values)
-              CheckedPopupMenuItem(
-                value: layer,
-                checked: layer == s.layer,
-                child: Text(_layerName(layer, l)),
-              ),
-          ],
-          child: _ChipFace(
-              icon: s.layer == ShapeLayer.gm
-                  ? Icons.visibility_off_outlined
-                  : Icons.layers_outlined,
-              label: _layerName(s.layer, l),
-              selected: s.layer == ShapeLayer.gm),
-        );
+      tooltip: l.bmShapeLayer,
+      onSelected: notifier.setActiveLayer,
+      itemBuilder: (_) => [
+        for (final layer in ShapeLayer.values)
+          CheckedPopupMenuItem(
+            value: layer,
+            checked: layer == s.layer,
+            child: Text(_layerName(layer, l)),
+          ),
+      ],
+      child: BattleMapChip(
+        icon: s.layer == ShapeLayer.gm
+            ? Icons.visibility_off_outlined
+            : Icons.layers_outlined,
+        label: _layerName(s.layer, l),
+        selected: s.layer == ShapeLayer.gm,
+      ),
+    );
 
     Widget color() => PenColorButton(
-        color: notifier.drawColor,
-        palette: palette,
-        tooltip: l.bmDrawColor,
-        swatchSize: 18);
+      color: notifier.drawColor,
+      palette: palette,
+      tooltip: l.bmDrawColor,
+      swatchSize: 18,
+    );
 
     final image = s.image;
     final List<Widget> items;
     if (s.tool == BattleMapTool.navigate) {
       if (image == null) return const SizedBox.shrink();
       items = [
-        chip(image.hidden ? Icons.visibility : Icons.visibility_off,
-            image.hidden ? l.bmReveal : l.bmHide,
-            () => notifier.toggleImageHidden(image.id),
-            selected: image.hidden),
-        chip(image.locked ? Icons.lock : Icons.lock_open,
-            image.locked ? l.bmUnlock : l.bmLock,
-            () => notifier.toggleImageLocked(image.id),
-            selected: image.locked),
-        chip(Icons.flip_to_front, l.bmFront,
-            () => notifier.bringImageToFront(image.id)),
-        chip(Icons.copy, l.bmDuplicate,
-            () => notifier.duplicateImage(image.id)),
-        chip(Icons.delete_outline, l.bmDeleteImage,
-            () => notifier.deleteImage(image.id)),
+        chip(
+          image.hidden ? Icons.visibility : Icons.visibility_off,
+          image.hidden ? l.bmReveal : l.bmHide,
+          () => notifier.toggleImageHidden(image.id),
+          selected: image.hidden,
+        ),
+        chip(
+          image.locked ? Icons.lock : Icons.lock_open,
+          image.locked ? l.bmUnlock : l.bmLock,
+          () => notifier.toggleImageLocked(image.id),
+          selected: image.locked,
+        ),
+        chip(
+          Icons.flip_to_front,
+          l.bmFront,
+          () => notifier.bringImageToFront(image.id),
+        ),
+        chip(
+          Icons.copy,
+          l.bmDuplicate,
+          () => notifier.duplicateImage(image.id),
+        ),
+        chip(
+          Icons.delete_outline,
+          l.bmDeleteImage,
+          () => notifier.deleteImage(image.id),
+          color: palette.dangerBtnBg,
+        ),
         chip(Icons.check, l.bmDone, () => notifier.selectImage(null)),
       ];
     } else if (_measureTools.contains(s.tool)) {
       items = [
         for (final t in _measureTools)
-          chip(battleMapToolLook(t, l).$1, battleMapToolLook(t, l).$2,
-              () => notifier.setTool(t),
-              selected: s.tool == t),
+          chip(
+            battleMapToolLook(t, l).$1,
+            battleMapToolLook(t, l).$2,
+            () => notifier.setTool(t),
+            selected: s.tool == t,
+          ),
         gap(),
         color(),
         layerPicker(),
@@ -826,9 +922,12 @@ class BattleMapOptions extends ConsumerWidget {
     } else if (_drawTools.contains(s.tool)) {
       items = [
         for (final t in _drawTools)
-          chip(battleMapToolLook(t, l).$1, battleMapToolLook(t, l).$2,
-              () => notifier.setTool(t),
-              selected: s.tool == t),
+          chip(
+            battleMapToolLook(t, l).$1,
+            battleMapToolLook(t, l).$2,
+            () => notifier.setTool(t),
+            selected: s.tool == t,
+          ),
         gap(),
         color(),
         layerPicker(),
@@ -837,155 +936,117 @@ class BattleMapOptions extends ConsumerWidget {
         s.tool == BattleMapTool.fogErase) {
       items = [
         for (final t in const [BattleMapTool.fogErase, BattleMapTool.fogAdd])
-          chip(battleMapToolLook(t, l).$1, battleMapToolLook(t, l).$2,
-              () => notifier.setTool(t),
-              selected: s.tool == t),
+          chip(
+            battleMapToolLook(t, l).$1,
+            battleMapToolLook(t, l).$2,
+            () => notifier.setTool(t),
+            selected: s.tool == t,
+          ),
         gap(),
-        chip(Icons.gesture, l.bmFogFree,
-            () => notifier.setFogShape(FogShape.free),
-            selected: s.fog == FogShape.free),
-        chip(Icons.crop_square, l.bmRectangle,
-            () => notifier.setFogShape(FogShape.rect),
-            selected: s.fog == FogShape.rect),
-        chip(Icons.circle_outlined, l.bmCircle,
-            () => notifier.setFogShape(FogShape.circle),
-            selected: s.fog == FogShape.circle),
+        chip(
+          Icons.gesture,
+          l.bmFogFree,
+          () => notifier.setFogShape(FogShape.free),
+          selected: s.fog == FogShape.free,
+        ),
+        chip(
+          Icons.crop_square,
+          l.bmRectangle,
+          () => notifier.setFogShape(FogShape.rect),
+          selected: s.fog == FogShape.rect,
+        ),
+        chip(
+          Icons.circle_outlined,
+          l.bmCircle,
+          () => notifier.setFogShape(FogShape.circle),
+          selected: s.fog == FogShape.circle,
+        ),
         gap(),
         chip(Icons.cloud_queue, l.bmCoverAll, () => notifier.fillFog()),
-        chip(Icons.wb_sunny_outlined, l.bmRevealAll,
-            () => notifier.clearFog()),
+        chip(Icons.wb_sunny_outlined, l.bmRevealAll, () => notifier.clearFog()),
       ];
     } else {
       // Grid alignment.
-      Widget stepper(String label, String value, VoidCallback onMinus,
-              VoidCallback onPlus) =>
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(label, style: const TextStyle(fontSize: 12)),
-            IconButton(
-                visualDensity: VisualDensity.compact,
-                onPressed: onMinus,
-                icon: const Icon(Icons.remove_circle_outline, size: 18)),
-            Text(value, style: const TextStyle(fontSize: 12)),
-            IconButton(
-                visualDensity: VisualDensity.compact,
-                onPressed: onPlus,
-                icon: const Icon(Icons.add_circle_outline, size: 18)),
-          ]);
-      Widget arrow(IconData icon, Offset delta) => IconButton(
-          visualDensity: VisualDensity.compact,
-          tooltip: l.bmShiftGrid,
-          onPressed: () => notifier.nudgeGrid(delta),
-          icon: Icon(icon, size: 18));
+      final text = TextStyle(fontSize: 12, color: palette.uiFloatingText);
+      Widget stepper(
+        String label,
+        String value,
+        VoidCallback onMinus,
+        VoidCallback onPlus,
+      ) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, style: text),
+          const SizedBox(width: 4),
+          BattleMapSquareButton(icon: Icons.remove, onPressed: onMinus),
+          const SizedBox(width: 4),
+          Text(value, style: text),
+          const SizedBox(width: 4),
+          BattleMapSquareButton(icon: Icons.add, onPressed: onPlus),
+        ],
+      );
+      Widget arrow(IconData icon, Offset delta) => BattleMapSquareButton(
+        icon: icon,
+        tooltip: l.bmShiftGrid,
+        onPressed: () => notifier.nudgeGrid(delta),
+      );
       items = [
         stepper(
-            l.bmSquaresInBox,
-            '${s.squares}',
-            () => notifier.setAlignSquares(s.squares - 1),
-            () => notifier.setAlignSquares(s.squares + 1)),
+          l.bmSquaresInBox,
+          '${s.squares}',
+          () => notifier.setAlignSquares(s.squares - 1),
+          () => notifier.setAlignSquares(s.squares + 1),
+        ),
         gap(),
-        Text(l.bmShiftGrid, style: const TextStyle(fontSize: 12)),
+        Text(l.bmShiftGrid, style: text),
         arrow(Icons.arrow_back, const Offset(-1, 0)),
         arrow(Icons.arrow_upward, const Offset(0, -1)),
         arrow(Icons.arrow_downward, const Offset(0, 1)),
         arrow(Icons.arrow_forward, const Offset(1, 0)),
         gap(),
-        stepper(l.bmSquareSizeShort, s.cell.toStringAsFixed(1),
-            () => notifier.nudgeCell(-0.25), () => notifier.nudgeCell(0.25)),
+        stepper(
+          l.bmSquareSizeShort,
+          s.cell.toStringAsFixed(1),
+          () => notifier.nudgeCell(-0.25),
+          () => notifier.nudgeCell(0.25),
+        ),
         gap(),
         chip(Icons.restart_alt, l.bmResetGrid, notifier.resetAlignment),
-        chip(Icons.check, l.bmDone,
-            () => notifier.setTool(BattleMapTool.navigate),
-            selected: true),
+        chip(
+          Icons.check,
+          l.bmDone,
+          () => notifier.setTool(BattleMapTool.navigate),
+          selected: true,
+        ),
       ];
     }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Material(
-          color: palette.tabBg.withValues(alpha: 0.96),
-          elevation: 4,
-          borderRadius: palette.br,
-          child: Padding(
-            padding: const EdgeInsets.all(4),
-            // Wraps: nothing hides off screen on a narrow phone.
-            child: Wrap(
-              spacing: 2,
-              runSpacing: 2,
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: items,
-            ),
+        BattleMapFloating(
+          // Wraps: nothing hides off screen on a narrow phone.
+          child: Wrap(
+            spacing: 2,
+            runSpacing: 2,
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: items,
           ),
         ),
         if (s.tool == BattleMapTool.gridAlign)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Material(
-              color: Colors.black.withValues(alpha: 0.7),
-              borderRadius: palette.br,
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: Text(l.bmAlignHint,
-                    textAlign: TextAlign.center,
-                    style:
-                        const TextStyle(color: Colors.white, fontSize: 12)),
+            child: BattleMapFloating(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Text(
+                l.bmAlignHint,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: palette.uiFloatingText, fontSize: 12),
               ),
             ),
           ),
       ],
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _Chip(
-      {required this.icon,
-      required this.label,
-      required this.onTap,
-      required this.selected});
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
-        borderRadius: Theme.of(context).extension<DmToolColors>()!.br,
-        child: _ChipFace(icon: icon, label: label, selected: selected),
-      );
-}
-
-class _ChipFace extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool selected;
-
-  const _ChipFace(
-      {required this.icon, required this.label, required this.selected});
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = Theme.of(context).extension<DmToolColors>()!;
-    final color = selected ? palette.tabIndicator : palette.tabText;
-    return Container(
-      height: 36,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: selected ? palette.tabIndicator.withValues(alpha: 0.18) : null,
-        borderRadius: palette.br,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 17, color: color),
-          const SizedBox(width: 4),
-          Text(label, style: TextStyle(fontSize: 12, color: color)),
-        ],
-      ),
     );
   }
 }
@@ -1000,15 +1061,17 @@ class BattleMapCastButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final casting = _projectionOf(ref, encounterId) != null;
-    return Material(
-      color: palette.tabBg.withValues(alpha: 0.9),
-      shape: const CircleBorder(),
-      elevation: 3,
-      child: IconButton(
-        tooltip: L10n.of(context)!.bmShowPlayers,
-        icon: Icon(casting ? Icons.cast_connected : Icons.cast, size: 22),
-        color: casting ? palette.tabIndicator : palette.tabText,
-        onPressed: () => _castToPlayers(context, ref, encounterId),
+    // As big as the dice button under it.
+    return SizedBox.square(
+      dimension: kFabSize,
+      child: BattleMapFloating(
+        padding: EdgeInsets.zero,
+        child: IconButton(
+          tooltip: L10n.of(context)!.bmShowPlayers,
+          icon: Icon(casting ? Icons.cast_connected : Icons.cast, size: 22),
+          color: casting ? palette.tabIndicator : palette.uiFloatingText,
+          onPressed: () => _castToPlayers(context, ref, encounterId),
+        ),
       ),
     );
   }

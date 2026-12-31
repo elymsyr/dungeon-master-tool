@@ -26,6 +26,7 @@ import '../../dialogs/entity_selector_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/battle_map/battle_map_controls.dart';
+import '../../widgets/battle_map/battle_map_style.dart';
 import '../../widgets/condition_badge.dart';
 import '../../widgets/hp_bar.dart';
 import '../../widgets/markdown_text_area.dart';
@@ -130,13 +131,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               child: Consumer(builder: (context, ref, _) {
                 final round = ref.watch(combatProvider.select((s) => s.activeEncounter?.round ?? 1));
                 // Its own backdrop: the buttons stay readable over a bright map.
-                return Material(
-                  color: palette.tabBg.withValues(alpha: 0.92),
-                  borderRadius: palette.br,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: _buildCombatBar(palette, round, open: open, phone: phone),
-                  ),
+                return BattleMapFloating(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: _buildCombatBar(palette, round, open: open, phone: phone),
                 );
               }),
             ),
@@ -563,6 +560,35 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     return null;
   }
 
+  /// The conditions column is often narrower than its name: show an icon then,
+  /// rather than a cut-off word.
+  Widget _conditionsHeader(DmToolColors palette, String label) {
+    final style = TextStyle(
+        fontSize: 10, fontWeight: FontWeight.w600, color: palette.tabText);
+    return LayoutBuilder(builder: (context, constraints) {
+      final painter = TextPainter(
+        text: TextSpan(
+            text: label,
+            style: DefaultTextStyle.of(context).style.merge(style)),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final fits = painter.width <= constraints.maxWidth;
+      painter.dispose();
+      return fits
+          ? Text(label, maxLines: 1, style: style)
+          : Tooltip(
+              message: label,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Icon(Icons.label_outline,
+                    size: 12, color: palette.tabText),
+              ),
+            );
+    });
+  }
+
   Widget _buildCombatTable(DmToolColors palette, Encounter enc) {
     final l10n = L10n.of(context)!;
     // `watch` (not `read`) so the table rebuilds when the lazy template
@@ -595,10 +621,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                   // give it `Expanded` so the badges have room to wrap.
                   return Expanded(
                     flex: 2,
-                    child: Text(col.label.isEmpty ? l10n.sessionConditions : col.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: palette.tabText)),
+                    child: _conditionsHeader(palette,
+                        col.label.isEmpty ? l10n.sessionConditions : col.label),
                   );
                 }
                 return SizedBox(
@@ -608,7 +632,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               }),
               if (!hasConditions) ...[
                 const SizedBox(width: 8),
-                Expanded(flex: 2, child: Text(l10n.sessionConditions, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: palette.tabText))),
+                Expanded(flex: 2, child: _conditionsHeader(palette, l10n.sessionConditions)),
               ],
               const SizedBox(width: 28),
             ],
@@ -1583,6 +1607,25 @@ class _SessionChatState extends ConsumerState<_SessionChat> {
     return true;
   }
 
+  InputDecoration _quickLogDecoration(BuildContext context, String hint) {
+    final palette = Theme.of(context).extension<DmToolColors>()!;
+    final border = OutlineInputBorder(
+      borderRadius: palette.br,
+      borderSide: BorderSide(color: palette.uiFloatingBorder),
+    );
+    return InputDecoration(
+      hintText: hint,
+      isDense: true,
+      filled: true,
+      fillColor: palette.uiFloatingBg,
+      hintStyle: TextStyle(
+          fontSize: 11,
+          color: palette.uiFloatingText.withValues(alpha: 0.7)),
+      enabledBorder: border,
+      focusedBorder: border,
+    );
+  }
+
   void _send(String _) {
     final text = _input.text.trim();
     if (text.isEmpty) return;
@@ -1630,7 +1673,9 @@ class _SessionChatState extends ConsumerState<_SessionChat> {
               controller: _input,
               focusNode: _focus,
               maxLines: 1,
-              decoration: InputDecoration(hintText: l10n.sessionQuickLogHint, isDense: true),
+              // Sits on the map: the floating controls' surface, not the
+              // app's see-through field.
+              decoration: _quickLogDecoration(context, l10n.sessionQuickLogHint),
               textStyle: const TextStyle(fontSize: 11),
               onSubmitted: _send,
             ),

@@ -1565,3 +1565,4 @@ Kullanıcı gözlemi: "elle oluşturulan karakterde Resolved Grants alanı hiç 
 - 2026-12-31 — Yeni logo: uygulama simgesi (goblin gözü + d20) tüm platform ikonlarında, sade amblem `assets/app_icon_transparent.png`'de (artık kare). İkonlar `flutter_launcher_icons` ile değil doğrudan üretildi; iOS ve maskable simgeler tam dolu. [[pubspec]]
 - 2026-12-31 — Uygulama içi logo artık sade amblem değil, uygulama simgesinin yuvarlatılmış karesi (`assets/app_icon_transparent.png`); üst çubuklarda 30, açılış ekranlarında 140.
 - 2026-12-31 — Battle Map: ızgara hizalama (kesirli kare + kaydırma), haritaya görsel ekleme/gizleme (`map-image` kategorisi), geri alma, kare/daire sis, tek düğme düzeni (`battle_map_controls.dart`; eski üç araç çubuğu dosyası silindi), snapshot `_v` 7.
+- 2026-12-31 — Battle Map arayüzü uygulama temasına çekildi: ortak stil `widgets/battle_map/battle_map_style.dart` (popup renkli menüler, onay kutuları, küçük kenarlıklı düğmeler, yüzen yüzeyler).

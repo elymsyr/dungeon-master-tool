@@ -546,6 +546,7 @@ class BattleMapForegroundPainter extends CustomPainter {
   final BattleMapState mapState;
   final ValueNotifier<ViewTransform> viewTransform;
   final BattleMapNotifier notifier;
+  final DmToolColors palette;
 
   final Paint _fill = Paint()..style = PaintingStyle.fill;
   final Paint _stroke = Paint()
@@ -553,6 +554,7 @@ class BattleMapForegroundPainter extends CustomPainter {
     ..strokeWidth = 2;
 
   BattleMapForegroundPainter({
+    required this.palette,
     required this.mapState,
     required this.viewTransform,
     required this.notifier,
@@ -652,14 +654,20 @@ class BattleMapForegroundPainter extends CustomPainter {
     for (final image in mapState.images) {
       if (!image.hidden) continue;
       final at = image.center * vt.scale + vt.panOffset;
-      canvas.drawCircle(at, 12, Paint()..color = const Color(0xCC000000));
+      canvas.drawCircle(at, 12, Paint()..color = palette.uiFloatingBg);
+      canvas.drawCircle(
+          at,
+          12,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..color = palette.uiFloatingBorder);
       final icon = TextPainter(
         text: TextSpan(
           text: String.fromCharCode(Icons.visibility_off.codePoint),
           style: TextStyle(
             fontFamily: Icons.visibility_off.fontFamily,
             fontSize: 15,
-            color: Colors.white,
+            color: palette.uiFloatingText,
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -673,7 +681,7 @@ class BattleMapForegroundPainter extends CustomPainter {
     final line = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
-      ..color = const Color(0xFF40C4FF);
+      ..color = palette.tabIndicator;
     canvas.drawPath(Path()..addPolygon(h.corners, true), line);
     if (sel.locked) return;
     canvas.drawLine(h.top, h.rotate, line);

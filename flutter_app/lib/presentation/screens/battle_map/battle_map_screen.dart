@@ -20,6 +20,8 @@ import '../../dialogs/add_condition_dialog.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../../core/utils/screen_type.dart';
 import '../../widgets/battle_map/battle_map_controls.dart';
+import '../../widgets/dice/dice_fab.dart';
+import '../../widgets/battle_map/battle_map_style.dart';
 import '../../widgets/battle_map/map_image_library.dart';
 import '../../utils/stroke_path.dart';
 import '../../widgets/battle_map/token_widget.dart';
@@ -256,6 +258,7 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
                           child: CustomPaint(
                             size: canvasSize,
                             painter: BattleMapForegroundPainter(
+                              palette: palette,
                               mapState: mapState,
                               viewTransform: notifier.viewTransform,
                               notifier: notifier,
@@ -287,7 +290,8 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
                 ),
                 if (phone)
                   Positioned(
-                    right: 8,
+                    // Same column as the dice button below it.
+                    right: kFabMargin,
                     bottom: 8,
                     child:
                         BattleMapCastButton(encounterId: widget.encounterId),
@@ -1126,7 +1130,9 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
 
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => Theme(
+        data: battleMapDialogTheme(context),
+        child: AlertDialog(
         title: Text(L10n.of(context)!.bmTokenSizeMultiplier),
         content: StatefulBuilder(
           builder: (ctx, setDialogState) => Column(
@@ -1152,6 +1158,7 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
             child: Text(L10n.of(context)!.hubFilterApply),
           ),
         ],
+        ),
       ),
     );
   }

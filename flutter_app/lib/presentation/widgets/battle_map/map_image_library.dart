@@ -31,7 +31,9 @@ Future<void> showMapImageLibrary(
   final l10n = L10n.of(context)!;
   final schemaId = ref.read(worldSchemaProvider).schemaId;
   final now = DateTime.now().toUtc().toIso8601String();
-  await ref.read(activeCampaignProvider.notifier).ensureCategory(
+  await ref
+      .read(activeCampaignProvider.notifier)
+      .ensureCategory(
         EntityCategorySchema(
           categoryId: kMapImageCategorySlug,
           schemaId: schemaId,
@@ -51,14 +53,14 @@ Future<void> showMapImageLibrary(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      backgroundColor: Theme.of(context).extension<DmToolColors>()!.tabActiveBg,
       builder: (ctx) => FractionallySizedBox(heightFactor: 0.8, child: library),
     );
   } else {
     await showDialog<void>(
       context: context,
-      builder: (ctx) => Dialog(
-        child: SizedBox(width: 640, height: 520, child: library),
-      ),
+      builder: (ctx) =>
+          Dialog(child: SizedBox(width: 640, height: 520, child: library)),
     );
   }
 }
@@ -86,9 +88,9 @@ class _MapImageLibraryState extends ConsumerState<_MapImageLibrary> {
       return;
     }
     setState(() => _busy = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(L10n.of(context)!.bmImageFailed)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(L10n.of(context)!.bmImageFailed)));
   }
 
   Future<void> _addFromDevice() async {
@@ -97,7 +99,9 @@ class _MapImageLibraryState extends ConsumerState<_MapImageLibrary> {
       allowedExtensions: ['png', 'jpg', 'jpeg', 'bmp', 'webp', 'gif'],
       allowMultiple: true,
     );
-    final files = [for (final f in result?.files ?? const <PlatformFile>[]) ?f.path];
+    final files = [
+      for (final f in result?.files ?? const <PlatformFile>[]) ?f.path,
+    ];
     if (files.isEmpty || !mounted) return;
     final entities = ref.read(entityProvider.notifier);
     final stored = <String>[];
@@ -139,13 +143,21 @@ class _MapImageLibraryState extends ConsumerState<_MapImageLibrary> {
           Row(
             children: [
               Expanded(
-                child: Text(l10n.bmImagesTitle,
-                    style: Theme.of(context).textTheme.titleMedium),
+                child: Text(
+                  l10n.bmImagesTitle,
+                  style: Theme.of(context).dialogTheme.titleTextStyle,
+                ),
               ),
               FilledButton.icon(
                 onPressed: _busy ? null : _addFromDevice,
                 icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
                 label: Text(l10n.bmImagesAdd),
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                tooltip: l10n.btnClose,
+                icon: const Icon(Icons.close, size: 18),
+                onPressed: () => Navigator.of(context).pop(),
               ),
             ],
           ),
@@ -155,7 +167,6 @@ class _MapImageLibraryState extends ConsumerState<_MapImageLibrary> {
               isDense: true,
               prefixIcon: const Icon(Icons.search, size: 18),
               hintText: l10n.bmImagesSearch,
-              border: const OutlineInputBorder(),
             ),
             onChanged: (v) => setState(() => _query = v),
           ),
@@ -166,18 +177,24 @@ class _MapImageLibraryState extends ConsumerState<_MapImageLibrary> {
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
-                      child:
-                          Text(l10n.bmImagesEmpty, textAlign: TextAlign.center),
+                      child: Text(
+                        l10n.bmImagesEmpty,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: palette.sidebarLabelSecondary,
+                        ),
+                      ),
                     ),
                   )
                 : GridView.builder(
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 140,
-                      mainAxisSpacing: 8,
-                      crossAxisSpacing: 8,
-                      childAspectRatio: 0.85,
-                    ),
+                          maxCrossAxisExtent: 140,
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                          childAspectRatio: 0.85,
+                        ),
                     itemCount: cards.length,
                     itemBuilder: (context, i) {
                       final card = cards[i];
@@ -192,7 +209,10 @@ class _MapImageLibraryState extends ConsumerState<_MapImageLibrary> {
                                 padding: const EdgeInsets.all(4),
                                 decoration: BoxDecoration(
                                   color: palette.canvasBg,
-                                  borderRadius: palette.br,
+                                  border: Border.all(
+                                    color: palette.sidebarDivider,
+                                  ),
+                                  borderRadius: palette.cbr,
                                 ),
                                 child: AssetRefImage(
                                   ref: AssetRef(mapImagePathOf(card)!),
@@ -203,10 +223,12 @@ class _MapImageLibraryState extends ConsumerState<_MapImageLibrary> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(card.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12)),
+                            Text(
+                              card.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12),
+                            ),
                           ],
                         ),
                       );

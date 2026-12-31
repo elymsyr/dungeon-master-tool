@@ -49,20 +49,24 @@ Future<void> openBattlemapPicker(
     items: [
       PopupMenuItem(
         value: _PickerSource.device,
-        child: ListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.folder_open),
-          title: Text(L10n.of(context)!.bmPickFromDevice),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.folder_open, size: 16),
+            const SizedBox(width: 10),
+            Flexible(child: Text(L10n.of(context)!.bmPickFromDevice)),
+          ],
         ),
       ),
       PopupMenuItem(
         value: _PickerSource.location,
-        child: ListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.place_outlined),
-          title: Text(L10n.of(context)!.bmPickFromLocations),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.place_outlined, size: 16),
+            const SizedBox(width: 10),
+            Flexible(child: Text(L10n.of(context)!.bmPickFromLocations)),
+          ],
         ),
       ),
     ],
