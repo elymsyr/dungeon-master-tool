@@ -2,13 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'perf/image_cache_size.dart';
 
-/// Renders the project's branded castle icon from
+/// Renders the Behind Goblin eye emblem from
 /// `assets/app_icon_transparent.png` at [size] logical pixels.
 ///
-/// Replaces previous `Icon(Icons.castle)` usages so the brand stays
+/// Used wherever the brand mark appears so it stays
 /// consistent across the app. If [color] is provided, the icon is
-/// tinted via a color filter (useful in places where the old
-/// `Icons.castle` call used `color:` to match the current palette).
+/// tinted via a color filter.
 class AppIconImage extends StatelessWidget {
   final double size;
   final Color? color;
