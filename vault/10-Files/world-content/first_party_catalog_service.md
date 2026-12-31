@@ -5,7 +5,7 @@ path: flutter_app/lib/data/services/first_party_catalog_service.dart
 layer: data
 language: dart
 status: stable
-updated: 2026-09-02
+updated: 2026-12-31
 tags: [file]
 ---
 
@@ -37,7 +37,7 @@ tags: [file]
 
 ## Key Logic / Variables
 - **Fallback chain**: online manifest -> bundled manifest; online gz payload (`gzip.decode` + `utf8.decode`) -> bundled asset. Unlike `SoundpackCatalogService`, this NEVER surfaces `OfflineException` to callers — offline always degrades to the bundled catalog so official packs stay installable without a network.
-- **`kBannerAssetVersion = 2`**: cache-bust int appended as `?v=N`. The worker serves banners `Cache-Control: immutable, max-age=1y` under a stable key, so re-uploaded art would otherwise serve the year-cached old image — bump this on every banner re-crop/re-upload. Banners are NOT bundled (only built-in template/package covers are); offline cards fall back to the icon cover.
+- **`kBannerAssetVersion = 4`**: cache-bust int appended as `?v=N`. The worker serves banners `Cache-Control: immutable, max-age=1y` under a stable key, so re-uploaded art would otherwise serve the year-cached old image — bump this on every banner re-crop/re-upload. Banners are NOT bundled (only built-in template/package covers are); offline cards fall back to the icon cover.
 - HTTP helper `_get` maps `SocketException`/`HandshakeException`/`TimeoutException` -> `OfflineException` internally, non-200 -> `HttpException`; the public methods catch-and-fallback, so the OfflineException never escapes.
 
 ## Notes
