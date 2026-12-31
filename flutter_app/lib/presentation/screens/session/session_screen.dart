@@ -77,7 +77,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       // Buttons sit straight on the map, clear of the phone map bar and the
       // dice button; the log sits above them and the dice button on the right.
       final barBottom = (phone ? kBattleMapMobileToolbarHeight : 0.0) + 8;
-      const barHeight = 40.0;
+      final barHeight = phone ? 36.0 : 40.0;
       final chatWidth = min(constraints.maxWidth - 24, 320.0);
       return Stack(
         children: [
@@ -241,16 +241,21 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
             visualDensity: VisualDensity.compact,
             onPressed: () => setState(() => _encounterOpen = !open),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-            decoration: BoxDecoration(color: palette.featureCardBg, borderRadius: palette.chr),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
               phone ? l10n.sessionRoundShort(round) : l10n.sessionRound(round),
-              style: TextStyle(fontSize: phone ? 11 : 12, fontWeight: FontWeight.bold, color: palette.tabActiveText),
+              style: TextStyle(fontSize: phone ? 11 : 12, fontWeight: FontWeight.bold, color: palette.uiFloatingText),
             ),
           ),
           const SizedBox(width: 6),
           ..._combatButtons(palette, compact: phone),
+          // The phone has no top bar: showing the map to players sits here.
+          if (phone)
+            Consumer(builder: (context, ref, _) {
+              final id = ref.watch(combatProvider.select((s) => s.activeEncounter?.id));
+              return id == null ? const SizedBox.shrink() : BattleMapCastButton(encounterId: id);
+            }),
         ],
       ),
     );
@@ -270,7 +275,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   /// [compact] (phone) drops the labels except on Next.
   List<Widget> _combatButtons(DmToolColors palette, {required bool compact}) {
     final l10n = L10n.of(context)!;
-    final height = compact ? 30.0 : 36.0;
+    final height = compact ? 28.0 : 36.0;
     final text = TextStyle(fontSize: compact ? 11 : 12);
     final compactIcon = IconButton.styleFrom(visualDensity: VisualDensity.compact);
     // A free template without anything to roll has no roll button (V18).
@@ -324,11 +329,11 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         child: compact
             ? null
             : IgnorePointer(
-                child: FilledButton.icon(
+                child: OutlinedButton.icon(
                   onPressed: () {},
                   icon: const Icon(Icons.add_circle_outline, size: 18),
                   label: Text(l10n.sessionAdd, style: text),
-                  style: FilledButton.styleFrom(
+                  style: OutlinedButton.styleFrom(
                     minimumSize: Size(0, height),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                   ),
@@ -1656,7 +1661,8 @@ class _SessionChatState extends ConsumerState<_SessionChat> {
             IgnorePointer(
               ignoring: !active,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 150),
+                // A phone has less map to spare.
+                constraints: BoxConstraints(maxHeight: isPhone(context) ? 72 : 150),
                 child: ListView.builder(
                   reverse: true,
                   shrinkWrap: true,

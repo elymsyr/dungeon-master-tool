@@ -4149,6 +4149,7 @@
   "bmAlignHint": "Draw a box over one or more of the map’s squares",
   "bmSquaresInBox": "Squares in box",
   "bmShiftGrid": "Shift",
+  "bmAdvanced": "Advanced",
   "bmSquareSizeShort": "Size",
   "bmResetGrid": "Reset",
   "bmDone": "Done",

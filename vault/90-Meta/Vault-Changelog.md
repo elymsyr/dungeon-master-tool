@@ -1566,3 +1566,4 @@ Kullanıcı gözlemi: "elle oluşturulan karakterde Resolved Grants alanı hiç 
 - 2026-12-31 — Uygulama içi logo artık sade amblem değil, uygulama simgesinin yuvarlatılmış karesi (`assets/app_icon_transparent.png`); üst çubuklarda 30, açılış ekranlarında 140.
 - 2026-12-31 — Battle Map: ızgara hizalama (kesirli kare + kaydırma), haritaya görsel ekleme/gizleme (`map-image` kategorisi), geri alma, kare/daire sis, tek düğme düzeni (`battle_map_controls.dart`; eski üç araç çubuğu dosyası silindi), snapshot `_v` 7.
 - 2026-12-31 — Battle Map arayüzü uygulama temasına çekildi: ortak stil `widgets/battle_map/battle_map_style.dart` (popup renkli menüler, onay kutuları, küçük kenarlıklı düğmeler, yüzen yüzeyler).
+- 2026-12-31 — Battle Map sadeleştirme: piksel/feet/çapraz/koordinat ayarları "Gelişmiş" altında (`BattleMapAdvanced`); telefonda alt bar 46 px, oyunculara gösterme savaş çubuğunda, zar düğmesi Session sekmesinde barın içinde (`_InMapBarFabLocation`, main_screen).

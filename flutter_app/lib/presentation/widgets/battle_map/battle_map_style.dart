@@ -111,9 +111,9 @@ class BattleMapMenuRow extends StatelessWidget {
         opacity: onTap == null ? 0.4 : 1,
         child: ConstrainedBox(
           // A finger needs more than a pointer does.
-          constraints: BoxConstraints(minHeight: isPhone(context) ? 44 : 32),
+          constraints: BoxConstraints(minHeight: isPhone(context) ? 38 : 32),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: Row(
               children: [
                 SizedBox(
@@ -198,7 +198,7 @@ class BattleMapSquareButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = _paletteOf(context);
-    final size = isPhone(context) ? 32.0 : 24.0;
+    final size = isPhone(context) ? 28.0 : 24.0;
     final button = Opacity(
       opacity: onPressed == null ? 0.35 : 1,
       child: InkWell(
@@ -244,8 +244,8 @@ class BattleMapChip extends StatelessWidget {
         ? palette.tabIndicator
         : (color ?? palette.uiFloatingText);
     final face = Container(
-      height: isPhone(context) ? 36 : 30,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      height: isPhone(context) ? 32 : 30,
+      padding: EdgeInsets.symmetric(horizontal: isPhone(context) ? 6 : 8),
       decoration: BoxDecoration(
         color: selected ? palette.tabIndicator.withValues(alpha: 0.2) : null,
         border: Border.all(
@@ -270,4 +270,37 @@ class BattleMapChip extends StatelessWidget {
         ? face
         : InkWell(onTap: onTap, borderRadius: palette.br, child: face);
   }
+}
+
+/// Fine-tuning most tables never need: folded away until asked for.
+class BattleMapAdvanced extends StatefulWidget {
+  final String label;
+  final List<Widget> children;
+
+  const BattleMapAdvanced({
+    required this.label,
+    required this.children,
+    super.key,
+  });
+
+  @override
+  State<BattleMapAdvanced> createState() => _BattleMapAdvancedState();
+}
+
+class _BattleMapAdvancedState extends State<BattleMapAdvanced> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      BattleMapMenuRow(
+        icon: _open ? Icons.expand_less : Icons.expand_more,
+        label: widget.label,
+        onTap: () => setState(() => _open = !_open),
+      ),
+      if (_open) ...widget.children,
+    ],
+  );
 }

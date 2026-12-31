@@ -20,7 +20,6 @@ import '../../dialogs/add_condition_dialog.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../../core/utils/screen_type.dart';
 import '../../widgets/battle_map/battle_map_controls.dart';
-import '../../widgets/dice/dice_fab.dart';
 import '../../widgets/battle_map/battle_map_style.dart';
 import '../../widgets/battle_map/map_image_library.dart';
 import '../../utils/stroke_path.dart';
@@ -288,14 +287,6 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
                     child: BattleMapOptions(encounterId: widget.encounterId),
                   ),
                 ),
-                if (phone)
-                  Positioned(
-                    // Same column as the dice button below it.
-                    right: kFabMargin,
-                    bottom: 8,
-                    child:
-                        BattleMapCastButton(encounterId: widget.encounterId),
-                  ),
               ],
             );
 

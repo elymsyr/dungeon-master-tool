@@ -25,7 +25,7 @@ import 'map_image_library.dart';
 
 /// Height of the phone bar; the session's event log sits this far up on a
 /// phone so it clears the bar.
-const kBattleMapMobileToolbarHeight = 56.0;
+const kBattleMapMobileToolbarHeight = 46.0;
 
 /// Label + icon of every tool, for the bar and the options.
 (IconData, String) battleMapToolLook(BattleMapTool t, L10n l) => switch (t) {
@@ -258,10 +258,11 @@ class BattleMapBar extends ConsumerWidget {
             color: palette.sidebarDivider,
             margin: const EdgeInsets.symmetric(horizontal: 4),
           ),
-          FilledButton.tonalIcon(
-            onPressed: () => _castToPlayers(context, ref, encounterId),
-            icon: const Icon(Icons.cast, size: 18),
-            label: Text(l.bmShowPlayers),
+          _BarButton(
+            icon: proj == null ? Icons.cast : Icons.cast_connected,
+            label: l.bmShowPlayers,
+            active: proj != null,
+            onTap: () => _castToPlayers(context, ref, encounterId),
           ),
           if (proj != null) _LockButton(projection: proj),
         ],
@@ -356,7 +357,7 @@ class _BarButton extends StatelessWidget {
           constraints: BoxConstraints(minWidth: expand ? 0 : 52),
           padding: EdgeInsets.symmetric(
             horizontal: expand ? 0 : 4,
-            vertical: 4,
+            vertical: expand ? 2 : 4,
           ),
           margin: expand
               ? const EdgeInsets.symmetric(horizontal: 1, vertical: 2)
@@ -372,14 +373,14 @@ class _BarButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 20, color: color),
-              const SizedBox(height: 2),
+              Icon(icon, size: expand ? 18 : 20, color: color),
+              SizedBox(height: expand ? 1 : 2),
               Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: expand ? 10 : 11,
+                  fontSize: expand ? 9.5 : 11,
                   color: color,
                   height: 1.1,
                 ),
@@ -577,11 +578,6 @@ class _GridPanel extends ConsumerWidget {
           onChanged: notifier.setGridVisible,
         ),
         BattleMapCheckRow(
-          label: l.bmCoordinates,
-          value: s.coords,
-          onChanged: s.visible ? notifier.setGridCoordinates : null,
-        ),
-        BattleMapCheckRow(
           label: l.bmSnapToGrid,
           value: s.snap,
           onChanged: notifier.setGridSnap,
@@ -596,11 +592,8 @@ class _GridPanel extends ConsumerWidget {
           },
         ),
         _Stepper(
-          label:
-              '${l.bmSquaresAcross}  (× ${(s.height / s.cell).toStringAsFixed(1)})',
-          value: across.toStringAsFixed(
-            (across - across.round()).abs() < 0.05 ? 0 : 1,
-          ),
+          label: l.bmSquaresAcross,
+          value: '${across.round()}',
           onMinus: across > 1.5
               ? () => notifier.setGridColumns(across.round() - 1.0)
               : null,
@@ -608,53 +601,63 @@ class _GridPanel extends ConsumerWidget {
               ? () => notifier.setGridColumns(across.round() + 1.0)
               : null,
         ),
-        _Stepper(
-          label: l.bmSquareSize,
-          value: s.cell.toStringAsFixed(
-            (s.cell - s.cell.round()).abs() < 0.05 ? 0 : 1,
-          ),
-          onMinus: s.cell > 10
-              ? () => notifier.setGridSize(s.cell.round() - 1)
-              : null,
-          onPlus: s.cell < 300
-              ? () => notifier.setGridSize(s.cell.round() + 1)
-              : null,
-        ),
-        _Stepper(
-          label: l.bmFeetPerCell,
-          value: '${s.feet}',
-          onMinus: s.feet > 1
-              ? () => notifier.setFeetPerCell(s.feet - 1)
-              : null,
-          onPlus: s.feet < 100
-              ? () => notifier.setFeetPerCell(s.feet + 1)
-              : null,
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l.bmDiagonalRule,
-                style: TextStyle(fontSize: 13, color: palette.uiPopupText),
+        BattleMapAdvanced(
+          label: l.bmAdvanced,
+          children: [
+            BattleMapCheckRow(
+              label: l.bmCoordinates,
+              value: s.coords,
+              onChanged: s.visible ? notifier.setGridCoordinates : null,
+            ),
+            _Stepper(
+              label: l.bmFeetPerCell,
+              value: '${s.feet}',
+              onMinus: s.feet > 1
+                  ? () => notifier.setFeetPerCell(s.feet - 1)
+                  : null,
+              onPlus: s.feet < 100
+                  ? () => notifier.setFeetPerCell(s.feet + 1)
+                  : null,
+            ),
+            _Stepper(
+              label: l.bmSquareSize,
+              value: s.cell.toStringAsFixed(
+                (s.cell - s.cell.round()).abs() < 0.05 ? 0 : 1,
               ),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 4,
-                runSpacing: 4,
+              onMinus: s.cell > 10
+                  ? () => notifier.setGridSize(s.cell.round() - 1)
+                  : null,
+              onPlus: s.cell < 300
+                  ? () => notifier.setGridSize(s.cell.round() + 1)
+                  : null,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final r in DiagonalRule.values)
-                    BattleMapChip(
-                      label: diagonalRuleLabel(r),
-                      color: palette.uiPopupText,
-                      selected: diagonalRuleFromInt(s.diagonal) == r,
-                      onTap: () => notifier.setDiagonalRule(r.index),
-                    ),
+                  Text(
+                    l.bmDiagonalRule,
+                    style: TextStyle(fontSize: 13, color: palette.uiPopupText),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final r in DiagonalRule.values)
+                        BattleMapChip(
+                          label: diagonalRuleLabel(r),
+                          color: palette.uiPopupText,
+                          selected: diagonalRuleFromInt(s.diagonal) == r,
+                          onTap: () => notifier.setDiagonalRule(r.index),
+                        ),
+                    ],
+                  ),
                 ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ],
     );
@@ -719,7 +722,7 @@ class _PlayersPanel extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
           child: Text(
-            '${l.bmTokenSize}: ${l.bmCells(cells.toStringAsFixed(2))}',
+            '${l.bmTokenSize}: ${l.bmCells(cells.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), ''))}',
             style: TextStyle(fontSize: 13, color: palette.uiPopupText),
           ),
         ),
@@ -800,13 +803,22 @@ class _ClearPanel extends ConsumerWidget {
 // Options of the tool / selection in hand
 // ===========================================================================
 
-class BattleMapOptions extends ConsumerWidget {
+class BattleMapOptions extends ConsumerStatefulWidget {
   final String encounterId;
 
   const BattleMapOptions({required this.encounterId, super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BattleMapOptions> createState() => _BattleMapOptionsState();
+}
+
+class _BattleMapOptionsState extends ConsumerState<BattleMapOptions> {
+  /// Grid alignment's nudge buttons, hidden until asked for.
+  bool _fine = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final encounterId = widget.encounterId;
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final l = L10n.of(context)!;
     final s = ref.watch(
@@ -991,26 +1003,34 @@ class BattleMapOptions extends ConsumerWidget {
         onPressed: () => notifier.nudgeGrid(delta),
       );
       items = [
-        stepper(
-          l.bmSquaresInBox,
-          '${s.squares}',
-          () => notifier.setAlignSquares(s.squares - 1),
-          () => notifier.setAlignSquares(s.squares + 1),
+        if (_fine) ...[
+          stepper(
+            l.bmSquaresInBox,
+            '${s.squares}',
+            () => notifier.setAlignSquares(s.squares - 1),
+            () => notifier.setAlignSquares(s.squares + 1),
+          ),
+          gap(),
+          Text(l.bmShiftGrid, style: text),
+          arrow(Icons.arrow_back, const Offset(-1, 0)),
+          arrow(Icons.arrow_upward, const Offset(0, -1)),
+          arrow(Icons.arrow_downward, const Offset(0, 1)),
+          arrow(Icons.arrow_forward, const Offset(1, 0)),
+          gap(),
+          stepper(
+            l.bmSquareSizeShort,
+            s.cell.toStringAsFixed(1),
+            () => notifier.nudgeCell(-0.25),
+            () => notifier.nudgeCell(0.25),
+          ),
+          gap(),
+        ],
+        chip(
+          Icons.tune,
+          l.bmAdvanced,
+          () => setState(() => _fine = !_fine),
+          selected: _fine,
         ),
-        gap(),
-        Text(l.bmShiftGrid, style: text),
-        arrow(Icons.arrow_back, const Offset(-1, 0)),
-        arrow(Icons.arrow_upward, const Offset(0, -1)),
-        arrow(Icons.arrow_downward, const Offset(0, 1)),
-        arrow(Icons.arrow_forward, const Offset(1, 0)),
-        gap(),
-        stepper(
-          l.bmSquareSizeShort,
-          s.cell.toStringAsFixed(1),
-          () => notifier.nudgeCell(-0.25),
-          () => notifier.nudgeCell(0.25),
-        ),
-        gap(),
         chip(Icons.restart_alt, l.bmResetGrid, notifier.resetAlignment),
         chip(
           Icons.check,
@@ -1051,7 +1071,7 @@ class BattleMapOptions extends ConsumerWidget {
   }
 }
 
-/// The phone's "show to players" button, floating over the map.
+/// The phone's "show to players" button, in the session's combat bar.
 class BattleMapCastButton extends ConsumerWidget {
   final String encounterId;
 
@@ -1061,18 +1081,12 @@ class BattleMapCastButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final casting = _projectionOf(ref, encounterId) != null;
-    // As big as the dice button under it.
-    return SizedBox.square(
-      dimension: kFabSize,
-      child: BattleMapFloating(
-        padding: EdgeInsets.zero,
-        child: IconButton(
-          tooltip: L10n.of(context)!.bmShowPlayers,
-          icon: Icon(casting ? Icons.cast_connected : Icons.cast, size: 22),
-          color: casting ? palette.tabIndicator : palette.uiFloatingText,
-          onPressed: () => _castToPlayers(context, ref, encounterId),
-        ),
-      ),
+    return IconButton(
+      tooltip: L10n.of(context)!.bmShowPlayers,
+      visualDensity: VisualDensity.compact,
+      icon: Icon(casting ? Icons.cast_connected : Icons.cast, size: 18),
+      color: casting ? palette.tabIndicator : null,
+      onPressed: () => _castToPlayers(context, ref, encounterId),
     );
   }
 }

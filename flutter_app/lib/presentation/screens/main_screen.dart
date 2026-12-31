@@ -37,6 +37,7 @@ import 'hub/worlds_tab.dart';
 import '../l10n/app_localizations.dart';
 import '../../application/providers/visible_entity_provider.dart';
 import '../theme/dm_tool_colors.dart';
+import '../widgets/battle_map/battle_map_controls.dart';
 import '../widgets/app_icon_image.dart';
 import '../widgets/help_icon_button.dart';
 import '../widgets/world_open_splash.dart';
@@ -1233,6 +1234,12 @@ class _MainScreenState extends ConsumerState<MainScreen>
 
       // FABs for mobile/tablet: entity sidebar + card history on the
       // database tab, dice on every tab (desktop places dice in the Stack).
+      // The phone's battle map has a bar along the bottom with a slot for the
+      // dice button: sit inside it instead of hanging over its edge.
+      floatingActionButtonLocation:
+          screen == ScreenType.phone && _tabIndex == 1
+              ? const _InMapBarFabLocation()
+              : null,
       floatingActionButton: screen != ScreenType.desktop
           ? Column(
               mainAxisSize: MainAxisSize.min,
@@ -1553,4 +1560,19 @@ class _TabItem extends StatelessWidget {
       ),
     );
   }
+}
+
+class _InMapBarFabLocation extends FloatingActionButtonLocation {
+  const _InMapBarFabLocation();
+
+  @override
+  Offset getOffset(ScaffoldPrelayoutGeometry g) => Offset(
+        g.scaffoldSize.width -
+            g.floatingActionButtonSize.width -
+            g.minInsets.right -
+            kFabMargin,
+        g.contentBottom -
+            g.floatingActionButtonSize.height -
+            (kBattleMapMobileToolbarHeight - kFabSize) / 2,
+      );
 }

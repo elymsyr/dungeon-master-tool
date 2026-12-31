@@ -2669,6 +2669,7 @@
   "bmAlignHint": "Trace un cadre sur une ou plusieurs cases de la carte",
   "bmSquaresInBox": "Cases dans le cadre",
   "bmShiftGrid": "Décaler",
+  "bmAdvanced": "Avancé",
   "bmSquareSizeShort": "Taille",
   "bmResetGrid": "Réinitialiser",
   "bmDone": "Terminé",
