@@ -211,6 +211,29 @@ class MarketplaceListingsRemoteDataSource {
     return rows.map(_rowToListing).toList();
   }
 
+  /// Yerel item'ın sabit paylaşım kodunu [listingId]'ye bağlar (migration 132).
+  /// [create] false: yalnız var olan link taşınır; yoksa null.
+  Future<String?> upsertShareLink({
+    required String itemType,
+    required String localId,
+    required String listingId,
+    bool create = true,
+  }) async =>
+      await _client.rpc('upsert_share_link', params: {
+        'p_item_type': itemType,
+        'p_local_id': localId,
+        'p_listing_id': listingId,
+        'p_create': create,
+      }) as String?;
+
+  /// Paylaşım kodunun gösterdiği listing id'si; link ölüyse null.
+  Future<String?> resolveShareLink(String code) async {
+    final rows =
+        await _client.rpc('resolve_share_link', params: {'p_code': code});
+    final list = rows as List;
+    return list.isEmpty ? null : (list.first as Map)['listing_id'] as String?;
+  }
+
   /// Single listing fetch (preview dialog open from a deep link, etc).
   Future<MarketplaceListing?> fetchListing(String listingId) async {
     final row = await _client

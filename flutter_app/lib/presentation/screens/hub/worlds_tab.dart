@@ -28,6 +28,7 @@ import '../../../domain/entities/schema/world_schema.dart';
 import '../../../domain/services/free_template.dart' show isSrdLineage;
 import '../../../domain/value_objects/media_kind.dart';
 import '../../dialogs/join_world_dialog.dart';
+import '../../dialogs/share_link_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../templates/template_styles.dart' show TemplatePill;
 import '../../theme/dm_tool_colors.dart';
@@ -43,6 +44,7 @@ import '../../widgets/world_packages_section.dart';
 import '../../../application/services/content_transfer/content_item.dart';
 import '../../widgets/content_archive_menu.dart';
 import '../../widgets/compactable_button.dart';
+import '../../../core/config/supabase_config.dart';
 import '../../widgets/cloud_only_section.dart';
 
 class WorldsTab extends ConsumerStatefulWidget {
@@ -382,6 +384,17 @@ class _WorldsTabState extends ConsumerState<WorldsTab> {
                                       ),
                                     ],
                                   ],
+                                  onShare: SupabaseConfig.isConfigured &&
+                                          !info.isFree &&
+                                          role != WorldRole.player
+                                      ? () => shareItemLink(
+                                            context,
+                                            ref,
+                                            itemType: 'world',
+                                            localId: info.id,
+                                            title: info.name,
+                                          )
+                                      : null,
                                   onSettings: () =>
                                       showWorldSettingsDialog(
                                         context, ref, info.id, info.name,
