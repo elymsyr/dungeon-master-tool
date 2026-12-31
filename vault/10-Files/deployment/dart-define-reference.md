@@ -5,7 +5,7 @@ path: flutter_app/lib/core/config/supabase_config.dart, flutter_app/lib/data/net
 layer: core
 language: dart
 status: stable
-updated: 2026-09-02
+updated: 2026-12-31
 tags: [file]
 ---
 
@@ -40,7 +40,7 @@ tags: [file]
 - **`SupabaseConfig`** (`supabase_config.dart`): two `static const` reads; `isConfigured => url.isNotEmpty && anonKey.isNotEmpty`. This is the single source of truth for "are we online-capable".
 - **`main.dart` `_initSupabase()`**: `if (!SupabaseConfig.isConfigured) return;` else `await Supabase.initialize(url, anonKey).timeout(3s)` then `HeartbeatService.instance.start()` (drives `profiles_private.last_active_at` / `app_version` / `platform`, migration 023). Init failure is swallowed → online features disabled, app keeps running.
 - **`network_providers.dart`**: `const _workerBaseUrl = String.fromEnvironment('DMT_WORKER_URL')`. `assetServiceProvider` returns null if `!isConfigured || _workerBaseUrl.isEmpty`. Extra runtime guard: wraps `Supabase.instance.client` in try/catch because projection sub-isolates may compile with flags set but never call `Supabase.initialize()` — reading the client there throws, so it returns null and callers fall back to local resolution.
-- **`first_party_catalog_service.dart`**: same `_workerBaseUrl` const (DMT_WORKER_URL). Empty → catalog resolves from bundled `assets/first_party/manifest.json` only. Builds banner URLs `{worker}/catalog/banners/<slug>.jpg?v=N` where `N = kBannerAssetVersion` (currently `2`) — bump that const when banners are re-uploaded so the immutable 1-year R2/edge cache key changes.
+- **`first_party_catalog_service.dart`**: same `_workerBaseUrl` const (DMT_WORKER_URL). Empty → catalog resolves from bundled `assets/first_party/manifest.json` only. Builds banner URLs `{worker}/catalog/banners/<slug>.jpg?v=N` where `N = kBannerAssetVersion` (currently `4`) — bump that const when banners are re-uploaded so the immutable 1-year R2/edge cache key changes.
 - **Gotcha**: `--dart-define` is compile-time; you cannot change backend wiring without a rebuild. Banners are NOT bundled (download from R2); the two built-in cover banners are the only bundled ones.
 
 ## Notes
