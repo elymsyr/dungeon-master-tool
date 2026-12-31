@@ -1,7 +1,7 @@
 ---
 type: moc
 domain: backend
-updated: 2026-12-03
+updated: 2026-12-31
 tags: [moc]
 ---
 
@@ -14,6 +14,7 @@ tags: [moc]
 - [[worker]] (`cloudflare/src/worker.ts`) — routes: `/assets/*`, `/catalog/*`, `/world-media/sign` (Faz 5d, presigned R2; 5e'den beri paket, 5g'den beri karakter kapsamı da), `/admin/*`, `/newsletter/*`, `/patreon/*`, `/github/webhook`.
 - [[patreon]] (`patreon.ts`) — Patreon OAuth userinfo köprüsü + üyelik webhook'u → otomatik destekçi rozeti (migration 120/121).
 - [[github]] (`github.ts`) — repo webhook'u (yıldız, fork, completed issue) → GitHub topluluk rozetleri (migration 122/123).
+- [[share_links]] (`cloudflare/share`, migration 132) — paylaşım linki sayfası.
 - [[worker_jwt]] (`jwt.ts`) — Supabase token verification.
 - [[worker_rls]] (`rls.ts`) — RPC calls for access/quota checks.
 - [[wrangler_config]] (`wrangler.toml`) — R2 bucket, `[[ratelimits]]` binding'leri, env vars. Tüm rate limiting burada; KV sayacı 2026-09-21'de kaldırıldı.

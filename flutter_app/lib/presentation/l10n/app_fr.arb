@@ -2692,5 +2692,11 @@
   "bmUnlock": "Déverrouiller",
   "bmFront": "Premier plan",
   "bmDuplicate": "Dupliquer",
-  "bmDeleteImage": "Supprimer"
+  "bmDeleteImage": "Supprimer",
+  "shareLinkButton": "Partager un lien",
+  "shareLinkTitle": "Lien de partage",
+  "shareLinkHint": "Toute personne ayant ce lien peut le voir et l'ouvrir dans Behind Goblin. Le lien reste le même si vous publiez à nouveau.",
+  "shareLinkCopy": "Copier le lien",
+  "shareLinkCopied": "Lien copié.",
+  "shareLinkGone": "Ce lien de partage n'est plus disponible."
 }

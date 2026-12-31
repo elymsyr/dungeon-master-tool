@@ -22,8 +22,8 @@ import '../services/marketplace_cover_encoder.dart';
 import '../services/publish_media_pinner.dart';
 import 'auth_provider.dart';
 import 'campaign_provider.dart';
-import 'connectivity_provider.dart';
 import 'character_provider.dart';
+import 'connectivity_provider.dart';
 import 'package_provider.dart';
 import 'template_provider.dart';
 
@@ -201,6 +201,7 @@ class MarketplaceListingNotifier extends StateNotifier<AsyncValue<void>> {
       _ref.invalidate(
         ownedSnapshotsProvider((itemType: itemType, localId: localId)),
       );
+      await _moveShareLink(itemType, localId, listing.id);
 
       state = const AsyncValue.data(null);
       return listing;
@@ -242,12 +243,35 @@ class MarketplaceListingNotifier extends StateNotifier<AsyncValue<void>> {
         _ref.invalidate(
           ownedSnapshotsProvider((itemType: itemType, localId: localId)),
         );
+        final rest = await _ref
+            .read(marketplaceLinksLocalDsProvider)
+            .getOwnedListingIds(itemType, localId);
+        if (rest.isNotEmpty) {
+          await _moveShareLink(itemType, localId, rest.last);
+        }
       }
       state = const AsyncValue.data(null);
     } catch (e, st) {
       debugPrint('deleteListing error: $e\n$st');
       state = AsyncValue.error(e, st);
       rethrow;
+    }
+  }
+
+  /// Sabit paylaşım linkini (varsa) en güncel snapshot'a taşır. Best-effort:
+  /// yayın / silme bunun yüzünden başarısız sayılmaz; "Share link" düğmesi
+  /// linki zaten yeniden bağlar.
+  Future<void> _moveShareLink(
+      String itemType, String localId, String listingId) async {
+    try {
+      await _ref.read(marketplaceListingsRemoteDsProvider).upsertShareLink(
+            itemType: itemType,
+            localId: localId,
+            listingId: listingId,
+            create: false,
+          );
+    } catch (e) {
+      debugPrint('share link move failed: $e');
     }
   }
 

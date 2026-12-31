@@ -5,6 +5,7 @@ import '../../application/providers/account_gate.dart';
 import '../../application/providers/marketplace_listing_provider.dart';
 import '../../core/utils/error_format.dart';
 import '../dialogs/publish_snapshot_dialog.dart';
+import '../dialogs/share_link_dialog.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import 'account_gated_surface.dart';
@@ -117,6 +118,13 @@ class _MarketplacePanelState extends ConsumerState<MarketplacePanel> {
           _OwnerSection(
             hasPublished: owned.isNotEmpty,
             onPublish: _publishSnapshot,
+            onShareLink: () => shareItemLink(
+              context,
+              ref,
+              itemType: widget.itemType,
+              localId: widget.localId,
+              title: widget.title,
+            ),
             palette: palette,
           ),
           if (owned.isNotEmpty) ...[
@@ -144,11 +152,13 @@ class _MarketplacePanelState extends ConsumerState<MarketplacePanel> {
 class _OwnerSection extends StatelessWidget {
   final bool hasPublished;
   final VoidCallback onPublish;
+  final VoidCallback onShareLink;
   final DmToolColors palette;
 
   const _OwnerSection({
     required this.hasPublished,
     required this.onPublish,
+    required this.onShareLink,
     required this.palette,
   });
 
@@ -183,26 +193,47 @@ class _OwnerSection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        Align(
-          alignment: Alignment.centerRight,
-          child: FilledButton.icon(
-            onPressed: onPublish,
-            icon: const Icon(Icons.add, size: 14),
-            label: Text(
-              hasPublished
-                  ? l10n.marketplacePublishSnapshotButton
-                  : l10n.marketplaceShareButton,
-              style: const TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w600),
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: onShareLink,
+              icon: const Icon(Icons.link, size: 14),
+              label: Text(
+                l10n.shareLinkButton,
+                style: const TextStyle(
+                    fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: palette.featureCardAccent,
+                side: BorderSide(color: palette.featureCardAccent),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 12, vertical: 6),
+                minimumSize: const Size(0, 30),
+                shape: RoundedRectangleBorder(borderRadius: palette.cbr),
+              ),
             ),
-            style: FilledButton.styleFrom(
-              backgroundColor: palette.featureCardAccent,
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 12, vertical: 6),
-              minimumSize: const Size(0, 30),
-              shape: RoundedRectangleBorder(borderRadius: palette.cbr),
+            FilledButton.icon(
+              onPressed: onPublish,
+              icon: const Icon(Icons.add, size: 14),
+              label: Text(
+                hasPublished
+                    ? l10n.marketplacePublishSnapshotButton
+                    : l10n.marketplaceShareButton,
+                style: const TextStyle(
+                    fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+              style: FilledButton.styleFrom(
+                backgroundColor: palette.featureCardAccent,
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 12, vertical: 6),
+                minimumSize: const Size(0, 30),
+                shape: RoundedRectangleBorder(borderRadius: palette.cbr),
+              ),
             ),
-          ),
+          ],
         ),
       ],
     );

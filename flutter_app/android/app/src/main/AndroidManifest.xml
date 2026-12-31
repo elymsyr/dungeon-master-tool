@@ -36,6 +36,24 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.elymsyr.dungeonmastertool" android:host="auth-callback" />
             </intent-filter>
+            <!-- Paylaşım linki: sayfadaki "uygulamada aç" düğmesi -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.elymsyr.dungeonmastertool" android:host="w" />
+            </intent-filter>
+            <!-- Paylaşım linki: App Links (assetlinks: cloudflare/share) -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="dungeon-master-tool.com" android:pathPrefix="/w/" />
+            </intent-filter>
+            <!-- Linkleri app_links okur; Flutter onları route sanmasın. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
         </activity>
         <!-- 3D dice roller (flutter_scene) renders through Flutter GPU. -->
         <meta-data

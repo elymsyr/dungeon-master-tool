@@ -10,6 +10,7 @@ import 'presentation/router/app_router.dart';
 import 'presentation/screens/startup/startup_sync_gate.dart';
 import 'presentation/theme/palettes.dart';
 import 'presentation/widgets/global_loading_overlay.dart';
+import 'presentation/widgets/share_link_listener.dart';
 
 class DungeonMasterApp extends ConsumerWidget {
   const DungeonMasterApp({super.key});
@@ -43,7 +44,9 @@ class DungeonMasterApp extends ConsumerWidget {
       scrollBehavior: const _AppScrollBehavior(),
       builder: (context, child) => Stack(
         children: [
-          StartupSyncGate(child: child ?? const SizedBox.shrink()),
+          ShareLinkListener(
+            child: StartupSyncGate(child: child ?? const SizedBox.shrink()),
+          ),
           const GlobalLoadingOverlay(),
         ],
       ),

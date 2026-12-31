@@ -2692,5 +2692,11 @@
   "bmUnlock": "Kilidi aç",
   "bmFront": "Öne al",
   "bmDuplicate": "Çoğalt",
-  "bmDeleteImage": "Sil"
+  "bmDeleteImage": "Sil",
+  "shareLinkButton": "Linkle paylaş",
+  "shareLinkTitle": "Paylaşım linki",
+  "shareLinkHint": "Linke sahip herkes görebilir ve Behind Goblin'de açabilir. Yeniden yayınlarsan link değişmez.",
+  "shareLinkCopy": "Linki kopyala",
+  "shareLinkCopied": "Link kopyalandı.",
+  "shareLinkGone": "Bu paylaşım linki artık kullanılamıyor."
 }

@@ -4,10 +4,10 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../domain/value_objects/asset_ref.dart';
+import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import 'asset_ref_image.dart';
 import 'banner_metrics.dart';
-import '../l10n/app_localizations.dart';
 
 /// Cover + name + description + tags içeren shared list satırı.
 /// Hub tab'larında (Characters / Worlds / Packages / Templates) kullanılır.
@@ -56,6 +56,9 @@ class MetadataListTile extends StatelessWidget {
   final bool isSelected;
   final DmToolColors palette;
   final VoidCallback onSettings;
+
+  /// Verilirse dişlinin yanında "linkle paylaş" düğmesi çıkar.
+  final VoidCallback? onShare;
   final MetadataTileLayout layout;
 
   /// Ek header badge'leri — "Built-in" gibi metadata'ya bağlı olmayan flag'ler.
@@ -95,6 +98,7 @@ class MetadataListTile extends StatelessWidget {
     required this.isSelected,
     required this.palette,
     required this.onSettings,
+    this.onShare,
     this.layout = MetadataTileLayout.leftAvatar,
     this.trailingBadges = const [],
     this.infoChips,
@@ -188,7 +192,10 @@ class MetadataListTile extends StatelessWidget {
             padding: const EdgeInsets.only(top: 6, right: 6),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              children: [trailingControl ?? _settingsButton(context)],
+              children: [
+                if (onShare != null) _shareButton(context),
+                trailingControl ?? _settingsButton(context),
+              ],
             ),
           ),
         ],
@@ -231,6 +238,7 @@ class MetadataListTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(child: _textBlock()),
+              if (onShare != null) _shareButton(context),
               trailingControl ?? _settingsButton(context),
             ],
           ),
@@ -373,6 +381,17 @@ class MetadataListTile extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+
+  Widget _shareButton(BuildContext context) {
+    return IconButton(
+      icon: Icon(Icons.share, size: 16, color: palette.tabText),
+      tooltip: L10n.of(context)!.shareLinkButton,
+      onPressed: onShare,
+      visualDensity: VisualDensity.compact,
+      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+      padding: EdgeInsets.zero,
     );
   }
 

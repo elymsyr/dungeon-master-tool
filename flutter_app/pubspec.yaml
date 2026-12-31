@@ -47,6 +47,7 @@ dependencies:
   intl: ^0.20.2
   logger: ^2.5.0
   url_launcher: ^6.3.1
+  app_links: ^7.0.0
   collection: ^1.19.1
   archive: ^4.0.9
   file_picker: ^10.3.10

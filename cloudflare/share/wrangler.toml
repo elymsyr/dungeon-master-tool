@@ -1,0 +1,16 @@
+# Paylaşım linki sayfası. Deploy: cd cloudflare/share && wrangler deploy
+name = "dmt-share"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+routes = [
+  { pattern = "dungeon-master-tool.com/w/*", zone_name = "dungeon-master-tool.com" },
+  { pattern = "dungeon-master-tool.com/.well-known/assetlinks.json", zone_name = "dungeon-master-tool.com" },
+]
+
+[observability]
+enabled = true
+
+[vars]
+SUPABASE_URL = "https://zapecuofyecpgazfyyhs.supabase.co"
+# SUPABASE_ANON_KEY herkese açık anahtar; `wrangler secret put SUPABASE_ANON_KEY`.
