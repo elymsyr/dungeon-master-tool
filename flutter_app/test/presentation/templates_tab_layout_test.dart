@@ -34,6 +34,15 @@ class _Fixed extends UserTemplatesNotifier {
   }
 
   @override
+  Future<WorldSchema> add(
+    WorldSchema Function(String id, String now) build,
+  ) async {
+    final t = build('new', _now);
+    state = AsyncData([...state.requireValue, t]);
+    return t;
+  }
+
+  @override
   Future<void> saveInfo(
     String id, {
     required String name,
@@ -233,5 +242,23 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(
         find.text('slug: ${_builtin.categories.first.slug}'), findsOneWidget);
+  });
+
+  testWidgets('phone tr: the add menu creates the world building template',
+      (tester) async {
+    await _size(tester, const Size(360, 780));
+    await tester.pumpWidget(_app(
+        const Scaffold(body: TemplatesTab()), const Locale('tr'),
+        mine: const []));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dünya kurma'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Oluştur'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byIcon(Icons.settings), findsOneWidget);
   });
 }

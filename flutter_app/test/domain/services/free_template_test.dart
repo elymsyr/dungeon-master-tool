@@ -246,6 +246,21 @@ void main() {
       expect(pendingTemplateUpdate(world, [noSpell]), noSpell);
     });
 
+    test('the map image library the app adds is not a change', () {
+      final library = srd.categories.first.copyWith(
+          categoryId: 'map-image',
+          slug: 'map-image',
+          orderIndex: srd.categories.length);
+      final used = srd.copyWith(categories: [...srd.categories, library]);
+      expect(pendingTemplateUpdate(used, [srd]), isNull);
+      // A real change is still offered, and taking it keeps the library.
+      expect(pendingTemplateUpdate(used, [noSpell]), noSpell);
+      final taken = keepingMapImages(noSpell, used);
+      expect(taken.categories.last.slug, 'map-image');
+      expect(taken.categories.last.orderIndex, noSpell.categories.length);
+      expect(pendingTemplateUpdate(taken, [noSpell]), isNull);
+    });
+
     test('a new cover or tags alone is not a change', () {
       final dressed = srd.copyWith(metadata: {
         ...srd.metadata,

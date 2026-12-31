@@ -1331,7 +1331,9 @@ class _EntitySidebarState extends ConsumerState<EntitySidebar> {
         final width = mq.size.width.clamp(320.0, 560.0);
         final height = (mq.size.height * 0.7).clamp(360.0, 600.0);
 
-        return StatefulBuilder(
+        return _DisposeWith(
+          controller: nameController,
+          child: StatefulBuilder(
           builder: (ctx, setDialogState) {
             // Varsayılan: Tier 0/1 açık, ama canavar ve loot asla
             // kendiliğinden işaretlenmez.
@@ -1565,9 +1567,10 @@ class _EntitySidebarState extends ConsumerState<EntitySidebar> {
               ),
             );
           },
+        ),
         );
       },
-    ).whenComplete(nameController.dispose);
+    );
   }
 
   Color _parseColor(String hex) {
@@ -1994,4 +1997,28 @@ class _CategoryFilterPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Disposes [controller] when the dialog leaves the tree. Disposing when
+/// `showDialog` returns is too early: the text field still builds during the
+/// closing animation.
+class _DisposeWith extends StatefulWidget {
+  final TextEditingController controller;
+  final Widget child;
+
+  const _DisposeWith({required this.controller, required this.child});
+
+  @override
+  State<_DisposeWith> createState() => _DisposeWithState();
+}
+
+class _DisposeWithState extends State<_DisposeWith> {
+  @override
+  void dispose() {
+    widget.controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

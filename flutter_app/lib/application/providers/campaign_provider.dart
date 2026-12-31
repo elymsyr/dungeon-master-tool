@@ -14,6 +14,7 @@ import '../../domain/entities/online/world_role.dart';
 import '../../domain/entities/schema/world_schema.dart';
 import '../../domain/entities/schema/world_schema_hash.dart';
 import '../../domain/repositories/campaign_repository.dart';
+import '../../domain/services/free_template.dart' show keepingMapImages;
 import '../services/entity_media_cleanup_service.dart';
 import '../services/marketplace_cleanup_service.dart';
 import '../services/marketplace_cover_sync_service.dart';
@@ -534,7 +535,14 @@ class ActiveCampaignNotifier extends StateNotifier<String?> {
     // save still run so the caller's intent — "user accepted this template" —
     // is honoured even on a no-op content match.
     if (prevHash != currentHash || prevTemplateId != newTemplate.schemaId) {
-      _data!['world_schema'] = deepCopyJson(newTemplate.toJson());
+      final old = _data!['world_schema'];
+      final schema = old is Map
+          ? keepingMapImages(
+              newTemplate,
+              WorldSchema.fromJson(deepCopyJson(Map<String, dynamic>.from(old))),
+            )
+          : newTemplate;
+      _data!['world_schema'] = deepCopyJson(schema.toJson());
       _data!['template_id'] = newTemplate.schemaId;
       _data!['template_hash'] = currentHash;
     }
