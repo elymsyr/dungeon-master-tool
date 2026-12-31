@@ -9,6 +9,7 @@ tags: [meta, changelog]
 
 > [!note] Append-only log of vault structural changes. Newest first.
 
+- **2026-12-31** — Battle map'in dünyaya kendi eklediği harita görselleri kategorisi artık “şablon değişti” sorusu çıkarmıyor ve güncellemede silinmiyor (`keepingMapImages`, `free_template.dart`). → [[Template-System]]
 - **2026-12-31** — **“Dünya kurma” başlangıç şablonu.** Templates sekmesinin + menüsü artık boş şablonun yanında 8 boş kategorili bir free template de oluşturuyor (uygulama dilinde adlanır, `flutter_app/lib/presentation/screens/hub/world_building_template.dart`). Ayrıca kart oluşturma penceresinde erken dispose edilen `TextEditingController` düzeltildi (`entity_sidebar.dart`). → [[Template-System]]
 - **2026-12-30** — **Gömülü SRD paketi 1.9.0:** SRD 5.2.1'de olmayan Beholder, Mind Flayer (eylem ve özellikleriyle), Eye/Hand of Vecna çıkarıldı.
 - **2026-12-30** — **İzinsiz içerik temizliği.** `assets/worlds/` altındaki üçüncü taraf maceralar ve PDF'ler, `tool/aegis_art/ref` içindeki üçüncü taraf PDF'ler ve `docs/srd-tr/dnd_5e_tr_rehber.pdf` depodan kaldırıldı; katalogda dünya girişi kalmadı. Web'den alınmış paket kapakları silindi; paketler kendi görselimiz gelene kadar kapaksız. [[build_catalog]].

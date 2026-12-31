@@ -59,12 +59,15 @@ class _TemplatesTabState extends ConsumerState<TemplatesTab> {
                   Expanded(
                     child: Row(
                       children: [
-                        Text(
-                          l10n.tabTemplates,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: palette.tabActiveText,
+                        Flexible(
+                          child: Text(
+                            l10n.tabTemplates,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: palette.tabActiveText,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),

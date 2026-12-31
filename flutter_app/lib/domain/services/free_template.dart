@@ -10,6 +10,7 @@ import '../entities/schema/entity_category_schema.dart';
 import '../entities/schema/field_schema.dart';
 import '../entities/schema/world_schema.dart';
 import '../entities/schema/world_schema_hash.dart';
+import '../value_objects/map_image.dart' show kMapImageCategorySlug;
 import 'free_encounter.dart' show builtinBattlemapFields, encounterSection;
 import 'free_field_styles.dart';
 import 'free_grants.dart' show LevelMode;
@@ -857,6 +858,21 @@ String freeTemplateContentHash(WorldSchema schema) =>
       ),
     );
 
+/// [template] plus the map image library of [world] when only the world has
+/// it: the battle map adds that category to a world by itself, so it is
+/// neither a template change nor something an update may take away.
+WorldSchema keepingMapImages(WorldSchema template, WorldSchema world) {
+  bool isLibrary(EntityCategorySchema c) => c.slug == kMapImageCategorySlug;
+  final library = world.categories.where(isLibrary).firstOrNull;
+  if (library == null || template.categories.any(isLibrary)) return template;
+  return template.copyWith(
+    categories: [
+      ...template.categories,
+      library.copyWith(orderIndex: template.categories.length),
+    ],
+  );
+}
+
 /// The template [world] should be offered as an update, or null: the world
 /// isn't free (B2), prompts are muted, its template is gone (V2), or the
 /// template already matches the world or the version the user ignored.
@@ -872,7 +888,9 @@ WorldSchema? pendingTemplateUpdate(
       .firstOrNull;
   if (template == null) return null;
   final hash = freeTemplateContentHash(template);
-  if (hash == dismissedHash || hash == freeTemplateContentHash(world)) {
+  if (hash == dismissedHash ||
+      freeTemplateContentHash(keepingMapImages(template, world)) ==
+          freeTemplateContentHash(world)) {
     return null;
   }
   return template;
