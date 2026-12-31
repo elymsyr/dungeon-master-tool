@@ -20,7 +20,7 @@ const String _bundledManifest = 'assets/first_party/manifest.json';
 /// new art to the same slug would otherwise keep serving the cached old image
 /// for a year. Bump this whenever banners are re-cropped/re-uploaded so the
 /// `?v=` query becomes a fresh edge + client cache key.
-const int kBannerAssetVersion = 2;
+const int kBannerAssetVersion = 4;
 
 /// Public R2 URL for an official package's card banner
 /// (`{worker}/catalog/banners/<slug>.jpg?v=N`), or null when no worker is
