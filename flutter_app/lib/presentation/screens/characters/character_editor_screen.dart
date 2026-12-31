@@ -481,7 +481,7 @@ class _CharacterEditorScreenState
                 visualDensity: VisualDensity.compact,
               ),
               const SizedBox(width: 4),
-              if (!embedded) const AppIconImage(size: 22),
+              if (!embedded) const AppIconImage(size: 30),
               if (!embedded) const SizedBox(width: 8),
               Expanded(
                 child: Row(

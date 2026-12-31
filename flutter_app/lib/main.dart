@@ -325,8 +325,8 @@ class _BootstrapGateState extends State<_BootstrapGate> {
               children: [
                 Image.asset(
                   'assets/app_icon_transparent.png',
-                  width: 160,
-                  height: 160,
+                  width: 140,
+                  height: 140,
                   filterQuality: FilterQuality.medium,
                 ),
                 const SizedBox(height: 24),
