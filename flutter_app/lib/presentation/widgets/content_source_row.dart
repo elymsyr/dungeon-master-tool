@@ -8,8 +8,7 @@ import '../theme/dm_tool_colors.dart';
 import 'moderation_menu.dart';
 
 /// Mağazadan indirilmiş yerel kopyanın altında "kimden geldi" satırı: ada
-/// tıklayınca profil açılır, menüden içerik şikâyet edilir ya da kullanıcı
-/// engellenir. İndirilmemiş içerikte yer kaplamaz.
+/// tıklayınca profil açılır (engelleme orada), düğmeyle içerik şikâyet edilir. İndirilmemiş içerikte yer kaplamaz.
 class ContentSourceRow extends ConsumerWidget {
   final String itemType;
   final String localId;
@@ -36,7 +35,7 @@ class ContentSourceRow extends ConsumerWidget {
     return Padding(
       padding: padding,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+        padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
         constraints: const BoxConstraints(minHeight: 48),
         decoration: BoxDecoration(
           color: palette.featureCardBg,
@@ -64,11 +63,10 @@ class ContentSourceRow extends ConsumerWidget {
               ),
             ),
             if (ownerId != null)
-              ModerationMenuButton(
+              ReportContentButton(
                 target: ReportTarget.listing,
                 targetId: source.listingId,
                 ownerId: ownerId,
-                ownerName: name,
                 title: source.title,
               ),
           ],

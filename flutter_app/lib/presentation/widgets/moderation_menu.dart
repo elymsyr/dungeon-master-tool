@@ -207,6 +207,7 @@ class _ReportDialogState extends State<_ReportDialog> {
     final l10n = L10n.of(context)!;
     final palette = Theme.of(context).extension<DmToolColors>()!;
     return Focus(
+      autofocus: true,
       onKeyEvent: _onKey,
       child: AlertDialog(
       title: Text(l10n.modReport),
@@ -481,6 +482,45 @@ class ModerationMenuButton extends ConsumerWidget {
             ? l10n.modReportUser
             : l10n.modReport,
       ),
+    );
+  }
+}
+
+/// İçerikte doğrudan şikâyet düğmesi; engelleme profilde. Kendi içeriğinde
+/// hiç çizilmez.
+class ReportContentButton extends ConsumerWidget {
+  final ReportTarget target;
+  final String targetId;
+  final String ownerId;
+  final String? title;
+
+  const ReportContentButton({
+    super.key,
+    required this.target,
+    required this.targetId,
+    required this.ownerId,
+    this.title,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(authProvider)?.uid == ownerId) {
+      return const SizedBox.shrink();
+    }
+    final l10n = L10n.of(context)!;
+    final palette = Theme.of(context).extension<DmToolColors>()!;
+    return OutlinedButton.icon(
+      onPressed: () => showReportDialog(context, ref,
+          target: target, targetId: targetId, ownerId: ownerId, title: title),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: palette.tabText,
+        side: BorderSide(color: palette.featureCardBorder),
+        shape: RoundedRectangleBorder(borderRadius: palette.chr),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        textStyle: const TextStyle(fontSize: 12),
+      ),
+      icon: const Icon(Icons.flag_outlined, size: 16),
+      label: Text(l10n.modReport),
     );
   }
 }

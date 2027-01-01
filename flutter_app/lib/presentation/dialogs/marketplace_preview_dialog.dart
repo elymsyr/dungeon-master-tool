@@ -84,11 +84,10 @@ class MarketplacePreviewDialog extends ConsumerWidget {
               ],
             ),
           ),
-          ModerationMenuButton(
+          ReportContentButton(
             target: ReportTarget.listing,
             targetId: listing.id,
             ownerId: listing.ownerId,
-            ownerName: listing.ownerUsername,
             title: listing.title,
           ),
         ],
