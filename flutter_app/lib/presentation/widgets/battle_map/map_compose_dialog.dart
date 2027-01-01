@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import 'battle_map_style.dart';
+import '../styled/reading_text.dart';
 
 /// Where the DM placed the added map, in the base map's pixel space. [rect]
 /// may extend past the base (negative or beyond its size) — the composite
@@ -125,7 +126,7 @@ class _MapComposeDialogState extends State<_MapComposeDialog> {
     final l10n = L10n.of(context)!;
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final screen = MediaQuery.sizeOf(context);
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(l10n.bmComposeTitle, style: const TextStyle(fontSize: 16)),
       contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       content: SizedBox(
@@ -246,7 +247,7 @@ class _MapComposeDialogState extends State<_MapComposeDialog> {
           child: Text(l10n.bmComposeApply),
         ),
       ],
-    );
+    ));
   }
 }
 

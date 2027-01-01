@@ -4,6 +4,7 @@ import '../../../domain/entities/map_data.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/dispose_on_unmount.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Vertical era bar — opens upward from bottom-left.
 /// Start at top, End at bottom. Fixed segment height per era.
@@ -213,7 +214,7 @@ class _EraScrollBarState extends State<EraScrollBar> {
       context: context,
       builder: (ctx) => DisposeOnUnmount(
         owned: [ctrl],
-        child: AlertDialog(
+        child: ReadingText(child: AlertDialog(
         backgroundColor: p.uiFloatingBg,
         title: Text(which == 'start' ? L10n.of(context)!.eraRenameStart : L10n.of(context)!.eraRenameEnd,
             style: TextStyle(fontSize: 14, color: p.uiFloatingText)),
@@ -240,7 +241,7 @@ class _EraScrollBarState extends State<EraScrollBar> {
             child: Text(L10n.of(context)!.btnSave),
           ),
         ],
-      ),
+      )),
       ),
     ).then((newLabel) {
       if (newLabel == null) return;

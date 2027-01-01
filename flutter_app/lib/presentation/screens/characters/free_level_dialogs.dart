@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../theme/markdown_theme.dart';
 import '../../widgets/srd_text.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// The free level system's dialogs (docs/free-template/DESIGN.md §11.4–
 /// §11.7): the level up pick, the summary, the levels, and the offer to
@@ -120,7 +121,7 @@ class _LevelUpDialogState extends State<_LevelUpDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context)!;
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(l10n.freeLevelUpTitle(widget.from, widget.from + 1)),
       content: SizedBox(
         width: 420,
@@ -169,7 +170,7 @@ class _LevelUpDialogState extends State<_LevelUpDialog> {
           child: Text(l10n.btnContinue),
         ),
       ],
-    );
+    ));
   }
 }
 
@@ -203,7 +204,7 @@ Future<bool> showGrantSummaryDialog(
   await showDialog<void>(
     context: context,
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => AlertDialog(
+      builder: (ctx, setState) => ReadingText(child: AlertDialog(
         title: Text(title),
         content: SizedBox(
           width: 440,
@@ -273,7 +274,7 @@ Future<bool> showGrantSummaryDialog(
               child: Text(confirm == null ? l10n.btnDone : l10n.btnClose),
             ),
         ],
-      ),
+      )),
     ),
   );
   return done;
@@ -290,7 +291,7 @@ Future<bool> confirmRemoveGranted(
   final names = [for (final id in ids) _name(context, entities, id)];
   final ok = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => ReadingText(child: AlertDialog(
       title: Text(l10n.freeRemoveGrantedTitle),
       content: Text(l10n.freeRemoveGrantedBody(names.join(', '))),
       actions: [
@@ -304,7 +305,7 @@ Future<bool> confirmRemoveGranted(
           child: Text(l10n.btnRemove),
         ),
       ],
-    ),
+    )),
   );
   return ok ?? false;
 }
@@ -362,7 +363,7 @@ class _LevelsDialogState extends State<_LevelsDialog> {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context)!;
     final entities = widget.ctx.entities;
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(l10n.freeLevelsTitle),
       content: SizedBox(
         width: 360,
@@ -398,6 +399,6 @@ class _LevelsDialogState extends State<_LevelsDialog> {
           child: Text(l10n.btnSave),
         ),
       ],
-    );
+    ));
   }
 }

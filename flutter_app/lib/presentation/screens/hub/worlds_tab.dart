@@ -53,6 +53,7 @@ import '../../widgets/primary_action_button.dart';
 import '../../widgets/styled/kit.dart';
 import '../../widgets/styled/library.dart';
 import '../../widgets/styled/relative_day.dart';
+import '../../widgets/styled/reading_text.dart';
 
 class WorldsTab extends ConsumerStatefulWidget {
   const WorldsTab({super.key});
@@ -709,7 +710,7 @@ CloudOnlySection(
     if (templatesAsync.isEmpty) {
       await showDialog<void>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => ReadingText(child: AlertDialog(
           title: Text(l10n.worldsNoTemplatesTitle),
           content: Text(l10n.worldsNoTemplatesBody),
           actions: [
@@ -727,7 +728,7 @@ CloudOnlySection(
               label: Text(l10n.worldsBtnGoToMarketplace),
             ),
           ],
-        ),
+        )),
       );
       return;
     }
@@ -751,7 +752,7 @@ CloudOnlySection(
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
+        builder: (ctx, setLocal) => ReadingText(child: AlertDialog(
           title: Text(l10n.worldsCreateTitle),
           content: SizedBox(
             width: 380,
@@ -830,7 +831,7 @@ CloudOnlySection(
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }
@@ -872,7 +873,7 @@ CloudOnlySection(
 
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(isPlayer ? l10n.worldsLeaveTitle : l10n.worldsDeleteTitle),
         content: Text(
           isPlayer
@@ -940,7 +941,7 @@ CloudOnlySection(
             child: Text(isPlayer ? l10n.worldsBtnLeave : l10n.btnDelete),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -969,7 +970,7 @@ CloudOnlySection(
       context: context,
       builder: (ctx) => DisposeOnUnmount(
         owned: [controller, focusNode],
-        child: AlertDialog(
+        child: ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.copyWorldTitle),
         content: TextField(
           controller: controller,
@@ -987,7 +988,7 @@ CloudOnlySection(
             child: Text(L10n.of(context)!.charCopyToWorldAction),
           ),
         ],
-      ),
+      )),
       ),
     );
     if (newName == null || newName.isEmpty) return;
@@ -1178,7 +1179,7 @@ Future<void> showWorldSettingsDialog(
   await showDialog<void>(
     context: context,
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setDialogState) => AlertDialog(
+      builder: (ctx, setDialogState) => ReadingText(child: AlertDialog(
         title: Text(l10n.worldsSettingsTitle(savedName)),
         content: SizedBox(
           width: 440,
@@ -1299,7 +1300,7 @@ Future<void> showWorldSettingsDialog(
             child: Text(l10n.btnSave),
           ),
         ],
-      ),
+      )),
     ),
   );
 }

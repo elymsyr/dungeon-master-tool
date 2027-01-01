@@ -29,6 +29,7 @@ import '../theme/dm_tool_colors.dart';
 import 'online_world_widgets.dart';
 import 'save_info_section.dart';
 import 'save_sync_shared.dart';
+import 'styled/reading_text.dart';
 
 /// AppBar'da save + cloud sync durumunu gösteren unified indicator.
 /// Tap → center dialog (ayarlar, aksiyonlar, storage, sync results).
@@ -141,7 +142,7 @@ class _SaveSyncDialog extends ConsumerWidget {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final hasCloud = ref.watch(hasAccountProvider);
 
-    return Dialog(
+    return ReadingText(child: Dialog(
       shape: RoundedRectangleBorder(borderRadius: palette.cbr),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420, maxHeight: 560),
@@ -224,7 +225,7 @@ class _SaveSyncDialog extends ConsumerWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 
 }
@@ -552,7 +553,7 @@ class _MakeOnlineButtonState extends ConsumerState<_MakeOnlineButton> {
     }
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.multiplayerOff),
         content: Text(
             L10n.of(context)!.multiplayerOffBody),
@@ -564,7 +565,7 @@ class _MakeOnlineButtonState extends ConsumerState<_MakeOnlineButton> {
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(L10n.of(context)!.multiplayerOff)),
         ],
-      ),
+      )),
     );
     if (ok != true) return;
     setState(() => _busy = true);
@@ -860,7 +861,7 @@ class _PackageOnlineRowState extends ConsumerState<PackageOnlineRow> {
     }
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(l10n.packageOnlineOff),
         content: Text(l10n.packageOfflineBody),
         actions: [
@@ -871,7 +872,7 @@ class _PackageOnlineRowState extends ConsumerState<PackageOnlineRow> {
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(l10n.packageOnlineOff)),
         ],
-      ),
+      )),
     );
     if (ok != true) return;
     setState(() => _busy = true);
@@ -1034,7 +1035,7 @@ class _CharacterOnlineRowState extends ConsumerState<CharacterOnlineRow> {
     }
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(l10n.charOnlineOff),
         content: Text(l10n.charOfflineBody),
         actions: [
@@ -1045,7 +1046,7 @@ class _CharacterOnlineRowState extends ConsumerState<CharacterOnlineRow> {
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(l10n.charOnlineOff)),
         ],
-      ),
+      )),
     );
     if (ok != true || !mounted) return;
     setState(() => _busy = true);

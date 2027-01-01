@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../application/services/screencast_platform.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Dialog that lists available external displays for screencast.
 ///
@@ -60,7 +61,7 @@ class _ScreencastDisplayPickerState extends State<ScreencastDisplayPicker> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Row(
         children: [
           const Icon(Icons.cast, size: 22),
@@ -78,7 +79,7 @@ class _ScreencastDisplayPickerState extends State<ScreencastDisplayPicker> {
           child: Text(L10n.of(context)!.btnCancel),
         ),
       ],
-    );
+    ));
   }
 
   Widget _buildContent() {

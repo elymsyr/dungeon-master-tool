@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/providers/global_loading_provider.dart';
 import '../../application/providers/save_state_provider.dart';
 import '../l10n/app_localizations.dart';
+import 'styled/reading_text.dart';
 
 /// Item kapatılırken çalışan flush. Auto-save kaldırıldığı için close noktası
 /// son-save+push fırsatıdır. Sessizce diske yazar ve mirror'a push'lar; cloud
@@ -41,7 +42,7 @@ Future<bool> confirmCloseUnconditional({
 }) async {
   final result = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => ReadingText(child: AlertDialog(
       title: Text(title),
       content: Text(body),
       actions: [
@@ -54,7 +55,7 @@ Future<bool> confirmCloseUnconditional({
           child: Text(L10n.of(context)!.btnClose),
         ),
       ],
-    ),
+    )),
   );
   return result ?? false;
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../domain/entities/map_data.dart';
 import '../../../theme/dm_tool_colors.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../widgets/styled/reading_text.dart';
 
 /// Curated icon set the user can choose from when overriding a pin's icon.
 /// Mirrors `mapIconFromName` in world_map_screen.dart — only public material
@@ -159,7 +160,7 @@ class _PinEditDialogState extends State<PinEditDialog> {
           ),
         );
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       backgroundColor: palette.uiFloatingBg,
       shape: RoundedRectangleBorder(borderRadius: palette.cbr),
       titlePadding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
@@ -275,7 +276,7 @@ class _PinEditDialogState extends State<PinEditDialog> {
           child: Text(L10n.of(context)!.btnSave),
         ),
       ],
-    );
+    ));
   }
 
   Widget _iconChip({

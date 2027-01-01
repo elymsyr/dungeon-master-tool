@@ -5,6 +5,7 @@ import '../../../application/providers/projection_provider.dart';
 import '../../theme/dm_tool_colors.dart';
 import 'projection_thumb_chip.dart';
 import '../../l10n/app_localizations.dart';
+import '../styled/reading_text.dart';
 
 /// Opens [ProjectionPanel] in a window — from the projection outputs menu
 /// and the "View" action of the projected snackbar.
@@ -12,7 +13,7 @@ Future<void> showPlayerViewWindow(BuildContext context) {
   final palette = Theme.of(context).extension<DmToolColors>()!;
   return showDialog<void>(
     context: context,
-    builder: (ctx) => Dialog(
+    builder: (ctx) => ReadingText(child: Dialog(
       backgroundColor: palette.uiPopupBg,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
@@ -47,7 +48,7 @@ Future<void> showPlayerViewWindow(BuildContext context) {
           ],
         ),
       ),
-    ),
+    )),
   );
 }
 

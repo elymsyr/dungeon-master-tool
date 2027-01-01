@@ -6,6 +6,7 @@ import '../../application/providers/entity_provider.dart';
 import '../../application/providers/template_provider.dart';
 import '../../domain/services/free_template.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Free template update check (docs/free-template/ROADMAP.md Faz 3): when the
 /// open world's template changed since the world last took it, asks Update /
@@ -43,7 +44,7 @@ Future<String?> _ask(BuildContext context, String templateName) {
     context: context,
     barrierDismissible: false,
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setDialogState) => AlertDialog(
+      builder: (ctx, setDialogState) => ReadingText(child: AlertDialog(
         title: Text(l10n.templateDriftTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -75,7 +76,7 @@ Future<String?> _ask(BuildContext context, String templateName) {
             child: Text(l10n.templateDriftUpdate),
           ),
         ],
-      ),
+      )),
     ),
   );
 }

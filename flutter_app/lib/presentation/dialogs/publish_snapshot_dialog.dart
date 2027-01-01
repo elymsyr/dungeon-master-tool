@@ -9,6 +9,7 @@ import '../../domain/entities/marketplace_listing.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import '../widgets/tag_input.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Owner-side: collects metadata for a brand-new immutable snapshot. Each
 /// invocation always produces a *new*, independent listing — there is no
@@ -135,7 +136,7 @@ class _PublishSnapshotDialogState
     final l10n = L10n.of(context)!;
     final palette = Theme.of(context).extension<DmToolColors>()!;
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(l10n.publishSnapshotDialogHeading),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
@@ -246,7 +247,7 @@ class _PublishSnapshotDialogState
               : Text(l10n.publishDialogPublish),
         ),
       ],
-    );
+    ));
   }
 }
 

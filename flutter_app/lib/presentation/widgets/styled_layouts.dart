@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../domain/value_objects/asset_ref.dart';
 import '../theme/dm_tool_colors.dart';
 import 'asset_ref_image.dart';
+import 'styled/reading_text.dart';
 
 Widget styledArt(
   String path,
@@ -501,7 +502,7 @@ Future<int?> askHpAmount(
     context: context,
     builder: (ctx) {
       void done() => Navigator.pop(ctx, int.tryParse(value));
-      return AlertDialog(
+      return ReadingText(child: AlertDialog(
         title: Text(title),
         content: TextField(
           autofocus: true,
@@ -517,7 +518,7 @@ Future<int?> askHpAmount(
           ),
           FilledButton(onPressed: done, child: const Text('OK')),
         ],
-      );
+      ));
     },
   );
 }

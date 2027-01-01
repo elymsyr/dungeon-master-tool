@@ -12,6 +12,7 @@ import '../l10n/app_localizations.dart';
 import '../widgets/dispose_on_unmount.dart';
 import '../widgets/perf/image_cache_size.dart';
 import '../widgets/srd_text.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Condition picker for a combatant (session tracker + battle map token
 /// menu). Picking a condition or entering a custom name asks its duration in
@@ -53,7 +54,7 @@ void showAddConditionDialog(
     context: context,
     builder: (ctx) => DisposeOnUnmount(
       owned: [nameController],
-      child: AlertDialog(
+      child: ReadingText(child: AlertDialog(
       title: Text(l10n.sessionAddConditionTitle, style: const TextStyle(fontSize: 14)),
       content: SizedBox(
         width: 340,
@@ -123,7 +124,7 @@ void showAddConditionDialog(
           _showConditionDurationDialog(context, ref, combatantId, name, null);
         }, child: Text(l10n.sessionAddCustom)),
       ],
-    ),
+    )),
     ),
   );
 }
@@ -154,7 +155,7 @@ void _showConditionDurationDialog(
     context: context,
     builder: (ctx) => DisposeOnUnmount(
       owned: [durationController],
-      child: AlertDialog(
+      child: ReadingText(child: AlertDialog(
       title: Text(name, style: const TextStyle(fontSize: 14)),
       content: TextField(
         controller: durationController,
@@ -174,7 +175,7 @@ void _showConditionDurationDialog(
           Navigator.pop(ctx);
         }, child: Text(l10n.btnAdd)),
       ],
-    ),
+    )),
     ),
   );
 }

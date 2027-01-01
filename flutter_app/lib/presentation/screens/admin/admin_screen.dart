@@ -29,6 +29,7 @@ import 'promoted_links_admin_tab.dart';
 import 'restricted_users_tab.dart';
 import 'supporter_badges_admin_tab.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Admin paneli — PillTabBar ile 4 sekme: Dashboard / Users / Banned / Storage.
 /// Erişim Supabase `is_admin()` RPC'si ile korunur; admin olmayan kullanıcı
@@ -822,7 +823,7 @@ class _UserRow extends ConsumerWidget {
     final controller = TextEditingController();
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.adminRestrictTitle(user.username ?? user.email ?? 'user')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -852,7 +853,7 @@ class _UserRow extends ConsumerWidget {
             child: Text(L10n.of(context)!.adminRestrict),
           ),
         ],
-      ),
+      )),
     );
     if (confirmed != true) return;
     try {
@@ -880,7 +881,7 @@ class _UserRow extends ConsumerWidget {
     final controller = TextEditingController();
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.adminBanTitle(user.username ?? user.email ?? 'user')),
         content: TextField(
           controller: controller,
@@ -898,7 +899,7 @@ class _UserRow extends ConsumerWidget {
             child: Text(L10n.of(context)!.adminBan),
           ),
         ],
-      ),
+      )),
     );
     if (confirmed != true) return;
     try {

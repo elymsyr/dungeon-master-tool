@@ -6,6 +6,7 @@ import '../../application/services/guest_promotion_service.dart';
 import '../../core/config/app_paths.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Shows a confirmation dialog before signing out. If confirmed, calls
 /// [authProvider]'s signOut. Navigation to the landing screen is handled
@@ -28,7 +29,7 @@ Future<void> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
 
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => ReadingText(child: AlertDialog(
       title: Text(l10n.signOutConfirmTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -59,7 +60,7 @@ Future<void> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
           ),
         ),
       ],
-    ),
+    )),
   );
 
   if (confirmed == true) {

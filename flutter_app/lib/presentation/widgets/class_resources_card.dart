@@ -5,6 +5,7 @@ import '../../domain/entities/entity.dart';
 import '../theme/dm_tool_colors.dart';
 import '../l10n/app_localizations.dart';
 import 'srd_text.dart';
+import 'styled/reading_text.dart';
 
 /// Sınıf/altsınıf/feat kaynaklı sayılabilir kaynaklar — Rage uses, Bardic
 /// Inspiration, Channel Divinity, Focus Points, Sorcery Points…  Karakter
@@ -246,7 +247,7 @@ class ClassResourcesTracker extends StatelessWidget {
               setState(() {});
             }
 
-            return AlertDialog(
+            return ReadingText(child: AlertDialog(
               title: Text(L10n.of(context)!.resFontOfMagic),
               content: SizedBox(
                 width: 360,
@@ -305,7 +306,7 @@ class ClassResourcesTracker extends StatelessWidget {
                   child: Text(L10n.of(context)!.btnDone),
                 ),
               ],
-            );
+            ));
           },
         );
       },

@@ -26,6 +26,7 @@ import '../../widgets/styled/option_row.dart';
 import '../../widgets/styled/people.dart';
 import '../../widgets/styled/shelf.dart';
 import 'social_shell.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Marketplace — tüm kullanıcıların public shared_items'ları. Tip, dil ve
 /// etiket ile filtrelenebilir; sağ panelde takip edilen ve önerilen
@@ -411,7 +412,7 @@ class _FilterDialogState extends State<_FilterDialog> {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context)!;
     final palette = Theme.of(context).extension<DmToolColors>()!;
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(l10n.marketplaceFilterButton),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),
@@ -549,7 +550,7 @@ class _FilterDialogState extends State<_FilterDialog> {
           child: Text(l10n.marketplaceFilterApply),
         ),
       ],
-    );
+    ));
   }
 }
 

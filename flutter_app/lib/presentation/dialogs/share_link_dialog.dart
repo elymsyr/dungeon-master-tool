@@ -11,6 +11,7 @@ import '../../application/providers/marketplace_listing_provider.dart';
 import '../../core/config/share_link.dart';
 import '../../domain/entities/marketplace_listing.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Item'ın sabit linkini verir. Mağazada yayında olmalı; yayında olmayan ama
 /// online olan dünya için mağazada görünmeyen bir snapshot yüklenir. Offline
@@ -67,7 +68,7 @@ Future<void> _showNeedsPublish(BuildContext context, {required bool isWorld}) {
   final l10n = L10n.of(context)!;
   return showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => ReadingText(child: AlertDialog(
       title: Text(l10n.shareLinkTitle),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -81,7 +82,7 @@ Future<void> _showNeedsPublish(BuildContext context, {required bool isWorld}) {
           child: Text(l10n.btnClose),
         ),
       ],
-    ),
+    )),
   );
 }
 
@@ -101,7 +102,7 @@ Future<MarketplaceListing?> _publishForLink(
     barrierDismissible: false,
     builder: (_) => PopScope(
       canPop: false,
-      child: AlertDialog(
+      child: ReadingText(child: AlertDialog(
         content: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -113,7 +114,7 @@ Future<MarketplaceListing?> _publishForLink(
             Flexible(child: Text(l10n.shareLinkPreparing)),
           ],
         ),
-      ),
+      )),
     ),
   );
   unawaited(navigator.push(wait));
@@ -133,7 +134,7 @@ Future<void> showShareLinkDialog(BuildContext context, String url) {
   final l10n = L10n.of(context)!;
   return showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => ReadingText(child: AlertDialog(
       title: Text(l10n.shareLinkTitle),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -166,6 +167,6 @@ Future<void> showShareLinkDialog(BuildContext context, String url) {
           label: Text(l10n.shareLinkCopy),
         ),
       ],
-    ),
+    )),
   );
 }

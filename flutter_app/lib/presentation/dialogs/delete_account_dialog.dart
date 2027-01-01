@@ -6,6 +6,7 @@ import '../../application/providers/auth_provider.dart';
 import '../../application/services/account_deletion_service.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Tek tuşla hesap + veri silme. Onaylanırsa
 /// [deleteAccountAndData] çalışır; kullanıcı sign-out olur ve hub'ın auth
@@ -132,7 +133,7 @@ class _DeleteAccountConfirmDialogState
     final l10n = L10n.of(context)!;
     final palette = Theme.of(context).extension<DmToolColors>()!;
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(l10n.deleteAccountConfirmTitle),
       content: SingleChildScrollView(
         child: Column(
@@ -203,6 +204,6 @@ class _DeleteAccountConfirmDialogState
           ),
         ),
       ],
-    );
+    ));
   }
 }

@@ -11,6 +11,7 @@ import '../../dialogs/marketplace_preview_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/moderation_menu.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Admin panel → kullanıcıların içerik / kullanıcı şikâyetleri. İçerik
 /// buradan silinir, sahibi banlanır ya da şikâyet yoksayılır.
@@ -280,7 +281,7 @@ class _ReportCard extends ConsumerWidget {
     final l10n = L10n.of(context)!;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(title),
         content: Text(l10n.modAdminConfirm),
         actions: [
@@ -290,7 +291,7 @@ class _ReportCard extends ConsumerWidget {
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true), child: Text(title)),
         ],
-      ),
+      )),
     );
     if (ok != true || !context.mounted) return;
     await _run(context, ref, 'resolved', action: action);
@@ -347,7 +348,7 @@ class _AttachmentState extends ConsumerState<_Attachment> {
               ? null
               : () => showDialog<void>(
                     context: context,
-                    builder: (ctx) => Dialog(
+                    builder: (ctx) => ReadingText(child: Dialog(
                       shape:
                           RoundedRectangleBorder(borderRadius: palette.br),
                       clipBehavior: Clip.antiAlias,
@@ -368,7 +369,7 @@ class _AttachmentState extends ConsumerState<_Attachment> {
                           ),
                         ],
                       ),
-                    ),
+                    )),
                   ),
           child: Container(
             width: 96,

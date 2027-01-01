@@ -35,6 +35,7 @@ import '../../widgets/styled/people.dart';
 import '../../widgets/styled/relative_day.dart';
 import '../../widgets/styled/shelf.dart';
 import '../../widgets/supporter_badge.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Kullanıcı profili ekranı. `userId` "me" olursa şu anki auth user.
 /// Başka bir kullanıcının profiliyse Follow / Message butonları gösterilir.
@@ -588,7 +589,7 @@ class _UserPostsTab extends ConsumerWidget {
   ) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.deletePostTitle),
         content: Text(L10n.of(context)!.cannotBeUndone),
         actions: [
@@ -602,7 +603,7 @@ class _UserPostsTab extends ConsumerWidget {
             child: Text(L10n.of(context)!.btnDelete),
           ),
         ],
-      ),
+      )),
     );
     if (confirm != true) return;
     try {
@@ -858,7 +859,7 @@ class _UserItemsTab extends ConsumerWidget {
   ) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.deleteNamedTitle(listing.title)),
         content: Text(
             L10n.of(context)!.profileDeleteSnapshotBody),
@@ -873,7 +874,7 @@ class _UserItemsTab extends ConsumerWidget {
             child: Text(L10n.of(context)!.btnDelete),
           ),
         ],
-      ),
+      )),
     );
     if (confirm != true) return;
     try {
@@ -1051,7 +1052,7 @@ class _UserListingsTab extends ConsumerWidget {
   ) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.deleteNamedTitle(listing.title)),
         content: Text(L10n.of(context)!.cannotBeUndone),
         actions: [
@@ -1065,7 +1066,7 @@ class _UserListingsTab extends ConsumerWidget {
             child: Text(L10n.of(context)!.btnDelete),
           ),
         ],
-      ),
+      )),
     );
     if (confirm != true) return;
     try {

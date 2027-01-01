@@ -10,6 +10,7 @@ import '../../theme/dm_tool_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/srd_text.dart';
 import '../../utils/external_link.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Payload the editor mutates onto the character when the player resolves
 /// one pending choice. Only the fields relevant to the resolved kind are
@@ -807,7 +808,7 @@ class _ResolverDialogState extends State<_ResolverDialog> {
   Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>();
     final hint = palette?.sidebarLabelSecondary ?? Theme.of(context).hintColor;
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(pendingChoiceLabel(context, widget.choice)),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
@@ -834,7 +835,7 @@ class _ResolverDialogState extends State<_ResolverDialog> {
           child: Text(L10n.of(context)!.hubFilterApply),
         ),
       ],
-    );
+    ));
   }
 
   Widget _body(Color hint) {

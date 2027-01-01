@@ -21,6 +21,7 @@ import 'world_building_template.dart';
 import '../../widgets/primary_action_button.dart';
 import '../../widgets/styled/kit.dart';
 import '../../widgets/styled/library.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Templates library, laid out like the Worlds tab: tap selects, double tap
 /// opens; View/Edit · Copy · Transfer · Delete act on the selection
@@ -398,7 +399,7 @@ class _TemplatesTabState extends ConsumerState<TemplatesTab> {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(l10n.templateDeleteTitle),
         content: Text(l10n.templateDeleteBody(schema.name)),
         actions: [
@@ -415,7 +416,7 @@ class _TemplatesTabState extends ConsumerState<TemplatesTab> {
             child: Text(l10n.btnDelete),
           ),
         ],
-      ),
+      )),
     );
     if (ok != true || !context.mounted) return;
     await _run(
@@ -502,7 +503,7 @@ class _NameDialogState extends State<_NameDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context)!;
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(widget.title),
       content: SizedBox(
         width: 400,
@@ -531,7 +532,7 @@ class _NameDialogState extends State<_NameDialog> {
           ),
         ),
       ],
-    );
+    ));
   }
 }
 
@@ -659,7 +660,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final schema = widget.schema;
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(l10n.worldsSettingsTitle(schema.name)),
       content: SizedBox(
         width: 440,
@@ -746,7 +747,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
           child: Text(l10n.btnSave),
         ),
       ],
-    );
+    ));
   }
 }
 

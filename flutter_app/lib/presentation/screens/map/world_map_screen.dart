@@ -31,6 +31,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/srd_text.dart';
 import '../../../domain/services/content_translator.dart';
 import '../../widgets/dispose_on_unmount.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// World Map tab root — toolbar + pannable/zoomable image canvas with pins
 /// and timeline support.
@@ -1209,7 +1210,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
       context: context,
       builder: (ctx) => DisposeOnUnmount(
         owned: [labelCtrl],
-        child: AlertDialog(
+        child: ReadingText(child: AlertDialog(
         backgroundColor: palette.uiFloatingBg,
         title: Text(
           L10n.of(context)!.mapAddToMap,
@@ -1275,7 +1276,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
             child: Text(L10n.of(context)!.mapAddPin),
           ),
         ],
-      ),
+      )),
       ),
     );
   }

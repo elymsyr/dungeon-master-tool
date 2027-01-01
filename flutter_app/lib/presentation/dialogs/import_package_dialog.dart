@@ -13,6 +13,7 @@ import '../../domain/entities/schema/world_schema.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import 'export_package_dialog.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Paket / karakter import dialogu — aktif dünyaya paket veya karakter
 /// import etmek için. Üstteki segmented control ile kaynak seçilir.
@@ -67,7 +68,7 @@ class _ImportPackageDialogState extends ConsumerState<ImportPackageDialog> {
     final activeWorld = ref.watch(activeCampaignProvider);
     final canExport = !widget.viewOnly && activeWorld != null;
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -124,7 +125,7 @@ class _ImportPackageDialogState extends ConsumerState<ImportPackageDialog> {
           child: Text(l10n.btnCancel),
         ),
       ],
-    );
+    ));
   }
 
   Widget _packagesBody(L10n l10n, DmToolColors palette,
@@ -167,7 +168,7 @@ class _ImportPackageDialogState extends ConsumerState<ImportPackageDialog> {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.removePackageFromWorldTitle(info.name)),
         content: Text(
           L10n.of(context)!.removePackageFromWorldBody,
@@ -183,7 +184,7 @@ class _ImportPackageDialogState extends ConsumerState<ImportPackageDialog> {
             child: Text(L10n.of(context)!.btnRemove),
           ),
         ],
-      ),
+      )),
     );
     if (confirmed != true) return;
 
@@ -636,7 +637,7 @@ class _PackageImportCardState extends State<_PackageImportCard> {
         );
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(l10n.freeInstallTitle),
         content: SingleChildScrollView(
           child: Column(
@@ -661,7 +662,7 @@ class _PackageImportCardState extends State<_PackageImportCard> {
             child: Text(l10n.freeInstallAnyway),
           ),
         ],
-      ),
+      )),
     );
     if (ok == true) widget.onImport();
   }
@@ -670,7 +671,7 @@ class _PackageImportCardState extends State<_PackageImportCard> {
     final palette = widget.palette;
     showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Row(
           children: [
             Icon(Icons.warning, color: palette.dangerBtnBg, size: 22),
@@ -695,7 +696,7 @@ class _PackageImportCardState extends State<_PackageImportCard> {
             child: Text(L10n.of(context)!.importForceTitle),
           ),
         ],
-      ),
+      )),
     ).then((confirmed) {
       if (confirmed == true) widget.onImport();
     });

@@ -8,6 +8,7 @@ import '../../domain/entities/package_info.dart';
 import '../../domain/entities/package_link.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Manages one package's outgoing links — the package-level counterpart to the
 /// world's [ImportPackageDialog].
@@ -37,7 +38,7 @@ class LinkPackageDialog extends ConsumerWidget {
         ref.watch(packageLinkClosureProvider(packageName));
     final packagesAsync = ref.watch(packageListProvider);
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Row(
         children: [
           Icon(Icons.link, size: 20, color: palette.featureCardAccent),
@@ -173,7 +174,7 @@ class LinkPackageDialog extends ConsumerWidget {
           child: Text(l10n.btnClose),
         ),
       ],
-    );
+    ));
   }
 
   Future<void> _add(

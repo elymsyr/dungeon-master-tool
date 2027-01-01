@@ -54,6 +54,7 @@ import 'steps/subclass_step.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../widgets/srd_text.dart';
 import '../../../../application/providers/content_translator_provider.dart';
+import '../../../widgets/styled/reading_text.dart';
 
 /// Multi-step D&D 5e character creation wizard. Authors a [CharacterDraft]
 /// across six steps then commits via `characterListProvider.create`,
@@ -135,7 +136,7 @@ class _CharacterCreationWizardScreenState
     // Say why the wizard ends here before leaving it.
     final go = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(l10n.freeNoWizardTitle),
         content: Text(l10n.freeNoWizardBody),
         actions: [
@@ -148,7 +149,7 @@ class _CharacterCreationWizardScreenState
             child: Text(l10n.btnContinue),
           ),
         ],
-      ),
+      )),
     );
     if (go != true || !mounted) return;
     final schema =

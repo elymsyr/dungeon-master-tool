@@ -8,6 +8,8 @@ import '../characters/character_editor_screen.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/character_add_menu.dart';
 import '../../widgets/online_world_widgets.dart';
+import '../../widgets/styled/kit.dart';
+import '../../widgets/styled/pane.dart';
 import '../../widgets/world_characters_view.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -55,7 +57,7 @@ class _PlayerCharacterTabState extends ConsumerState<PlayerCharacterTab> {
     };
 
     return Container(
-      color: palette.tabBg,
+      color: palette.isStyled ? palette.canvasBg : palette.tabBg,
       child: Column(
         children: [
           _Header(
@@ -65,7 +67,18 @@ class _PlayerCharacterTabState extends ConsumerState<PlayerCharacterTab> {
             onOpen: _open,
           ),
           if (worldId != null)
-            MembersStrip(worldId: worldId, palette: palette),
+            palette.isStyled
+                ? Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: MembersStrip(worldId: worldId, palette: palette),
+                      ),
+                    ),
+                  )
+                : MembersStrip(worldId: worldId, palette: palette),
           Expanded(
             child: worldId == null
                 ? _EmptyOpenWorld(palette: palette)
@@ -74,8 +87,10 @@ class _PlayerCharacterTabState extends ConsumerState<PlayerCharacterTab> {
                     worldId: worldId,
                     dmMode: false,
                     onOpen: _open,
-                    padding: EdgeInsets.all(
-                        screen == ScreenType.phone ? 12 : 20),
+                    padding: palette.isStyled
+                        ? const EdgeInsets.fromLTRB(20, 8, 20, 100)
+                        : EdgeInsets.all(
+                            screen == ScreenType.phone ? 12 : 20),
                     maxWidth: maxWidth,
                   ),
           ),
@@ -99,6 +114,23 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (Theme.of(context).extension<DmToolColors>()!.isStyled) {
+      return Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: PaneHeader(
+            L10n.of(context)!.tabCharacters,
+            margin: 20,
+            trailing: CharacterAddButton(
+              palette: palette,
+              activeWorld: activeWorld,
+              onOpen: onOpen,
+            ),
+          ),
+        ),
+      );
+    }
     return Container(
       height: 48,
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -113,8 +145,8 @@ class _Header extends StatelessWidget {
           Expanded(
             child: Text(
               activeWorld == null
-                  ? 'Your Characters'
-                  : 'Characters · ${worldName ?? ''}',
+                  ? L10n.of(context)!.playerCharactersTitle
+                  : L10n.of(context)!.playerCharactersTitleIn(worldName ?? ''),
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -140,6 +172,14 @@ class _EmptyOpenWorld extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (palette.isStyled) {
+      return Center(
+        child: StyledEmpty(
+          icon: Icons.public,
+          text: L10n.of(context)!.playerOpenWorldForChars,
+        ),
+      );
+    }
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),

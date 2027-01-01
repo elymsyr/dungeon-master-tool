@@ -19,6 +19,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/srd_text.dart';
 import '../../../domain/services/content_translator.dart';
 import '../../widgets/dispose_on_unmount.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// A single mind-map node widget positioned in canvas-space.
 ///
@@ -1123,7 +1124,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
       context: context,
       builder: (ctx) => DisposeOnUnmount(
         owned: [titleCtrl, contentCtrl],
-        child: AlertDialog(
+        child: ReadingText(child: AlertDialog(
         backgroundColor: palette.uiFloatingBg,
         title: Text(
           L10n.of(context)!.mindMapEditNote,
@@ -1191,7 +1192,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
             child: Text(L10n.of(context)!.btnSave),
           ),
         ],
-      ),
+      )),
       ),
     );
   }
@@ -1203,7 +1204,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
       context: context,
       builder: (ctx) => DisposeOnUnmount(
         owned: [ctrl],
-        child: AlertDialog(
+        child: ReadingText(child: AlertDialog(
         backgroundColor: palette.uiFloatingBg,
         title: Text(
           L10n.of(context)!.sessionRename,
@@ -1235,7 +1236,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
             child: Text(L10n.of(context)!.btnSave),
           ),
         ],
-      ),
+      )),
       ),
     );
   }
@@ -1256,7 +1257,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
     ];
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         backgroundColor: palette.uiFloatingBg,
         title: Text(
           L10n.of(context)!.pickColor,
@@ -1286,7 +1287,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
             );
           }).toList(),
         ),
-      ),
+      )),
     );
   }
 

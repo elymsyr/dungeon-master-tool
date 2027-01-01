@@ -5,6 +5,7 @@ import '../widgets/moderation_menu.dart';
 import '../../application/providers/social_providers.dart';
 import '../../domain/entities/game_listing.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Bir game listing'e başvuru dialog'u. Kullanıcı zorunlu mesaj yazar ve
 /// gönderir; başarılı olursa provider invalidate edilir.
@@ -37,7 +38,7 @@ class _ApplyListingDialogState extends ConsumerState<ApplyListingDialog> {
     final l10n = L10n.of(context)!;
     final busy = ref.watch(listingApplicationProvider) is AsyncLoading;
     final canSubmit = _ctrl.text.trim().isNotEmpty;
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(l10n.listingApplyTitle(widget.listing.title)),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
@@ -81,6 +82,6 @@ class _ApplyListingDialogState extends ConsumerState<ApplyListingDialog> {
           child: Text(l10n.listingApply),
         ),
       ],
-    );
+    ));
   }
 }

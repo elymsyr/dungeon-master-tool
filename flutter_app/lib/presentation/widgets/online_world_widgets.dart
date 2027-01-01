@@ -21,6 +21,7 @@ import '../../domain/entities/online/world_role.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import 'perf/image_cache_size.dart';
+import 'styled/reading_text.dart';
 
 /// Dünya online'a alındıktan sonra: DM'in **paylaşıma işaretlediği**
 /// kartları oyunculara açar, sonra ne gidip ne gitmediğini bir kez anlatır.
@@ -54,7 +55,7 @@ Future<void> seedAndAnnounceWorldContent(
   final l10n = L10n.of(context)!;
   await showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => ReadingText(child: AlertDialog(
       title: Text(l10n.worldContentSharedTitle),
       content: Text(l10n.worldContentSharedBody),
       actions: [
@@ -63,7 +64,7 @@ Future<void> seedAndAnnounceWorldContent(
           child: Text(l10n.landingOk),
         ),
       ],
-    ),
+    )),
   );
 }
 
@@ -220,7 +221,7 @@ Future<void> showTooLargeDialog(
   final l10n = L10n.of(context)!;
   await showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => ReadingText(child: AlertDialog(
       title: Text(l10n.multiplayerTooLargeTitle),
       content: SingleChildScrollView(
         child: Column(
@@ -240,7 +241,7 @@ Future<void> showTooLargeDialog(
           child: Text(l10n.landingOk),
         ),
       ],
-    ),
+    )),
   );
 }
 
@@ -372,7 +373,7 @@ class _InviteCodeRowState extends ConsumerState<InviteCodeRow> {
   Future<void> _regenerate() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.inviteRegenerateTitle),
         content: Text(
             L10n.of(context)!.inviteRegenerateBody),
@@ -384,7 +385,7 @@ class _InviteCodeRowState extends ConsumerState<InviteCodeRow> {
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(L10n.of(context)!.inviteRegenerate)),
         ],
-      ),
+      )),
     );
     if (ok != true) return;
     setState(() => _busy = true);
@@ -531,17 +532,18 @@ class MembersStrip extends ConsumerWidget {
       loading: () => const SizedBox(height: 36),
       error: (_, _) => const SizedBox(height: 36),
       data: (members) {
+        final margin = palette.isStyled ? 20.0 : 12.0;
         if (members.isEmpty) {
           return SizedBox(
             height: 36,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: EdgeInsets.symmetric(horizontal: margin),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
                   L10n.of(context)!.membersEmpty,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: palette.isStyled ? 14 : 11,
                     color: palette.sidebarLabelSecondary,
                   ),
                 ),
@@ -555,10 +557,10 @@ class MembersStrip extends ConsumerWidget {
             return a.joinedAt.compareTo(b.joinedAt);
           });
         return SizedBox(
-          height: 40,
+          height: palette.isStyled ? 46 : 40,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            padding: EdgeInsets.symmetric(horizontal: margin, vertical: 4),
             itemCount: sorted.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (_, i) => _MemberChip(member: sorted[i], palette: palette),

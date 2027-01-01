@@ -15,6 +15,7 @@ import '../../core/utils/error_format.dart';
 import '../../data/datasources/remote/moderation_remote_ds.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
+import 'styled/reading_text.dart';
 
 const kSupportEmail = 'support@dungeon-master-tool.com';
 
@@ -209,7 +210,7 @@ class _ReportDialogState extends State<_ReportDialog> {
     return Focus(
       autofocus: true,
       onKeyEvent: _onKey,
-      child: AlertDialog(
+      child: ReadingText(child: AlertDialog(
       title: Text(l10n.modReport),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -361,7 +362,7 @@ class _ReportDialogState extends State<_ReportDialog> {
           child: Text(l10n.modReportSend),
         ),
       ],
-      ),
+      )),
     );
   }
 }
@@ -396,7 +397,7 @@ Future<void> toggleUserBlock(
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(l10n.modBlockTitle(username)),
         content: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
@@ -416,7 +417,7 @@ Future<void> toggleUserBlock(
             child: Text(l10n.modBlock),
           ),
         ],
-      ),
+      )),
     );
     if (ok != true || !context.mounted) return;
   }

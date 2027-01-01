@@ -62,6 +62,7 @@ import 'map/world_map_screen.dart';
 import 'mind_map/mind_map_screen.dart';
 import 'player/player_main_screen.dart';
 import 'session/session_screen.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Ana ekran — Python ui/main_root.py karşılığı.
 /// 4 tab (Database, Session, Mind Map, Map) + sidebar + toolbar.
@@ -227,7 +228,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
     final l10n = L10n.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(l10n.worldExitConfirmTitle),
         content: Text(l10n.worldExitConfirmBody),
         actions: [
@@ -240,7 +241,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
             child: Text(l10n.mainBackToHub),
           ),
         ],
-      ),
+      )),
     );
     if (confirmed != true) return;
     if (!mounted) return;

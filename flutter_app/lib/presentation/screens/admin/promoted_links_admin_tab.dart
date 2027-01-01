@@ -10,6 +10,7 @@ import '../../../domain/entities/app_notification.dart';
 import '../../dialogs/support_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Admin tab: add / remove the support dialog's "Promoted" links.
 class PromotedLinksAdminTab extends ConsumerWidget {
@@ -19,7 +20,7 @@ class PromotedLinksAdminTab extends ConsumerWidget {
     final l10n = L10n.of(context)!;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         content: Text(l10n.promotedDeleteConfirm(p.label)),
         actions: [
           TextButton(
@@ -29,7 +30,7 @@ class PromotedLinksAdminTab extends ConsumerWidget {
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(l10n.btnDelete)),
         ],
-      ),
+      )),
     );
     if (ok != true) return;
     try {
@@ -216,7 +217,7 @@ class _PromotedLinkDialogState extends ConsumerState<_PromotedLinkDialog> {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context)!;
     final palette = Theme.of(context).extension<DmToolColors>()!;
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(l10n.supportPromoted),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -275,6 +276,6 @@ class _PromotedLinkDialogState extends ConsumerState<_PromotedLinkDialog> {
           child: Text(l10n.btnSave),
         ),
       ],
-    );
+    ));
   }
 }

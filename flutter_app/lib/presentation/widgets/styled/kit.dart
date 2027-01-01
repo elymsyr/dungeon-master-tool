@@ -320,8 +320,10 @@ class StyledTopBar extends StatelessWidget {
               Expanded(
                 child: Align(alignment: Alignment.centerRight, child: tail),
               ),
-            ] else
+            ] else ...[
+              if (p.isGallery && actions.isNotEmpty) const SizedBox(width: 8),
               tail,
+            ],
           ],
         ),
       ),

@@ -15,6 +15,7 @@ import '../../l10n/app_localizations.dart';
 import '../../screens/battle_map/battle_map_notifier.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../asset_ref_image.dart';
+import '../styled/reading_text.dart';
 
 /// The picture of a map-image card; null when it has none.
 String? mapImagePathOf(Entity e) => e.images.isNotEmpty
@@ -60,7 +61,7 @@ Future<void> showMapImageLibrary(
     await showDialog<void>(
       context: context,
       builder: (ctx) =>
-          Dialog(child: SizedBox(width: 640, height: 520, child: library)),
+          ReadingText(child: Dialog(child: SizedBox(width: 640, height: 520, child: library))),
     );
   }
 }

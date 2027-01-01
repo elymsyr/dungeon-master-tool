@@ -5,6 +5,7 @@ import '../../../application/providers/online_projection_provider.dart';
 import '../player_window/player_window_root.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/styled/kit.dart';
 
 /// Player's "Second Screen" tab — renders whatever the DM is currently
 /// projecting to online players.
@@ -36,6 +37,21 @@ class _WaitingPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
+    final l10n = L10n.of(context)!;
+    if (palette.isStyled) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StyledTitle(l10n.playerWaitingForDm, size: 26, maxLines: 3),
+              StyledEmpty(icon: Icons.cast, text: l10n.playerWaitingForDmBody),
+            ],
+          ),
+        ),
+      );
+    }
     return Container(
       color: palette.tabBg,
       child: Center(

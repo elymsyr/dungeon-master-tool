@@ -4504,5 +4504,18 @@
   "seatsFree": "{n} seats free",
   "@seatsFree": {"placeholders": {"n": {"type": "String"}}},
   "seatsFull": "Table is full",
-  "freeSheetTop": "Character"
+  "freeSheetTop": "Character",
+  "playerTabCharacter": "Character",
+  "playerTabSecondScreen": "Table screen",
+  "playerCharactersTitle": "Your characters",
+  "playerCharactersTitleIn": "Characters · {world}",
+  "@playerCharactersTitleIn": {"placeholders": {"world": {"type": "String"}}},
+  "charOwnedByOther": "Played by someone else",
+  "charsUnclaimedHintDm": "Nobody plays these yet. Claim one or give it to a player.",
+  "charsPlayers": "Player characters",
+  "charsOthers": "Other players' characters",
+  "charsNoneInWorldDm": "No characters in this world yet. Create one to share with players.",
+  "charsOpenWorld": "Open a world to see its characters.",
+  "soundpadNoMusic": "No music",
+  "packageSettings": "Package settings"
 }

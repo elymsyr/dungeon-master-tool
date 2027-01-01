@@ -21,6 +21,7 @@ import '../../widgets/banner_metrics.dart';
 import '../../widgets/pill_tab_bar.dart';
 import '../../widgets/sound_card.dart';
 import '../../widgets/soundpack_catalog_view.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Kullanıcının bütün sesleri: mağazadan indirdikleri ve kendi ekledikleri.
 /// Kaynak burada görünür, dinlenir, eklenir ve silinir.
@@ -410,7 +411,7 @@ class _SoundpadLibraryScreenState extends ConsumerState<SoundpadLibraryScreen> {
     ].join('\n\n');
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(theme
             ? l10n.soundpadDeleteThemeTitle
             : l10n.soundpadRemoveSoundTitle),
@@ -427,7 +428,7 @@ class _SoundpadLibraryScreenState extends ConsumerState<SoundpadLibraryScreen> {
             child: Text(l10n.btnRemove),
           ),
         ],
-      ),
+      )),
     );
     if (confirmed != true) return;
     if (_playing == sound.key) await _toggleListen(sound);

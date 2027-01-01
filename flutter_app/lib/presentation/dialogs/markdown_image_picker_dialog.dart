@@ -15,6 +15,7 @@ import '../theme/dm_tool_colors.dart';
 import '../widgets/asset_ref_image.dart';
 import '../widgets/perf/image_cache_size.dart';
 import '../widgets/srd_text.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Markdown alanına `@resim` ile eklenecek resmi seçtirir: bir kartın herhangi
 /// bir resim alanından (portre galerisi, başlık resmi, şemadaki image /
@@ -97,7 +98,7 @@ class _MarkdownImagePickerDialogState
     final l10n = L10n.of(context)!;
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final selected = _selected;
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(l10n.markdownImagePickerTitle,
           style: const TextStyle(fontSize: 16)),
       content: SizedBox(
@@ -118,7 +119,7 @@ class _MarkdownImagePickerDialogState
           child: Text(l10n.btnCancel),
         ),
       ],
-    );
+    ));
   }
 
   Widget _buildCardList(L10n l10n, DmToolColors palette) {

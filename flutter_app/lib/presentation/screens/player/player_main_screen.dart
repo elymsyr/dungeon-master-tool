@@ -26,12 +26,16 @@ import '../../widgets/lazy_indexed_stack.dart';
 import '../../widgets/pdf_sidebar.dart';
 import '../../widgets/save_sync_indicator.dart';
 import '../../widgets/soundpad_player_sidebar.dart';
+import '../../widgets/styled/kit.dart';
+import '../../widgets/styled/nav.dart';
+import '../../widgets/styled/world_frame.dart';
 import '../database/database_screen.dart';
 import '../hub/settings_tab.dart';
 import '../hub/worlds_tab.dart';
 import '../mind_map/mind_map_screen.dart';
 import 'player_character_tab.dart';
 import 'player_second_screen_tab.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Player için MainScreen. DM görünümünü birebir takip eder (sol entity
 /// sidebar, tab bar, sağ PDF/Soundpad overlay, AppBar action butonları),
@@ -46,6 +50,13 @@ class PlayerMainScreen extends ConsumerStatefulWidget {
 
 class _PlayerMainScreenState extends ConsumerState<PlayerMainScreen> {
   int _tabIndex = 0;
+  final _databaseKey = GlobalKey<DatabaseScreenState>();
+
+  /// Kitap ve Vitrin: telefonda açık kart sayısı.
+  final _cardDepth = ValueNotifier(0);
+
+  /// Kitap ve Vitrin: Kodeks dışındaki sekmelerde kart listesi açık mı.
+  bool _indexElsewhere = false;
   String? _selected;
   int _selectionSeq = 0;
 
@@ -102,6 +113,7 @@ class _PlayerMainScreenState extends ConsumerState<PlayerMainScreen> {
 
   @override
   void dispose() {
+    _cardDepth.dispose();
     _sidebarWidthNotifier.dispose();
     _rightSidebarWidthNotifier.dispose();
     HardwareKeyboard.instance.removeHandler(_handleGlobalKey);
@@ -120,7 +132,7 @@ class _PlayerMainScreenState extends ConsumerState<PlayerMainScreen> {
     final l10n = L10n.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(l10n.worldExitConfirmTitle),
         content: Text(l10n.worldExitConfirmBody),
         actions: [
@@ -133,7 +145,7 @@ class _PlayerMainScreenState extends ConsumerState<PlayerMainScreen> {
             child: Text(l10n.mainBackToHub),
           ),
         ],
-      ),
+      )),
     );
     if (confirmed != true) return;
     if (!mounted) return;
@@ -174,9 +186,18 @@ class _PlayerMainScreenState extends ConsumerState<PlayerMainScreen> {
     final tabLabels = [
       l10n.tabDatabase,
       l10n.tabMindMap,
-      'Character',
-      'Second Screen',
+      l10n.playerTabCharacter,
+      l10n.playerTabSecondScreen,
     ];
+
+    final wide = styledWide(context);
+    void openCard(String id) => setState(() {
+      _selectedEntityId = id;
+      _tabIndex = 0;
+    });
+    // Vitrin'de sayfa üst ve alt çubuğun altından geçer.
+    Widget inset(Widget child) =>
+        palette.isGallery && !wide ? SafeArea(child: child) : child;
 
     final tabStack = LazyIndexedStack(
       index: _tabIndex,
@@ -185,23 +206,40 @@ class _PlayerMainScreenState extends ConsumerState<PlayerMainScreen> {
       prewarm: true,
       children: [
         DatabaseScreen(
+          key: palette.isStyled ? _databaseKey : null,
+          home: palette.isStyled && !wide
+              ? EntitySidebar(
+                  page: true,
+                  schema: schema,
+                  onEntitySelected: openCard,
+                )
+              : null,
+          onDepthChanged: (n) => _cardDepth.value = n,
           editMode: editMode,
           selectedEntityId: _selectedEntityId,
           selectionSeq: _selectionSeq,
           selectedEntityPanel: null,
           onEntitySelected: (id) => setState(() => _selectedEntityId = id),
         ),
-        MindMapScreen(
-          editMode: editMode,
-          onOpenEntity: (id) => setState(() {
-            _selectedEntityId = id;
-            _tabIndex = 0;
-          }),
-        ),
-        const PlayerCharacterTab(),
-        const PlayerSecondScreenTab(),
+        inset(MindMapScreen(editMode: editMode, onOpenEntity: openCard)),
+        inset(const PlayerCharacterTab()),
+        inset(const PlayerSecondScreenTab()),
       ],
     );
+
+    if (palette.isStyled) {
+      return _styledShell(
+        palette,
+        l10n,
+        wide: wide,
+        landscapePhone: isLandscapePhone,
+        title: worldTitle,
+        tabLabels: tabLabels,
+        editMode: editMode,
+        tabStack: tabStack,
+        index: EntitySidebar(schema: schema, onEntitySelected: openCard),
+      );
+    }
 
     return PopScope(
       canPop: false,
@@ -409,6 +447,205 @@ class _PlayerMainScreenState extends ConsumerState<PlayerMainScreen> {
                 palette: palette,
               )
             : null,
+      ),
+    );
+  }
+
+  /// Kural Kitabı ve Vitrin kabuğu (MainScreen'deki karşılığıyla aynı).
+  Widget _styledShell(
+    DmToolColors palette,
+    L10n l10n, {
+    required bool wide,
+    required bool landscapePhone,
+    required String title,
+    required List<String> tabLabels,
+    required bool editMode,
+    required Widget tabStack,
+    required Widget index,
+  }) {
+    FramePanel panel(_RightSidebar p, IconData icon, String label) =>
+        FramePanel(
+          icon,
+          label,
+          () => setState(
+            () => _rightSidebar = _rightSidebar == p ? _RightSidebar.none : p,
+          ),
+          open: _rightSidebar == p,
+        );
+
+    return ListenableBuilder(
+      listenable: _cardDepth,
+      builder: (context, _) {
+        final onCard = !wide && _tabIndex == 0 && _cardDepth.value > 0;
+        void back() {
+          if (onCard && (_databaseKey.currentState?.closeTop() ?? false)) {
+            return;
+          }
+          _exitToHub();
+        }
+
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) back();
+          },
+          child: StyledWorldFrame(
+            title: onCard ? l10n.tabDatabase : title,
+            backTooltip: onCard ? l10n.tabDatabase : l10n.mainBackToHub,
+            onBack: back,
+            overArt: onCard,
+            onMenu: landscapePhone
+                ? () => _showLandscapeNavSheet(tabLabels, palette)
+                : null,
+            entries: [
+              for (final (i, label) in tabLabels.indexed)
+                NavEntry(_tabIcons[i], label),
+            ],
+            selected: _tabIndex,
+            onSelect: (i) {
+              // Kodeks'teyken Kodeks'e dokunmak listeye döner.
+              if (i == 0 && _tabIndex == 0) {
+                _databaseKey.currentState?.closeAll();
+              }
+              setState(() => _tabIndex = i);
+            },
+            tools: [
+              _UndoRedoButtons(
+                undoTabIndex: _undoTabIndex(_tabIndex),
+                onlyUsable: !wide,
+              ),
+              const SaveSyncIndicator(),
+              if (!wide)
+                IconButton(
+                  icon: const Icon(Icons.music_note_outlined),
+                  tooltip: l10n.tabSoundpad,
+                  onPressed: () => _showMobileSoundpad(palette),
+                ),
+              IconButton(
+                icon: Icon(
+                  editMode ? Icons.visibility_outlined : Icons.edit_outlined,
+                  color: editMode ? palette.accentInk : null,
+                ),
+                tooltip: editMode ? l10n.mainViewMode : l10n.mainEditMode,
+                onPressed: () =>
+                    ref.read(editModeProvider.notifier).update((s) => !s),
+              ),
+            ],
+            more: () => [
+              StyledAction(
+                Icons.inventory_2_outlined,
+                l10n.mainPackages,
+                () => ImportPackageDialog.show(context, viewOnly: true),
+              ),
+              StyledAction(
+                Icons.info_outline,
+                l10n.worldSettings,
+                _openWorldSettings,
+              ),
+              StyledAction(
+                Icons.settings_outlined,
+                l10n.appSettings,
+                () => SettingsTab.show(context),
+              ),
+              StyledAction(
+                Icons.bug_report_outlined,
+                l10n.menuReportBug,
+                () => BugReportDialog.show(context),
+              ),
+            ],
+            body: tabStack,
+            index: wide
+                ? _resizable(
+                    palette,
+                    _sidebarWidthNotifier,
+                    index,
+                    onDrag: (dx) => _sidebarWidthNotifier.value =
+                        _sidebarWidth = (_sidebarWidth + dx).clamp(
+                          _minSidebarWidth,
+                          _maxSidebarWidth,
+                        ),
+                  )
+                : null,
+            indexOpen: _tabIndex == 0 ? _sidebarOpen : _indexElsewhere,
+            onToggleIndex: wide
+                ? () => setState(() {
+                    if (_tabIndex == 0) {
+                      _sidebarOpen = !_sidebarOpen;
+                    } else {
+                      _indexElsewhere = !_indexElsewhere;
+                    }
+                  })
+                : null,
+            panels: [
+              if (wide) ...[
+                panel(
+                  _RightSidebar.soundpad,
+                  Icons.music_note_outlined,
+                  l10n.tabSoundpad,
+                ),
+                panel(
+                  _RightSidebar.pdf,
+                  Icons.picture_as_pdf_outlined,
+                  l10n.tabPdf,
+                ),
+              ],
+            ],
+            panelOpen: wide && _rightSidebar != _RightSidebar.none,
+            panel: wide
+                ? _resizable(
+                    palette,
+                    _rightSidebarWidthNotifier,
+                    switch (_rightSidebar) {
+                      _RightSidebar.pdf => PdfSidebar(
+                        openPaths: _pdfOpenPaths,
+                        activeIndex: _pdfActiveIndex,
+                        palette: palette,
+                        worldId: ref.read(activeCampaignProvider) ?? '',
+                        onTabSelect: (i) => setState(() => _pdfActiveIndex = i),
+                        onTabClose: _closePdfTab,
+                        onOpenFile: _openPdfTab,
+                      ),
+                      _RightSidebar.soundpad => SoundpadPlayerSidebar(
+                        palette: palette,
+                      ),
+                      _RightSidebar.none => const SizedBox.shrink(),
+                    },
+                    handleFirst: true,
+                    onDrag: (dx) => _rightSidebarWidthNotifier.value =
+                        _rightSidebarWidth = (_rightSidebarWidth - dx).clamp(
+                          _minRightSidebarWidth,
+                          _maxRightSidebarWidth,
+                        ),
+                  )
+                : null,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _resizable(
+    DmToolColors palette,
+    ValueNotifier<double> width,
+    Widget child, {
+    required ValueChanged<double> onDrag,
+    bool handleFirst = false,
+  }) {
+    final handle = _DragHandle(
+      palette: palette,
+      line: false,
+      onDragUpdate: onDrag,
+      onDragEnd: () {},
+    );
+    return ValueListenableBuilder<double>(
+      valueListenable: width,
+      builder: (_, w, child) => SizedBox(width: w, child: child),
+      child: Row(
+        children: [
+          if (handleFirst) handle,
+          Expanded(child: child),
+          if (!handleFirst) handle,
+        ],
       ),
     );
   }
@@ -884,13 +1121,17 @@ class _UndoRedoButtons extends ConsumerWidget {
   /// Maps to UndoRedoDispatcher's internal tab indices.
   /// -1 disables both buttons (active tab has no undo target).
   final int undoTabIndex;
-  const _UndoRedoButtons({required this.undoTabIndex});
+
+  /// Yer dar: yalnız yapılabilecek bir şey varken görünür.
+  final bool onlyUsable;
+  const _UndoRedoButtons({required this.undoTabIndex, this.onlyUsable = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final l10n = L10n.of(context)!;
     if (undoTabIndex < 0) {
+      if (onlyUsable) return const SizedBox.shrink();
       // Render disabled placeholders for layout stability.
       return _disabledRow(palette, l10n);
     }
@@ -901,7 +1142,9 @@ class _UndoRedoButtons extends ConsumerWidget {
       children: [
         ValueListenableBuilder<bool>(
           valueListenable: canUndoVN,
-          builder: (_, canUndo, _) => IconButton(
+          builder: (_, canUndo, _) => onlyUsable && !canUndo
+              ? const SizedBox.shrink()
+              : IconButton(
             icon: const Icon(Icons.undo, size: 18),
             tooltip: l10n.mainUndoTooltip,
             onPressed: canUndo ? () => dispatcher.undo(undoTabIndex) : null,
@@ -915,7 +1158,9 @@ class _UndoRedoButtons extends ConsumerWidget {
         ),
         ValueListenableBuilder<bool>(
           valueListenable: canRedoVN,
-          builder: (_, canRedo, _) => IconButton(
+          builder: (_, canRedo, _) => onlyUsable && !canRedo
+              ? const SizedBox.shrink()
+              : IconButton(
             icon: const Icon(Icons.redo, size: 18),
             tooltip: l10n.mainRedoTooltip,
             onPressed: canRedo ? () => dispatcher.redo(undoTabIndex) : null,
@@ -964,8 +1209,10 @@ class _DragHandle extends StatelessWidget {
   final VoidCallback onDragEnd;
 
   final bool dividerOnRight;
+  final bool line;
 
   const _DragHandle({
+    this.line = true,
     required this.palette,
     required this.onDragUpdate,
     required this.onDragEnd,
@@ -986,7 +1233,7 @@ class _DragHandle extends StatelessWidget {
           child: Container(
             width: 1,
             height: double.infinity,
-            color: palette.sidebarDivider,
+            color: line ? palette.sidebarDivider : Colors.transparent,
           ),
         ),
       ),

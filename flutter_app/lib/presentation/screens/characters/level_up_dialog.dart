@@ -10,6 +10,7 @@ import '../../../application/character_creation/level_up_planner.dart';
 import '../../../application/character_creation/pending_choices.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Outcome of the level-up dialog. The dialog no longer captures interactive
 /// picks (ASI / Feat / Fighting Style / spell selection); those are queued
@@ -166,7 +167,7 @@ class _LevelUpDialogState extends State<LevelUpDialog> {
     // Only the Apply button commits. Barrier tap / system back / X icon
     // dismiss without applying — the level bump is discarded and the
     // character state stays untouched.
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(L10n.of(context)!.levelUpTitle('${plan.fromLevel}', '${plan.toLevel}')),
       content: SizedBox(
         width: _kLevelUpDialogWidth,
@@ -247,7 +248,7 @@ class _LevelUpDialogState extends State<LevelUpDialog> {
           child: Text(L10n.of(context)!.hubFilterApply),
         ),
       ],
-    );
+    ));
   }
 
   // ───────── HP section (Average vs Manual roll) ─────────────────────────

@@ -21,6 +21,9 @@ import '../theme/dm_tool_colors.dart';
 import 'character_stat_chips.dart';
 import 'metadata_list_tile.dart';
 import '../l10n/app_localizations.dart';
+import 'styled/kit.dart';
+import 'styled/pane.dart';
+import 'styled/reading_text.dart';
 
 /// Shared character list for both the DM world sidebar and the player tab.
 ///
@@ -105,13 +108,15 @@ class WorldCharactersView extends ConsumerWidget {
                 title: L10n.of(context)!.charsAvailableToClaim,
               ),
               Padding(
-                padding: const EdgeInsets.only(left: 26, bottom: 8, top: 4),
+                padding: palette.isStyled
+                    ? const EdgeInsets.only(bottom: 8)
+                    : const EdgeInsets.only(left: 26, bottom: 8, top: 4),
                 child: Text(
                   dmMode
-                      ? 'Unclaimed characters. Claim or assign to a player.'
+                      ? L10n.of(context)!.charsUnclaimedHintDm
                       : L10n.of(context)!.charsUnclaimedHint,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: palette.isStyled ? 15 : 12,
                     color: palette.sidebarLabelSecondary,
                   ),
                 ),
@@ -133,8 +138,8 @@ class WorldCharactersView extends ConsumerWidget {
                 palette: palette,
                 icon: Icons.group,
                 title: dmMode
-                    ? "Player Characters"
-                    : "Other Players' Characters",
+                    ? L10n.of(context)!.charsPlayers
+                    : L10n.of(context)!.charsOthers,
               ),
               const SizedBox(height: 8),
               for (final r in others) ...[
@@ -152,7 +157,7 @@ class WorldCharactersView extends ConsumerWidget {
               _EmptyState(
                 palette: palette,
                 message: dmMode
-                    ? 'No characters in this world yet. Create one to share with players.'
+                    ? L10n.of(context)!.charsNoneInWorldDm
                     : L10n.of(context)!.charsNoneInWorldHint,
               ),
           ],
@@ -200,6 +205,7 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (palette.isStyled) return StyledSection(title);
     return Row(
       children: [
         Icon(icon, size: 18, color: palette.tabIndicator),
@@ -224,6 +230,9 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (palette.isStyled) {
+      return StyledEmpty(icon: Icons.person_add_alt_1, text: message);
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 32),
       child: Center(
@@ -335,7 +344,7 @@ class _CharacterRowState extends ConsumerState<_CharacterRow> {
   Future<void> _confirmAndRelease() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.charReleaseTitleQ),
         content: Text(
           L10n.of(context)!.charReleaseBody,
@@ -354,7 +363,7 @@ class _CharacterRowState extends ConsumerState<_CharacterRow> {
             child: Text(L10n.of(context)!.charBtnRelease),
           ),
         ],
-      ),
+      )),
     );
     if (confirmed != true) return;
     await _release();
@@ -417,7 +426,7 @@ class _CharacterRowState extends ConsumerState<_CharacterRow> {
     }
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.charReleaseThisTitle),
         content: Text(
           L10n.of(context)!.charLoseOwnerBody(_displayNameFor(widget.row)),
@@ -436,7 +445,7 @@ class _CharacterRowState extends ConsumerState<_CharacterRow> {
             child: Text(L10n.of(context)!.charBtnRelease),
           ),
         ],
-      ),
+      )),
     );
     if (confirmed != true) return;
     await _runBusy(() async {
@@ -481,7 +490,7 @@ class _CharacterRowState extends ConsumerState<_CharacterRow> {
     const noneSentinel = '__none__';
     final selected = await showDialog<String>(
       context: context,
-      builder: (ctx) => SimpleDialog(
+      builder: (ctx) => ReadingText(child: SimpleDialog(
         title: Text(L10n.of(context)!.charAssignTo(_displayNameFor(widget.row))),
         children: [
           SimpleDialogOption(
@@ -512,7 +521,7 @@ class _CharacterRowState extends ConsumerState<_CharacterRow> {
               ),
             ),
         ],
-      ),
+      )),
     );
     if (selected == null) return;
     final userId = selected == noneSentinel ? null : selected;
@@ -581,7 +590,7 @@ class _CharacterRowState extends ConsumerState<_CharacterRow> {
     final hasOwner = widget.row.ownerId != null;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.removeFromWorldTitle),
         content: Text(
           hasOwner
@@ -602,7 +611,7 @@ class _CharacterRowState extends ConsumerState<_CharacterRow> {
             child: Text(hasOwner ? L10n.of(context)!.btnRemove : L10n.of(context)!.btnDelete),
           ),
         ],
-      ),
+      )),
     );
     if (confirmed != true) return;
     await _runBusy(() async {
@@ -664,7 +673,10 @@ class _CharacterRowState extends ConsumerState<_CharacterRow> {
               ? palette.featureCardBg.withValues(alpha: 0.6)
               : palette.featureCardBg);
     final subtitle = isOther
-        ? '${widget.row.templateName} · Owned by another player'
+        ? [
+            if (widget.row.templateName.isNotEmpty) widget.row.templateName,
+            L10n.of(context)!.charOwnedByOther,
+          ].join(' · ')
         : widget.row.templateName;
 
     final character = _decodeCharacter();
@@ -694,6 +706,51 @@ class _CharacterRowState extends ConsumerState<_CharacterRow> {
       entities = withCharacterPackages(ref.watch, entities, character);
     }
 
+    final chips = character == null
+        ? null
+        : CharacterStatChips(
+            lines: characterChipLines(
+              context,
+              ref,
+              character,
+              entities,
+              // Owner'ı kanonik kolondan çöz — payload_json'a gömülü
+              // ownerId claim/release/assign RPC'lerinden sonra stale.
+              ownerLabel: resolveOwnerLabelById(
+                ref,
+                widget.row.ownerId,
+                widget.row.worldId,
+              ),
+            ),
+            palette: palette,
+            compact: true,
+          );
+
+    if (palette.isStyled) {
+      return PersonRow(
+        name: name,
+        subtitle: subtitle,
+        art: ArtSource(
+          path: character?.entity.imagePath ?? '',
+          icon: isOther ? Icons.lock_outline : Icons.person,
+        ),
+        info: chips,
+        enabled: canOpen,
+        onTap: (_busy || !canOpen) ? null : () => widget.onOpen(widget.row.id),
+        action: isUnclaimed && !_busy
+            ? StyledSoftButton(
+                icon: Icons.person_add_alt,
+                label: L10n.of(context)!.charBtnClaim,
+                height: 42,
+                onTap: _claim,
+              )
+            : null,
+        trailing: isUnclaimed && !widget.dmMode && !_busy
+            ? null
+            : _trailingMenu(isUnclaimed),
+      );
+    }
+
     return InkWell(
       borderRadius: palette.br,
       onTap: (_busy || !canOpen) ? null : () => widget.onOpen(widget.row.id),
@@ -721,25 +778,7 @@ class _CharacterRowState extends ConsumerState<_CharacterRow> {
               palette: palette,
               layout: MetadataTileLayout.leftAvatar,
               onSettings: () {},
-              infoChips: character == null
-                  ? null
-                  : CharacterStatChips(
-                      lines: characterChipLines(
-                        context,
-                        ref,
-                        character,
-                        entities,
-                        // Owner'ı kanonik kolondan çöz — payload_json'a gömülü
-                        // ownerId claim/release/assign RPC'lerinden sonra stale.
-                        ownerLabel: resolveOwnerLabelById(
-                          ref,
-                          widget.row.ownerId,
-                          widget.row.worldId,
-                        ),
-                      ),
-                      palette: palette,
-                      compact: true,
-                    ),
+              infoChips: chips,
               trailingControl: _trailingMenu(isUnclaimed),
             ),
           ),
@@ -777,8 +816,8 @@ class _CharacterRowState extends ConsumerState<_CharacterRow> {
     return PopupMenuButton<String>(
       tooltip: L10n.of(context)!.sessionActions,
       icon: Icon(
-        Icons.more_vert,
-        size: 18,
+        palette.isStyled ? Icons.more_horiz : Icons.more_vert,
+        size: palette.isStyled ? 22 : 18,
         color: palette.sidebarLabelSecondary,
       ),
       padding: EdgeInsets.zero,
@@ -915,7 +954,7 @@ class ImportOrphanDialogState extends ConsumerState<ImportOrphanDialog> {
     final selfUid = ref.watch(authProvider)?.uid;
     final charList = ref.watch(characterListProvider);
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(L10n.of(context)!.importCharacterTitle),
       content: SizedBox(
         width: 480,
@@ -1006,6 +1045,6 @@ class ImportOrphanDialogState extends ConsumerState<ImportOrphanDialog> {
           child: Text(L10n.of(context)!.btnCancel),
         ),
       ],
-    );
+    ));
   }
 }

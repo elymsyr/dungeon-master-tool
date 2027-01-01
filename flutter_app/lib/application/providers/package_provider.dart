@@ -320,3 +320,7 @@ final activePackageProvider =
     StateNotifierProvider<ActivePackageNotifier, String?>((ref) {
   return ActivePackageNotifier(ref.watch(packageRepositoryProvider), ref);
 });
+
+/// True under the package screen, whose scope swaps the world for a package:
+/// world-only tools (the battle) must not be read there.
+final insidePackageProvider = Provider<bool>((ref) => false);

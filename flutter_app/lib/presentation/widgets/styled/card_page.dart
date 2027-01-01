@@ -369,9 +369,11 @@ class _StyledCardPageState extends State<StyledCardPage> {
       );
       final label = Text(
         f.label,
-        maxLines: 1,
+        maxLines: 2,
+        textAlign: words ? TextAlign.start : TextAlign.center,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
+          height: 1.15,
           fontFamily: p.uiFont,
           fontSize: p.isBook ? 13.5 : 11.5,
           fontWeight: FontWeight.bold,
@@ -404,8 +406,8 @@ class _StyledCardPageState extends State<StyledCardPage> {
 
     // Numbers stand in one row; words need room, so they go two by two.
     final perRow = words ? 2 : facts.length;
-    Widget row(List<CardFact> part) => Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    Widget row(List<CardFact> part) => IntrinsicHeight(child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < perRow; i++) ...[
           if (i > 0) SizedBox(width: p.isBook ? 12 : 8),
@@ -423,7 +425,7 @@ class _StyledCardPageState extends State<StyledCardPage> {
           ),
         ],
       ],
-    );
+    ));
     return Column(
       children: [
         for (var i = 0; i < facts.length; i += perRow) ...[

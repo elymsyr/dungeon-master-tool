@@ -42,6 +42,7 @@ import '../../../application/services/cloud_pull_service.dart';
 import '../../../data/database/database_provider.dart';
 import '../../widgets/dispose_on_unmount.dart';
 import '../../widgets/primary_action_button.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// View + manage all characters across worlds. Creation also available here;
 /// per-world creation lives in the campaign Characters sidebar.
@@ -698,7 +699,7 @@ class _CharactersTabState extends ConsumerState<CharactersTab> {
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(isHardDelete ? l10n.charDeleteTitle : l10n.charReleaseTitle),
         content: Text(
           isHardDelete
@@ -726,7 +727,7 @@ class _CharactersTabState extends ConsumerState<CharactersTab> {
             child: Text(isHardDelete ? l10n.btnDelete : l10n.charBtnRelease),
           ),
         ],
-      ),
+      )),
     );
     if (confirmed != true) return;
 
@@ -770,7 +771,7 @@ class _CharactersTabState extends ConsumerState<CharactersTab> {
       context: context,
       builder: (ctx) => DisposeOnUnmount(
         owned: [controller, focusNode],
-        child: AlertDialog(
+        child: ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.copyCharacterTitle),
         content: TextField(
           controller: controller,
@@ -788,7 +789,7 @@ class _CharactersTabState extends ConsumerState<CharactersTab> {
             child: Text(L10n.of(context)!.charCopyToWorldAction),
           ),
         ],
-      ),
+      )),
       ),
     );
     if (newName == null || newName.isEmpty) return;
@@ -852,7 +853,7 @@ Future<void> showCharacterSettingsDialog(
   await showDialog<void>(
     context: context,
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setDialogState) => AlertDialog(
+      builder: (ctx, setDialogState) => ReadingText(child: AlertDialog(
         title: Text(l10n.charSettingsTitle(c.entity.name)),
         content: SizedBox(
           width: 440,
@@ -972,7 +973,7 @@ Future<void> showCharacterSettingsDialog(
             child: Text(l10n.btnSave),
           ),
         ],
-      ),
+      )),
     ),
   );
 }

@@ -6,6 +6,7 @@ import '../../../data/datasources/remote/supporter_badges_remote_ds.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/supporter_badge.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Admin tab: find a user by username, see each badge they hold and where it
 /// came from (manual / Patreon / GitHub), give or remove badges one by one.
@@ -135,7 +136,7 @@ class _BadgeRow extends ConsumerWidget {
     if (!grant && source != null && source != BadgeSource.manual) {
       final ok = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => ReadingText(child: AlertDialog(
           content: Text(l10n.badgeAutoRemoveWarning(_sourceLabel(l10n, source))),
           actions: [
             TextButton(
@@ -147,7 +148,7 @@ class _BadgeRow extends ConsumerWidget {
               child: Text(l10n.btnContinue),
             ),
           ],
-        ),
+        )),
       );
       if (ok != true) return;
     }

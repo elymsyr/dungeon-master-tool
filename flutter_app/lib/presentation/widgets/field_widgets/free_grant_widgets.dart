@@ -19,6 +19,7 @@ import '../srd_text.dart';
 import 'entity_link.dart';
 import 'field_widget_factory.dart' show FieldWidgetFactory;
 import 'field_card.dart';
+import '../styled/reading_text.dart';
 
 /// Card widgets of the free level system (docs/free-template/DESIGN.md
 /// §8.4 Level table, §8.5 Grants): each card fills in what it grants. The
@@ -589,7 +590,7 @@ class _GrantItemDialogState extends State<_GrantItemDialog> {
       GrantKind.resource => _resourceForm(l10n),
       GrantKind.style => _styleForm(l10n),
     };
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(switch (item.kind) {
         GrantKind.card => l10n.freeGrantCard,
         GrantKind.resource => l10n.tplStyleResource,
@@ -616,7 +617,7 @@ class _GrantItemDialogState extends State<_GrantItemDialog> {
           child: Text(l10n.btnSave),
         ),
       ],
-    );
+    ));
   }
 
   List<Widget> _cardForm(L10n l10n) {

@@ -10,6 +10,7 @@ import '../../dialogs/notification_composer_dialog.dart';
 import '../../dialogs/notification_responses_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Admin tab: list broadcast notifications, compose new ones, view responses.
 class NotificationsAdminTab extends ConsumerWidget {
@@ -81,7 +82,7 @@ class _NotificationRow extends ConsumerWidget {
     final l10n = L10n.of(context)!;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         content: Text(l10n.notifDeleteConfirm),
         actions: [
           TextButton(
@@ -93,7 +94,7 @@ class _NotificationRow extends ConsumerWidget {
             child: Text(l10n.notifDelete),
           ),
         ],
-      ),
+      )),
     );
     if (ok != true) return;
     try {

@@ -5,6 +5,7 @@ import '../../../domain/entities/map_data.dart';
 import '../../theme/dm_tool_colors.dart';
 import 'widgets/pin_edit_dialog.dart' show kPinIconChoices;
 import '../../l10n/app_localizations.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Dialog for creating / editing a timeline pin.
 ///
@@ -62,7 +63,7 @@ class _TimelineEntryDialogState extends State<TimelineEntryDialog> {
     final palette = widget.palette;
     final isEdit = widget.existing != null;
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       backgroundColor: palette.uiFloatingBg,
       title: Text(
         isEdit ? 'Edit Timeline Entry' : 'Add Timeline Entry',
@@ -228,7 +229,7 @@ class _TimelineEntryDialogState extends State<TimelineEntryDialog> {
           child: Text(isEdit ? 'Save' : 'Add'),
         ),
       ],
-    );
+    ));
   }
 
   Widget _iconChip({

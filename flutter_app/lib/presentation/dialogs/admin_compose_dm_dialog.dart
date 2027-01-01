@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/datasources/remote/messages_remote_ds.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Admin panelden bir kullanıcıya DM göndermek için hızlı compose dialog.
 /// Mevcut messaging altyapısını kullanır: `open_direct_conversation` RPC ile
@@ -88,7 +89,7 @@ class _AdminComposeDmDialogState extends State<AdminComposeDmDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Row(
         children: [
           const Icon(Icons.chat_bubble_outline),
@@ -136,6 +137,6 @@ class _AdminComposeDmDialogState extends State<AdminComposeDmDialog> {
           onPressed: _sending ? null : _send,
         ),
       ],
-    );
+    ));
   }
 }

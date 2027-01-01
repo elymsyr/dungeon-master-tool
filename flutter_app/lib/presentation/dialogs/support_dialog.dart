@@ -15,6 +15,7 @@ import '../screens/profile/profile_settings_screen.dart';
 import '../theme/dm_tool_colors.dart';
 import '../widgets/supporter_badge.dart';
 import 'welcome_dialog.dart';
+import '../widgets/styled/reading_text.dart';
 
 class SupportLink {
   const SupportLink({
@@ -82,7 +83,7 @@ class SupportDialog extends ConsumerWidget {
     final promoted = ref.watch(promotedLinksProvider).valueOrNull ?? const [];
     final accent = Theme.of(context).colorScheme.primary;
     final email = ref.watch(authProvider)?.email;
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: palette.cbr),
       title: Text(l10n.profileMenuSupport),
       content: ConstrainedBox(
@@ -144,7 +145,7 @@ class SupportDialog extends ConsumerWidget {
                   : () async {
                       final ok = await showDialog<bool>(
                         context: context,
-                        builder: (ctx) => AlertDialog(
+                        builder: (ctx) => ReadingText(child: AlertDialog(
                           title: Text(l10n.newsletterConfirmTitle),
                           content: Text(l10n.newsletterConfirmBody(email)),
                           actions: [
@@ -157,7 +158,7 @@ class SupportDialog extends ConsumerWidget {
                               child: Text(l10n.newsletterSubscribe),
                             ),
                           ],
-                        ),
+                        )),
                       );
                       if (ok != true) return false;
                       try {
@@ -198,7 +199,7 @@ class SupportDialog extends ConsumerWidget {
           child: Text(l10n.btnClose),
         ),
       ],
-    );
+    ));
   }
 }
 

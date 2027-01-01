@@ -29,6 +29,7 @@ import 'battle_map_notifier.dart';
 import 'battle_map_painter.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/srd_text.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Battle map tab content — Python ui/windows/battle_map_window.py karşılığı.
 /// Session screen'deki "Battle Map" bottom tab'ına gömülür.
@@ -961,7 +962,7 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
     final controller = TextEditingController();
     return showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.bmAddLabel),
         content: TextField(
           controller: controller,
@@ -981,7 +982,7 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
             child: Text(L10n.of(context)!.btnAdd),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -1022,7 +1023,7 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
             setLocal(() {});
           }
 
-          return AlertDialog(
+          return ReadingText(child: AlertDialog(
             title: Text(srdCombatantName(context, c),
                 overflow: TextOverflow.ellipsis),
             content: Column(
@@ -1125,7 +1126,7 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
                 child: Text(L10n.of(context)!.btnClose),
               ),
             ],
-          );
+          ));
         },
       ),
     );
@@ -1154,7 +1155,7 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
       context: context,
       builder: (ctx) => Theme(
         data: battleMapDialogTheme(context),
-        child: AlertDialog(
+        child: ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.bmTokenSizeMultiplier),
         content: StatefulBuilder(
           builder: (ctx, setDialogState) => Column(
@@ -1180,7 +1181,7 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
             child: Text(L10n.of(context)!.hubFilterApply),
           ),
         ],
-        ),
+        )),
       ),
     );
   }

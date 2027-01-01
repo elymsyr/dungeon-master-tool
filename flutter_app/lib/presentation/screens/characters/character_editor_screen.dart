@@ -80,6 +80,7 @@ import 'styled_sheet.dart';
 import '../../widgets/srd_text.dart';
 import '../../../domain/services/content_translator.dart';
 import '../../../application/providers/content_translator_provider.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Standalone character editor. Hub-level Characters tab'dan push edilir.
 /// Bir Character'ı template'inin Player kategorisine göre render eder.
@@ -3627,7 +3628,7 @@ class _CharacterEditorScreenState
 
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.charLongRest),
         content: Text(
           L10n.of(context)!.charLongRestBody('$maxHp', '$newHd', '$maxHd', regained),
@@ -3642,7 +3643,7 @@ class _CharacterEditorScreenState
             child: Text(L10n.of(context)!.charRest),
           ),
         ],
-      ),
+      )),
     );
     if (confirm != true || !mounted) return;
 
@@ -3913,7 +3914,7 @@ class _LevelUpClassPicker extends StatelessWidget {
       },
     ));
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(L10n.of(context)!.charLevelUpChooseClass),
       content: SizedBox(
         width: 380,
@@ -3942,7 +3943,7 @@ class _LevelUpClassPicker extends StatelessWidget {
           child: Text(L10n.of(context)!.btnCancel),
         ),
       ],
-    );
+    ));
   }
 
   Future<_LevelUpPick?> _showAddClassDialog(BuildContext context) {
@@ -3959,7 +3960,7 @@ class _LevelUpClassPicker extends StatelessWidget {
     }
     return showDialog<_LevelUpPick>(
       context: context,
-      builder: (ctx) => SimpleDialog(
+      builder: (ctx) => ReadingText(child: SimpleDialog(
         title: Text(L10n.of(context)!.charMulticlassNew),
         children: [
           for (final cls in available)
@@ -3973,7 +3974,7 @@ class _LevelUpClassPicker extends StatelessWidget {
                 if (!check.met) {
                   final ok = await showDialog<bool>(
                     context: ctx,
-                    builder: (warn) => AlertDialog(
+                    builder: (warn) => ReadingText(child: AlertDialog(
                       title: Text(L10n.of(context)!
                           .charPrereqNotMet(srdName(context, cls))),
                       content: Text(
@@ -3989,7 +3990,7 @@ class _LevelUpClassPicker extends StatelessWidget {
                           child: Text(L10n.of(context)!.btnProceed),
                         ),
                       ],
-                    ),
+                    )),
                   );
                   if (ok != true || !ctx.mounted) return;
                 }
@@ -4004,7 +4005,7 @@ class _LevelUpClassPicker extends StatelessWidget {
               child: Text(srdName(context, cls)),
             ),
         ],
-      ),
+      )),
     );
   }
 }
@@ -4060,7 +4061,7 @@ class _ShortRestDialogState extends State<_ShortRestDialog> {
         palette?.sidebarLabelSecondary ?? Theme.of(context).hintColor;
     final restored = _rolls.fold<int>(0, (a, b) => a + b) +
         (_rolls.length * widget.conMod);
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(L10n.of(context)!.charShortRest),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),
@@ -4143,7 +4144,7 @@ class _ShortRestDialogState extends State<_ShortRestDialog> {
           child: Text(L10n.of(context)!.hubFilterApply),
         ),
       ],
-    );
+    ));
   }
 }
 
@@ -4237,7 +4238,7 @@ class CharacterSaveSyncDialog extends ConsumerWidget {
       updatedAt = DateTime.parse(character.updatedAt);
     } catch (_) {}
 
-    return Dialog(
+    return ReadingText(child: Dialog(
       shape: RoundedRectangleBorder(borderRadius: context.dmRadius(12)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420, maxHeight: 560),
@@ -4295,7 +4296,7 @@ class CharacterSaveSyncDialog extends ConsumerWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _sectionLabel(DmToolColors palette, String text) => Text(

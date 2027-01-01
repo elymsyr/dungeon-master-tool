@@ -494,6 +494,18 @@ class CharacterStatChips extends StatelessWidget {
     // triggering a RenderFlex overflow — the user can swipe/scroll to see
     // hidden chips. Wrap is reserved for the editor's full-size header
     // where multi-row layout is intentional.
+    if (compact && palette.isStyled && !scrollHorizontally) {
+      // Kitap ve Vitrin: satırda kesilen bilgi kalmasın, boş olan yazılmasın.
+      return Wrap(
+        spacing: spacing,
+        runSpacing: 4,
+        children: [
+          for (final l in lines)
+            if (l.value.isNotEmpty && l.value != '-' && l.value != '—')
+              chipRow(l, flexValue: true),
+        ],
+      );
+    }
     if (compact || scrollHorizontally) {
       return SingleChildScrollView(
         scrollDirection: Axis.horizontal,

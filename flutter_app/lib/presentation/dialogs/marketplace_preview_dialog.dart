@@ -15,6 +15,7 @@ import '../widgets/marketplace_listing_tile.dart';
 import '../widgets/styled/detail.dart';
 import '../widgets/styled/kit.dart';
 import '../widgets/supporter_badge.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Marketplace'te bir snapshot'a tıklanınca açılan önizleme + indirme dialog'u.
 /// Listing immutable olduğu için "current" snapshot her zaman gösterilir.
@@ -169,7 +170,7 @@ class MarketplacePreviewDialog extends ConsumerWidget {
       );
     }
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       titlePadding: const EdgeInsets.fromLTRB(24, 20, 16, 0),
       title: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,7 +318,7 @@ class MarketplacePreviewDialog extends ConsumerWidget {
           label: Text(downloadLabel),
         ),
       ],
-    );
+    ));
   }
 }
 

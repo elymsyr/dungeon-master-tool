@@ -13,6 +13,10 @@ import '../l10n/app_localizations.dart';
 import '../screens/soundpad/soundpad_library_screen.dart';
 import '../theme/dm_tool_colors.dart';
 import 'dice/dice_fab.dart';
+import 'styled/kit.dart';
+import 'styled/pane.dart';
+import 'styled/reading_text.dart';
+import 'styled/world_frame.dart';
 import 'world_sound_widgets.dart';
 
 /// Sağ sidebar veya mobil tab olarak gösterilen Soundpad paneli.
@@ -26,7 +30,7 @@ class SoundpadSidebar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context)!;
 
-    return Column(
+    final pane = Column(
       children: [
         WorldSoundBar(palette: palette),
         Expanded(
@@ -48,6 +52,7 @@ class SoundpadSidebar extends ConsumerWidget {
         _GlobalControls(palette: palette),
       ],
     );
+    return palette.isStyled ? ReadingText(child: pane) : pane;
   }
 }
 
@@ -63,6 +68,12 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (palette.isStyled) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: StyledSection(label),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
       child: Text(
@@ -107,7 +118,9 @@ class _MusicSection extends ConsumerWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+      padding: palette.isStyled
+              ? const EdgeInsets.fromLTRB(16, 0, 16, 0)
+              : const EdgeInsets.fromLTRB(12, 4, 12, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -175,9 +188,19 @@ class _StateSection extends ConsumerWidget {
         runSpacing: 6,
         children: theme.states.keys.map((stateName) {
           final isActive = stateName == activeStateName;
+          final label =
+              stateName[0].toUpperCase() + stateName.substring(1);
+          if (palette.isStyled) {
+            return ChoicePill(
+              label,
+              on: isActive,
+              tooltip: l10n.soundpadMusicState,
+              onTap: () => notifier.selectState(stateName),
+            );
+          }
           return ChoiceChip(
             label: Text(
-              stateName[0].toUpperCase() + stateName.substring(1),
+              label,
               style: TextStyle(fontSize: 12, color: palette.tabActiveText),
             ),
             tooltip: l10n.soundpadMusicState,
@@ -213,6 +236,25 @@ class _ThemeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Açılır menü yerine dokununca çalan düğmeler.
+    if (palette.isStyled && themes.length <= 24) {
+      if (themes.isEmpty) return const SizedBox.shrink();
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final e in themes.entries)
+            ChoicePill(
+              e.value.name,
+              icon: e.key == activeThemeId
+                  ? Icons.graphic_eq
+                  : Icons.play_arrow,
+              on: e.key == activeThemeId,
+              onTap: () => onSelect(e.key == activeThemeId ? null : e.key),
+            ),
+        ],
+      );
+    }
     return DropdownButtonFormField<String?>(
       initialValue: activeThemeId,
       isExpanded: true,
@@ -307,7 +349,9 @@ class _SfxSection extends ConsumerWidget {
       data: (library) {
         if (library.sfx.isEmpty) {
           return Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+            padding: palette.isStyled
+              ? const EdgeInsets.fromLTRB(16, 0, 16, 0)
+              : const EdgeInsets.fromLTRB(12, 4, 12, 8),
             child: Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
@@ -320,7 +364,9 @@ class _SfxSection extends ConsumerWidget {
           );
         }
         return Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          padding: palette.isStyled
+              ? const EdgeInsets.fromLTRB(16, 0, 16, 0)
+              : const EdgeInsets.fromLTRB(12, 4, 12, 8),
           child: Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -357,6 +403,9 @@ class _SfxButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (palette.isStyled) {
+      return ChoicePill(sfx.name, icon: Icons.bolt, onTap: onTap);
+    }
     return Material(
       color: palette.tabBg,
       borderRadius: palette.cbr,
@@ -418,7 +467,9 @@ class _AmbienceSection extends ConsumerWidget {
         final canAdd = filled.length < SoundpadEngine.ambienceSlotCount;
 
         return Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          padding: palette.isStyled
+              ? const EdgeInsets.fromLTRB(16, 0, 16, 0)
+              : const EdgeInsets.fromLTRB(12, 4, 12, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -501,6 +552,44 @@ class _AmbienceCompactRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (palette.isStyled) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(14, 6, 2, 6),
+        decoration: palette.panelDecoration(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.graphic_eq, size: 18, color: palette.accentInk),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: palette.uiFont,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: palette.tabActiveText,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, size: 20),
+                  color: palette.tabText,
+                  onPressed: onClear,
+                  tooltip: L10n.of(context)!.btnRemove,
+                ),
+              ],
+            ),
+            Slider(value: volume, onChanged: onVolumeChanged),
+          ],
+        ),
+      );
+    }
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -595,7 +684,16 @@ class _AddAmbienceButton extends StatelessWidget {
                 ))
             .toList(),
         onSelected: onPick,
-        child: Container(
+        child: palette.isStyled
+            ? IgnorePointer(
+                child: StyledSoftButton(
+                  icon: Icons.add,
+                  label: L10n.of(context)!.soundpadPickAmbience,
+                  height: 46,
+                  onTap: enabled ? () {} : null,
+                ),
+              )
+            : Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: palette.tabBg,
@@ -644,6 +742,12 @@ class _GlobalControls extends ConsumerWidget {
 
     // Mobile/tablet show this as a tab whose bottom-right corner holds the
     // dice button: a taller row with a lane kept free for it.
+    // Kitap ve Vitrin'de zar gezinme çubuğundadır.
+    final lane = palette.isGallery && styledWide(context)
+        ? 84.0
+        : palette.isStyled
+        ? 12.0
+        : kDiceFabLane;
     final tab = getScreenType(context) != ScreenType.desktop;
     final state = ref.watch(soundpadStateProvider);
     final library = ref.watch(soundpadMergedLibraryProvider).valueOrNull;
@@ -661,7 +765,7 @@ class _GlobalControls extends ConsumerWidget {
     ];
     final controls = Container(
       height: tab ? kDiceFabRowHeight : null,
-      padding: tab ? const EdgeInsets.only(left: 12, right: kDiceFabLane) : const EdgeInsets.all(10),
+      padding: tab ? EdgeInsets.only(left: 12, right: lane) : EdgeInsets.fromLTRB(10, 10, palette.isStyled ? lane : 10, 10),
       decoration: BoxDecoration(
         color: palette.tabBg,
         border: Border(top: BorderSide(color: palette.sidebarDivider)),

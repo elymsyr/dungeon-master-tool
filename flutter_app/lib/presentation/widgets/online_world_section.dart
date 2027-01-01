@@ -19,6 +19,7 @@ import '../../domain/entities/online/world_role.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import 'online_world_widgets.dart';
+import 'styled/reading_text.dart';
 
 /// Campaign settings dialog'unda yer alan "Online" bölümü.
 ///   - Worldu publish/unpublish etmek için toggle (DM).
@@ -277,7 +278,7 @@ class _OnlineWorldSectionState extends ConsumerState<OnlineWorldSection> {
   Future<void> _unpublish() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.multiplayerOff),
         content: Text(
             L10n.of(context)!.multiplayerOffBody),
@@ -289,7 +290,7 @@ class _OnlineWorldSectionState extends ConsumerState<OnlineWorldSection> {
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(L10n.of(context)!.multiplayerOff)),
         ],
-      ),
+      )),
     );
     if (ok != true) return;
     setState(() => _busy = true);
@@ -346,7 +347,7 @@ class _OnlineWorldSectionState extends ConsumerState<OnlineWorldSection> {
   Future<void> _removeMember(WorldMember m) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.removeMember),
         content: Text(
             L10n.of(context)!.removeMemberBody(m.displayName ?? m.username ?? L10n.of(context)!.thisPlayer)),
@@ -358,7 +359,7 @@ class _OnlineWorldSectionState extends ConsumerState<OnlineWorldSection> {
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(L10n.of(context)!.btnRemove)),
         ],
-      ),
+      )),
     );
     if (ok != true) return;
     setState(() => _busy = true);
@@ -378,7 +379,7 @@ class _OnlineWorldSectionState extends ConsumerState<OnlineWorldSection> {
   Future<void> _leave() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.worldsLeaveTitle),
         content: Text(
             L10n.of(context)!.leaveWorldBody),
@@ -390,7 +391,7 @@ class _OnlineWorldSectionState extends ConsumerState<OnlineWorldSection> {
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(L10n.of(context)!.worldsBtnLeave)),
         ],
-      ),
+      )),
     );
     if (ok != true) return;
     setState(() => _busy = true);

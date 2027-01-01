@@ -38,6 +38,7 @@ import '../../widgets/markdown_text_area.dart';
 import '../battle_map/battle_map_screen.dart';
 import '../../widgets/srd_text.dart';
 import '../../../application/providers/content_translator_provider.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Session tab: the battle map fills it. The encounter (combatant list)
 /// opens from the left, its controls sit in a bottom bar that is always on
@@ -438,7 +439,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       context: context,
       barrierColor: Colors.black54,
       builder: (ctx) {
-        return Dialog(
+        return ReadingText(child: Dialog(
           backgroundColor: palette.uiPopupBg,
           elevation: 0,
           shape: RoundedRectangleBorder(
@@ -514,7 +515,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               ],
             ),
           ),
-        );
+        ));
       },
     );
   }
@@ -1139,7 +1140,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         owned: [nameController, ...statControllers.values],
         child: StatefulBuilder(
         builder: (ctx, setDialogState) {
-          return AlertDialog(
+          return ReadingText(child: AlertDialog(
             title: Text(l10n.sessionQuickAdd, style: const TextStyle(fontSize: 14)),
             content: SizedBox(
               width: 340,
@@ -1260,7 +1261,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                 ),
               ),
             ],
-          );
+          ));
         },
       ),
       ),
@@ -1274,7 +1275,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       context: context,
       builder: (ctx) => DisposeOnUnmount(
         owned: [controller],
-        child: AlertDialog(
+        child: ReadingText(child: AlertDialog(
         title: Text(l10n.sessionRenameEncounterTitle, style: const TextStyle(fontSize: 14)),
         content: TextField(controller: controller, autofocus: true, decoration: InputDecoration(labelText: l10n.sessionName)),
         actions: [
@@ -1287,7 +1288,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
             Navigator.pop(ctx);
           }, child: Text(l10n.sessionRename)),
         ],
-      ),
+      )),
       ),
     );
   }
@@ -1767,7 +1768,7 @@ void showHpEditDialog(
     context: context,
     builder: (ctx) => DisposeOnUnmount(
       owned: [hpController, maxHpController],
-      child: AlertDialog(
+      child: ReadingText(child: AlertDialog(
       title: Text(L10n.of(context)!.editNamed(label), style: const TextStyle(fontSize: 14)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1816,7 +1817,7 @@ void showHpEditDialog(
           child: Text(l10n.btnSave),
         ),
       ],
-    ),
+    )),
     ),
   );
 }
@@ -1834,7 +1835,7 @@ void showInlineEdit(
   final controller = TextEditingController(text: initial);
   showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => ReadingText(child: AlertDialog(
       title: Text(L10n.of(context)!.editNamed(label)),
       content: TextField(
         controller: controller,
@@ -1858,7 +1859,7 @@ void showInlineEdit(
           child: Text(L10n.of(context)!.btnSave),
         ),
       ],
-    ),
+    )),
   );
 }
 

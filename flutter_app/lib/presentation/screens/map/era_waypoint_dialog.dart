@@ -7,6 +7,7 @@ import '../../theme/dm_tool_colors.dart';
 import '../../widgets/asset_ref_image.dart';
 import 'world_map_notifier.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Result returned by [DeleteWaypointDialog] — root world map strategy plus
 /// a per-location map override.
@@ -52,7 +53,7 @@ class _AddWaypointDialogState extends State<AddWaypointDialog> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       backgroundColor: p.uiFloatingBg,
       title: Text(L10n.of(context)!.eraAddWaypoint,
           style: TextStyle(fontSize: 14, color: p.uiFloatingText)),
@@ -108,7 +109,7 @@ class _AddWaypointDialogState extends State<AddWaypointDialog> {
           child: Text(L10n.of(context)!.btnAdd),
         ),
       ],
-    );
+    ));
   }
 
   Widget _check(String label, bool value, ValueChanged<bool?> onChanged) {
@@ -185,7 +186,7 @@ class _DeleteWaypointDialogState extends State<DeleteWaypointDialog> {
         return na.compareTo(nb);
       });
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       backgroundColor: p.uiFloatingBg,
       title: Text(L10n.of(context)!.eraDeleteWaypoint(widget.waypointLabel),
           style: TextStyle(fontSize: 14, color: p.uiFloatingText)),
@@ -224,7 +225,7 @@ class _DeleteWaypointDialogState extends State<DeleteWaypointDialog> {
           child: Text(L10n.of(context)!.btnDelete),
         ),
       ],
-    );
+    ));
   }
 
   Widget _rootRow(DmToolColors p) {
@@ -414,7 +415,7 @@ class CopyToEraDialog extends StatelessWidget {
       if (i != currentEraIndex) options.add(i);
     }
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       backgroundColor: p.uiFloatingBg,
       title: Text(L10n.of(context)!.eraCopyTo,
           style: TextStyle(fontSize: 14, color: p.uiFloatingText)),
@@ -433,7 +434,7 @@ class CopyToEraDialog extends StatelessWidget {
           }).toList(),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -470,7 +471,7 @@ class _RenameWaypointDialogState extends State<RenameWaypointDialog> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       backgroundColor: p.uiFloatingBg,
       title: Text(L10n.of(context)!.eraRenameWaypoint,
           style: TextStyle(fontSize: 14, color: p.uiFloatingText)),
@@ -502,6 +503,6 @@ class _RenameWaypointDialogState extends State<RenameWaypointDialog> {
           child: Text(L10n.of(context)!.btnSave),
         ),
       ],
-    );
+    ));
   }
 }

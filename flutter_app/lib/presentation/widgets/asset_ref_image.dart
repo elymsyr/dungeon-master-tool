@@ -8,6 +8,7 @@ import '../../application/services/asset_ref_resolver.dart';
 import '../../domain/value_objects/asset_ref.dart';
 import '../l10n/app_localizations.dart';
 import 'perf/image_cache_size.dart';
+import 'styled/reading_text.dart';
 
 /// Displays an image from an [AssetRef] — local path or `dmt-asset://` cloud
 /// URI. Cloud refs download + cache on first render; subsequent renders hit
@@ -155,7 +156,7 @@ class _AssetRefImageState extends ConsumerState<AssetRefImage> {
 void showAssetRefFullScreen(BuildContext context, String imagePath) {
   showDialog(
     context: context,
-    builder: (ctx) => Dialog(
+    builder: (ctx) => ReadingText(child: Dialog(
       insetPadding: EdgeInsets.zero,
       backgroundColor: Colors.black87,
       clipBehavior: Clip.hardEdge,
@@ -185,6 +186,6 @@ void showAssetRefFullScreen(BuildContext context, String imagePath) {
           ),
         ],
       ),
-    ),
+    )),
   );
 }

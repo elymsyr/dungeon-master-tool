@@ -7,6 +7,7 @@ import '../../data/database/app_database.dart';
 import '../../data/database/database_provider.dart';
 import '../theme/dm_tool_colors.dart';
 import '../l10n/app_localizations.dart';
+import 'styled/reading_text.dart';
 
 /// Lists packages installed into a world, with re-sync + remove actions.
 /// Lives in the per-world settings dialog.
@@ -65,7 +66,7 @@ class _WorldPackagesSectionState extends ConsumerState<WorldPackagesSection> {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.removeNamedTitle(row.packageName)),
         content: Text(
           L10n.of(context)!.removePackageFromWorldBody,
@@ -81,7 +82,7 @@ class _WorldPackagesSectionState extends ConsumerState<WorldPackagesSection> {
             child: Text(L10n.of(context)!.btnRemove),
           ),
         ],
-      ),
+      )),
     );
     if (confirmed != true) return;
 

@@ -34,6 +34,7 @@ import '../screens/database/database_screen.dart' show dbRecentEntitiesProvider;
 import '../screens/map/world_map_screen.dart' show mapIconFromName;
 import 'styled/codex_index.dart';
 import 'styled/kit.dart';
+import 'styled/reading_text.dart';
 
 /// Sol sidebar — entity listesi, arama, kategori filtresi.
 /// Python ui/widgets/entity_sidebar.py karşılığı.
@@ -1074,7 +1075,7 @@ class _EntitySidebarState extends ConsumerState<EntitySidebar> {
         final height = (mq.size.height * 0.7).clamp(320.0, 560.0);
         return StatefulBuilder(
           builder: (ctx, setDialogState) {
-            return Dialog(
+            return ReadingText(child: Dialog(
               insetPadding: const EdgeInsets.symmetric(
                 horizontal: 24,
                 vertical: 32,
@@ -1216,7 +1217,7 @@ class _EntitySidebarState extends ConsumerState<EntitySidebar> {
                   ],
                 ),
               ),
-            );
+            ));
           },
         );
       },
@@ -1245,7 +1246,7 @@ class _EntitySidebarState extends ConsumerState<EntitySidebar> {
         final width = mq.size.width.clamp(280.0, 420.0);
         return StatefulBuilder(
           builder: (ctx, setDialogState) {
-            return Dialog(
+            return ReadingText(child: Dialog(
               insetPadding: const EdgeInsets.symmetric(
                 horizontal: 24,
                 vertical: 32,
@@ -1378,7 +1379,7 @@ class _EntitySidebarState extends ConsumerState<EntitySidebar> {
                   ],
                 ),
               ),
-            );
+            ));
           },
         );
       },
@@ -1402,7 +1403,7 @@ class _EntitySidebarState extends ConsumerState<EntitySidebar> {
 
         return StatefulBuilder(
           builder: (ctx, setDialogState) {
-            return Dialog(
+            return ReadingText(child: Dialog(
               insetPadding: const EdgeInsets.symmetric(
                 horizontal: 24,
                 vertical: 32,
@@ -1511,7 +1512,7 @@ class _EntitySidebarState extends ConsumerState<EntitySidebar> {
                   ],
                 ),
               ),
-            );
+            ));
           },
         );
       },
@@ -1652,7 +1653,7 @@ class _EntitySidebarState extends ConsumerState<EntitySidebar> {
               );
             }
 
-            return Dialog(
+            return ReadingText(child: Dialog(
               insetPadding:
                   const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
               child: SizedBox(
@@ -1791,7 +1792,7 @@ class _EntitySidebarState extends ConsumerState<EntitySidebar> {
                   ],
                 ),
               ),
-            );
+            ));
           },
         ),
         );

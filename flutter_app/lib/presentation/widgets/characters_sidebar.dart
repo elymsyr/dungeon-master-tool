@@ -23,7 +23,10 @@ import '../theme/dm_tool_colors.dart';
 import 'character_add_menu.dart';
 import 'character_stat_chips.dart';
 import 'metadata_list_tile.dart';
+import 'styled/kit.dart';
+import 'styled/pane.dart';
 import 'world_characters_view.dart';
+import 'styled/reading_text.dart';
 
 /// Right-sidebar character workspace. Mirrors the player tab layout: 3
 /// sections (Your / Available to Claim / Other) for online worlds via
@@ -103,7 +106,7 @@ class _CharactersSidebarState extends ConsumerState<CharactersSidebar> {
                   worldId: worldId,
                   dmMode: true,
                   onOpen: _openInline,
-                  padding: const EdgeInsets.all(8),
+                  padding: EdgeInsets.all(palette.isStyled ? 16 : 8),
                 )
               : _OfflineCharacterList(
                   palette: palette,
@@ -178,6 +181,16 @@ class _SidebarHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (palette.isStyled) {
+      return PaneHeader(
+        L10n.of(context)!.tabCharacters,
+        trailing: CharacterAddButton(
+          palette: palette,
+          activeWorld: activeWorld,
+          onOpen: onOpen,
+        ),
+      );
+    }
     // Match main center tab bar height (vertical:10 padding + ~18 icon row).
     // No bottom border — visually flush with content like the other tabs
     // (Database / Session / Mind Map / Map).
@@ -192,8 +205,8 @@ class _SidebarHeader extends StatelessWidget {
           Expanded(
             child: Text(
               activeWorld == null
-                  ? 'Characters'
-                  : 'Characters · ${worldName ?? ''}',
+                  ? L10n.of(context)!.tabCharacters
+                  : L10n.of(context)!.playerCharactersTitleIn(worldName ?? ''),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -262,13 +275,23 @@ class _OfflineCharacterList extends ConsumerWidget {
                     .where((c) => c.worldId == activeWorldId)
                     .toList()
                   ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt)));
+        if (scoped.isEmpty && palette.isStyled) {
+          return Center(
+            child: StyledEmpty(
+              icon: Icons.person_add_alt_1,
+              text: activeWorld == null
+                  ? L10n.of(context)!.charsOpenWorld
+                  : L10n.of(context)!.charsNoneInWorld,
+            ),
+          );
+        }
         if (scoped.isEmpty) {
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Text(
                 activeWorld == null
-                    ? 'Open a world to see its characters.'
+                    ? L10n.of(context)!.charsOpenWorld
                     : L10n.of(context)!.charsNoneInWorld,
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -280,9 +303,12 @@ class _OfflineCharacterList extends ConsumerWidget {
           );
         }
         return ListView.separated(
-          padding: const EdgeInsets.all(8),
+          padding: palette.isStyled
+              ? const EdgeInsets.fromLTRB(16, 8, 16, 100)
+              : const EdgeInsets.all(8),
           itemCount: scoped.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 6),
+          separatorBuilder: (_, _) =>
+              SizedBox(height: palette.isBook ? 0 : (palette.isStyled ? 10 : 6)),
           itemBuilder: (context, i) {
             final c = scoped[i];
             return _OfflineCharacterRow(
@@ -330,7 +356,7 @@ class _OfflineCharacterRowState
     final palette = widget.palette;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.removeFromWorldTitle),
         content: Text(
           L10n.of(context)!.charRemoveFromWorldBody(c.entity.name),
@@ -349,7 +375,7 @@ class _OfflineCharacterRowState
             child: Text(L10n.of(context)!.btnRemove),
           ),
         ],
-      ),
+      )),
     );
     if (confirmed != true) return;
     await _runBusy(() async {
@@ -407,30 +433,7 @@ class _OfflineCharacterRowState
             );
     }
     final entities = withCharacterPackages(ref.watch, base, c);
-    return InkWell(
-      borderRadius: palette.br,
-      onTap: _busy ? null : widget.onOpen,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 140),
-        child: Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: palette.featureCardBg,
-            borderRadius: palette.br,
-            border: Border.all(color: palette.featureCardBorder),
-          ),
-          child: MetadataListTile(
-            icon: Icons.person,
-            name: c.entity.name,
-            subtitle: c.templateName,
-            description: c.entity.description,
-            tags: c.entity.tags,
-            coverImagePath: c.entity.imagePath,
-            isSelected: false,
-            palette: palette,
-            layout: MetadataTileLayout.leftAvatar,
-            onSettings: () {},
-            infoChips: CharacterStatChips(
+    final chips = CharacterStatChips(
               lines: characterChipLines(
                 context,
                 ref,
@@ -440,8 +443,8 @@ class _OfflineCharacterRowState
               ),
               palette: palette,
               compact: true,
-            ),
-            trailingControl: _busy
+            );
+    final trailing = _busy
                 ? const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 8),
                     child: SizedBox(
@@ -502,7 +505,42 @@ class _OfflineCharacterRowState
                           ]),
                         ),
                     ],
-                  ),
+                  );
+    if (palette.isStyled) {
+      return PersonRow(
+        name: c.entity.name,
+        subtitle: c.templateName,
+        art: ArtSource(path: c.entity.imagePath, icon: Icons.person),
+        info: chips,
+        onTap: _busy ? null : widget.onOpen,
+        trailing: trailing,
+      );
+    }
+    return InkWell(
+      borderRadius: palette.br,
+      onTap: _busy ? null : widget.onOpen,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 140),
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: palette.featureCardBg,
+            borderRadius: palette.br,
+            border: Border.all(color: palette.featureCardBorder),
+          ),
+          child: MetadataListTile(
+            icon: Icons.person,
+            name: c.entity.name,
+            subtitle: c.templateName,
+            description: c.entity.description,
+            tags: c.entity.tags,
+            coverImagePath: c.entity.imagePath,
+            isSelected: false,
+            palette: palette,
+            layout: MetadataTileLayout.leftAvatar,
+            onSettings: () {},
+            infoChips: chips,
+            trailingControl: trailing,
           ),
         ),
       ),

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/markdown_theme.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Uygulama ilk kez açıldığında gösterilen karşılama
 /// dialog'u. Kullanıcıya sistemin kısa (markdown) tanıtımı,
@@ -17,7 +18,7 @@ class WelcomeDialog {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Row(
           children: [
             const Icon(Icons.celebration_outlined, size: 22),
@@ -72,7 +73,7 @@ class WelcomeDialog {
             child: Text(l10n.welcomeContinue),
           ),
         ],
-      ),
+      )),
     );
   }
 }

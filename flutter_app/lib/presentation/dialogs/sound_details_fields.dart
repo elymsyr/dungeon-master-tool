@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import '../widgets/banner_metrics.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Sesin kapağı: boşken ekleme kutusu, doluyken görsel ve kaldırma düğmesi.
 class CoverPickField extends StatelessWidget {
@@ -131,7 +132,7 @@ class _SoundDetailsDialogState extends State<SoundDetailsDialog> {
     InputDecoration field(String label) => InputDecoration(
         labelText: label,
         border: OutlineInputBorder(borderRadius: palette.br));
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       title: Text(widget.title),
       content: SizedBox(
@@ -177,6 +178,6 @@ class _SoundDetailsDialogState extends State<SoundDetailsDialog> {
           child: Text(widget.editName ? l10n.btnAdd : l10n.btnSave),
         ),
       ],
-    );
+    ));
   }
 }

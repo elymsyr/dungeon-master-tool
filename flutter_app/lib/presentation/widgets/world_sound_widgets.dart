@@ -14,6 +14,9 @@ import '../l10n/app_localizations.dart';
 import '../screens/soundpad/soundpad_library_screen.dart';
 import '../theme/dm_tool_colors.dart';
 import 'pill_tab_bar.dart';
+import 'styled/kit.dart';
+import 'styled/pane.dart';
+import 'styled/reading_text.dart';
 
 IconData _iconOf(WorldSoundKind kind) => switch (kind) {
       WorldSoundKind.theme => Icons.music_note,
@@ -64,6 +67,21 @@ class WorldSoundBar extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (palette.isStyled)
+          PaneHeader(
+            l10n.tabSoundpad,
+            trailing: StyledSoftButton(
+              icon: Icons.library_add_outlined,
+              label: '${l10n.soundpadWorldSounds} ${sounds?.length ?? 0}',
+              tooltip: l10n.soundpadAddToWorld,
+              height: 42,
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (_) => _WorldSoundsDialog(worldId: worldId),
+              ),
+            ),
+          )
+        else
         // Öbür yan panellerin başlığıyla aynı ölçü.
         Container(
           height: 38,
@@ -210,7 +228,7 @@ class _WorldSoundsDialogState extends ConsumerState<_WorldSoundsDialog> {
       return l10n.soundpadSourceStore(displayPackAuthor(author) ?? pack.id);
     }
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       title: Text('${l10n.soundpadWorldSounds} (${sounds.length})'),
@@ -317,6 +335,6 @@ class _WorldSoundsDialogState extends ConsumerState<_WorldSoundsDialog> {
           child: Text(l10n.btnClose),
         ),
       ],
-    );
+    ));
   }
 }

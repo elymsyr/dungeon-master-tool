@@ -10,6 +10,7 @@ import '../../widgets/styled/option_row.dart';
 import '../../widgets/styled_layouts.dart';
 import '../../../core/utils/screen_type.dart';
 import '../../../application/providers/builtin_package_provider.dart';
+import '../../../application/providers/package_provider.dart';
 import '../../../application/providers/content_translator_provider.dart';
 import '../../../application/providers/entity_provider.dart';
 import '../../../application/providers/free_character_provider.dart'
@@ -45,6 +46,7 @@ import '../../widgets/srd_text.dart';
 import '../../widgets/styled/card_page.dart';
 import '../../widgets/styled/field_facts.dart';
 import '../map/world_map_screen.dart' show mapIconFromName;
+import '../../widgets/styled/reading_text.dart';
 
 /// Module-level cache: sorted/filtered field schema lists per category.
 /// Key: identity of EntityCategorySchema. Cleared automatically when category
@@ -715,7 +717,7 @@ class _EntityCardState extends ConsumerState<EntityCard> {
               onPressed: () {
                 showDialog(
                   context: context,
-                  builder: (ctx) => AlertDialog(
+                  builder: (ctx) => ReadingText(child: AlertDialog(
                     title: Text(L10n.of(context)!.entityDeleteTitle),
                     content: Text(
                       L10n.of(context)!.entityDeleteConfirm(entity.name),
@@ -750,7 +752,7 @@ class _EntityCardState extends ConsumerState<EntityCard> {
                         child: Text(L10n.of(context)!.btnDelete),
                       ),
                     ],
-                  ),
+                  )),
                 );
               },
               icon: const Icon(Icons.delete_outline, size: 16),
@@ -896,8 +898,12 @@ class _EntityCardState extends ConsumerState<EntityCard> {
         ? numbers.take(4).toList()
         : pool.where((f) => short(f, 26)).take(4).toList();
 
-    final combat = ref.read(combatProvider.notifier);
-    final canFight = !isPlayer && combat.canAddToEncounter(entity.id);
+    // Paket kendi kapsamında açılır: orada savaş yok, sağlayıcısı okunamaz.
+    final combat = ref.read(insidePackageProvider)
+        ? null
+        : ref.read(combatProvider.notifier);
+    final canFight =
+        !isPlayer && (combat?.canAddToEncounter(entity.id) ?? false);
 
     return StyledCardPage(
       kind: entity.categorySlug,
@@ -963,7 +969,7 @@ class _EntityCardState extends ConsumerState<EntityCard> {
           ? null
           : () {
               final ready = ref.read(combatProvider).activeEncounter != null;
-              if (ready) combat.addCombatantFromEntity(entity.id);
+              if (ready) combat!.addCombatantFromEntity(entity.id);
               ScaffoldMessenger.of(context)
                 ..hideCurrentSnackBar()
                 ..showSnackBar(

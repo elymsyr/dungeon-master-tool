@@ -7,6 +7,7 @@ import '../../../core/utils/relative_time.dart';
 import '../../../data/datasources/remote/admin_users_remote_ds.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Admin moderation — Posts / Marketplace / Game Listings arasında geçişli
 /// tek sekme. Her satırda "Delete" butonu vardır ve silme başarılıysa
@@ -155,7 +156,7 @@ class _PostCard extends ConsumerWidget {
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.deletePostTitle),
         content: Text(L10n.of(context)!.adminDeletePostBody(row.body ?? L10n.of(context)!.adminImagePost),
             maxLines: 6, overflow: TextOverflow.ellipsis),
@@ -167,7 +168,7 @@ class _PostCard extends ConsumerWidget {
             child: Text(L10n.of(context)!.btnDelete),
           ),
         ],
-      ),
+      )),
     );
     if (ok != true) return;
     try {
@@ -286,7 +287,7 @@ class _MarketplaceCard extends ConsumerWidget {
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.adminDeleteListingTitle),
         content: Text(L10n.of(context)!.adminItemByOwner(row.title, row.ownerName)),
         actions: [
@@ -297,7 +298,7 @@ class _MarketplaceCard extends ConsumerWidget {
             child: Text(L10n.of(context)!.btnDelete),
           ),
         ],
-      ),
+      )),
     );
     if (ok != true) return;
     try {
@@ -402,7 +403,7 @@ class _GameListingCard extends ConsumerWidget {
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.adminDeleteGameListingTitle),
         content: Text(L10n.of(context)!.adminItemByOwner(row.title, row.ownerName)),
         actions: [
@@ -413,7 +414,7 @@ class _GameListingCard extends ConsumerWidget {
             child: Text(L10n.of(context)!.btnDelete),
           ),
         ],
-      ),
+      )),
     );
     if (ok != true) return;
     try {

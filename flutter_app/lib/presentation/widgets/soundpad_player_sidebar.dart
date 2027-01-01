@@ -6,6 +6,9 @@ import '../../application/providers/ui_state_provider.dart';
 import '../../application/providers/world_soundpad_provider.dart';
 import '../theme/dm_tool_colors.dart';
 import '../l10n/app_localizations.dart';
+import 'styled/pane.dart';
+import 'styled/world_frame.dart';
+import 'styled/reading_text.dart';
 
 /// Player için sade soundpad sidebar — DM'in tetiklediği tema/parçayı
 /// görüntüler ve sadece **master volume** ayarına izin verir. Track
@@ -100,10 +103,13 @@ class _SoundpadPlayerSidebarState extends ConsumerState<SoundpadPlayerSidebar> {
     ];
     final playing = rows.isNotEmpty;
 
-    return Container(
-      color: palette.tabBg,
+    return ReadingText(child: Container(
+      color: palette.isStyled ? null : palette.tabBg,
       child: Column(
         children: [
+          if (palette.isStyled)
+            PaneHeader(L10n.of(context)!.tabSoundpad)
+          else
           Container(
             height: 38,
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -195,9 +201,12 @@ class _SoundpadPlayerSidebarState extends ConsumerState<SoundpadPlayerSidebar> {
           // Volume slider — yalnızca master output. DM'in track seçimi
           // değişmez, sadece bu cihazın output ses seviyesi.
           Container(
-            padding: const EdgeInsets.all(12),
+            // Vitrin'de geniş ekranda zar bu köşede durur.
+            padding: palette.isGallery && styledWide(context)
+                ? const EdgeInsets.fromLTRB(12, 12, 84, 12)
+                : const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: palette.tabBg,
+              color: palette.isStyled ? null : palette.tabBg,
               border: Border(top: BorderSide(color: palette.sidebarDivider)),
             ),
             child: Row(
@@ -236,6 +245,6 @@ class _SoundpadPlayerSidebarState extends ConsumerState<SoundpadPlayerSidebar> {
           ),
         ],
       ),
-    );
+    ));
   }
 }

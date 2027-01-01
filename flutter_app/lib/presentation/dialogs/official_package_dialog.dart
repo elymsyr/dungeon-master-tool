@@ -13,6 +13,7 @@ import '../widgets/styled/detail.dart';
 import '../widgets/styled/kit.dart';
 import '../widgets/listing_banner_card.dart'
     show iconForListingType, labelForListingType;
+import '../widgets/styled/reading_text.dart';
 
 /// Details + install dialog for an official (first-party catalog) entry —
 /// a package or a ready-to-play world.
@@ -204,7 +205,7 @@ class OfficialPackageDialog extends ConsumerWidget {
       );
     }
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       titlePadding: const EdgeInsets.fromLTRB(24, 20, 16, 0),
       title: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -395,7 +396,7 @@ class OfficialPackageDialog extends ConsumerWidget {
         ],
         _action(context, ref, l10n, status),
       ],
-    );
+    ));
   }
 
   Widget _action(

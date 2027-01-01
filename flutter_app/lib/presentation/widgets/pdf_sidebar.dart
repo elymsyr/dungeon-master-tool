@@ -9,6 +9,9 @@ import 'package:pdfrx/pdfrx.dart';
 import '../../application/services/pdf_library_service.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
+import 'styled/kit.dart';
+import 'styled/pane.dart';
+import 'styled/reading_text.dart';
 
 /// Sağ taraftan açılan PDF görüntüleme sidebar'ı.
 /// Tab-based: en fazla 10 PDF aynı anda açılabilir. İlk tab kapanmayan
@@ -51,8 +54,12 @@ class PdfSidebar extends StatelessWidget {
         ? openPaths[activeIndex]
         : null;
 
-    return Column(
+    // Kitap ve Vitrin: açık dosya yokken sekme şeridine gerek yok.
+    final body = Column(
       children: [
+        if (palette.isStyled && openPaths.isEmpty)
+          PaneHeader(L10n.of(context)!.pdfLibraryTitle)
+        else
         _PdfTabBar(
           paths: openPaths,
           activeIndex: activeIndex,
@@ -80,6 +87,7 @@ class PdfSidebar extends StatelessWidget {
         ),
       ],
     );
+    return palette.isStyled ? ReadingText(child: body) : body;
   }
 }
 
@@ -108,7 +116,7 @@ class _PdfTabBar extends StatelessWidget {
     final libraryActive = activeIndex < 0 || activeIndex >= paths.length;
 
     return Container(
-      height: 38,
+      height: palette.isStyled ? 46 : 38,
       decoration: BoxDecoration(
         color: palette.tabBg,
         border: Border(bottom: BorderSide(color: palette.sidebarDivider)),
@@ -128,6 +136,14 @@ class _PdfTabBar extends StatelessWidget {
               margin: const EdgeInsets.only(right: 1),
               decoration: BoxDecoration(
                 color: libraryActive ? palette.tabActiveBg : palette.tabBg,
+                border: palette.isStyled && libraryActive
+                    ? Border(
+                        bottom: BorderSide(
+                          color: palette.accentInk,
+                          width: 2,
+                        ),
+                      )
+                    : null,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -172,6 +188,14 @@ class _PdfTabBar extends StatelessWidget {
                     margin: const EdgeInsets.only(right: 1),
                     decoration: BoxDecoration(
                       color: isActive ? palette.tabActiveBg : palette.tabBg,
+                      border: palette.isStyled && isActive
+                          ? Border(
+                              bottom: BorderSide(
+                                color: palette.accentInk,
+                                width: 2,
+                              ),
+                            )
+                          : null,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -307,7 +331,7 @@ class _PdfLibraryPanelState extends ConsumerState<PdfLibraryPanel> {
     final l10n = L10n.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(l10n.pdfLibraryRemoveTitle),
         content: Text(l10n.pdfLibraryRemoveBody(row.name)),
         actions: [
@@ -320,7 +344,7 @@ class _PdfLibraryPanelState extends ConsumerState<PdfLibraryPanel> {
             child: Text(l10n.pdfLibraryRemove),
           ),
         ],
-      ),
+      )),
     );
     if (confirmed != true || !mounted) return;
     // Açık tab'ı önce kapat — silinen dosyaya bakan viewer kalmasın.
@@ -439,6 +463,26 @@ class _EmptyLibrary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context)!;
+    if (palette.isStyled) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              StyledEmpty(
+                icon: Icons.menu_book_outlined,
+                text: '${l10n.pdfLibraryEmpty}\n${l10n.pdfLibraryEmptyHint}',
+              ),
+              StyledBigButton(
+                icon: Icons.folder_open,
+                label: l10n.pdfLibraryOpenFile,
+                onTap: onPickFile,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,

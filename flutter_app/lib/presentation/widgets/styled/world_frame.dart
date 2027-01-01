@@ -167,7 +167,7 @@ class StyledWorldFrame extends StatelessWidget {
       body: p.isGallery
           ? _ScrimOnScroll(child: RepaintBoundary(child: body))
           : RepaintBoundary(child: body),
-      bottomNavigationBar: landscape
+      bottomNavigationBar: landscape || entries.length < 2
           ? null
           : StyledBottomNav(
               entries: entries,
@@ -351,12 +351,14 @@ class StyledWorldFrame extends StatelessWidget {
                   const SizedBox(width: 16),
                 ],
               ),
-              center: GlassNav(
-                entries: entries,
-                selected: selected,
-                onSelect: onSelect,
-                iconsOnly: narrow,
-              ),
+              center: entries.length < 2
+                  ? const SizedBox(width: 8)
+                  : GlassNav(
+                      entries: entries,
+                      selected: selected,
+                      onSelect: onSelect,
+                      iconsOnly: narrow,
+                    ),
               actions: [
                 for (final e in panels)
                   IconButton(

@@ -10,6 +10,7 @@ import '../../core/utils/screen_type.dart';
 import '../../data/network/release_check_service.dart';
 import '../theme/dm_tool_colors.dart';
 import '../l10n/app_localizations.dart';
+import 'styled/reading_text.dart';
 
 /// Compact AppBar action showing the current app version. Always clickable:
 /// opens the latest GitHub release notes dialog (markdown-rendered). When an
@@ -117,7 +118,7 @@ class VersionIndicatorButton extends ConsumerWidget {
   }) async {
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Row(
           children: [
             Icon(
@@ -216,7 +217,7 @@ class VersionIndicatorButton extends ConsumerWidget {
                   },
                 ),
               ],
-      ),
+      )),
     );
   }
 }

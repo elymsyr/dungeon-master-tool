@@ -9,6 +9,7 @@ import '../../core/utils/error_format.dart';
 import '../../domain/entities/online/world_role.dart';
 import '../../domain/entities/package_info.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// PR-SYNC-5: DM picks a local personal package and shares it into the
 /// currently-active world. All world members see the shared package via
@@ -32,7 +33,7 @@ class SharePackageToWorldDialog extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final role = ref.watch(currentWorldRoleProvider).valueOrNull;
     if (role != WorldRole.dm) {
-      return AlertDialog(
+      return ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.sharePackageTitle),
         content: Text(L10n.of(context)!.sharePackageDmOnly),
         actions: [
@@ -41,12 +42,12 @@ class SharePackageToWorldDialog extends ConsumerWidget {
             child: Text(L10n.of(context)!.btnClose),
           ),
         ],
-      );
+      ));
     }
     final pkgListAsync = ref.watch(packageListProvider);
     final shared = ref.watch(worldPackagesProvider(worldId)).valueOrNull ?? [];
     final sharedNames = {for (final r in shared) r.packageName};
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(L10n.of(context)!.sharePackageWithWorld),
       content: SizedBox(
         width: 400,
@@ -81,7 +82,7 @@ class SharePackageToWorldDialog extends ConsumerWidget {
           child: Text(L10n.of(context)!.btnClose),
         ),
       ],
-    );
+    ));
   }
 }
 

@@ -8,6 +8,7 @@ import '../../domain/entities/app_notification.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import '../widgets/notification_block_view.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// User-facing notifications inbox. Lists published notifications by title only;
 /// tapping a row opens it in a detail dialog (full blocks + poll/input). Header
@@ -56,7 +57,7 @@ class _NotificationInboxDialogState
     final l10n = L10n.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         content: Text(l10n.notifRemoveReadConfirm),
         actions: [
           TextButton(
@@ -68,7 +69,7 @@ class _NotificationInboxDialogState
             child: Text(l10n.notifRemoveRead),
           ),
         ],
-      ),
+      )),
     );
     if (confirmed != true) return;
     final ds = ref.read(notificationsDataSourceProvider);
@@ -87,7 +88,7 @@ class _NotificationInboxDialogState
     final hasUnread = list.any((n) => !n.read);
     final hasRead = list.any((n) => n.read);
 
-    return Dialog(
+    return ReadingText(child: Dialog(
       shape: RoundedRectangleBorder(borderRadius: palette.cbr),
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: ConstrainedBox(
@@ -163,7 +164,7 @@ class _NotificationInboxDialogState
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -360,7 +361,7 @@ class _NotificationDetailDialog extends ConsumerWidget {
     }
 
     final banner = notification.banner;
-    return Dialog(
+    return ReadingText(child: Dialog(
       shape: RoundedRectangleBorder(borderRadius: palette.cbr),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
@@ -422,6 +423,6 @@ class _NotificationDetailDialog extends ConsumerWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }

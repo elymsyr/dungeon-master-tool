@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
+import 'styled/reading_text.dart';
 
 /// Pen palette shared by the mind map and battle map draw tools.
 const List<Color> kPenColors = [
@@ -218,7 +219,7 @@ class _CustomColorDialogState extends State<_CustomColorDialog> {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context)!;
     final palette = widget.palette;
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       backgroundColor: palette.uiFloatingBg,
       title: Text(l10n.mindMapCustomColor,
           style: TextStyle(color: palette.uiFloatingText, fontSize: 14)),
@@ -254,6 +255,6 @@ class _CustomColorDialogState extends State<_CustomColorDialog> {
           child: Text(l10n.btnSave),
         ),
       ],
-    );
+    ));
   }
 }

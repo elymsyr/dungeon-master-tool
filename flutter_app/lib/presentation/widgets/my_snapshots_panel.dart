@@ -6,6 +6,7 @@ import '../../core/utils/error_format.dart';
 import '../../domain/entities/marketplace_listing.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
+import 'styled/reading_text.dart';
 
 /// Owner-side: list of every listing the user has published from this local
 /// item, newest first. Each row is independent and can be deleted on its
@@ -97,7 +98,7 @@ class _SnapshotRowState extends ConsumerState<_SnapshotRow> {
     final l10n = L10n.of(context)!;
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(l10n.mySnapshotsDeleteTitle),
         content: Text(l10n.mySnapshotsDeleteHistoricalBody),
         actions: [
@@ -113,7 +114,7 @@ class _SnapshotRowState extends ConsumerState<_SnapshotRow> {
             child: Text(l10n.btnDelete),
           ),
         ],
-      ),
+      )),
     );
     if (confirm != true) return;
 

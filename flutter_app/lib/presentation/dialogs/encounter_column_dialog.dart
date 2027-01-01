@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/entities/schema/encounter_config.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Available combat_stats subfield keys.
 const _availableSubFields = [
@@ -101,7 +102,7 @@ class _EncounterColumnDialogState extends State<EncounterColumnDialog> {
         .where((f) => !_usedKeys.contains(f.$1))
         .toList();
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(L10n.of(context)!.encounterColumnsTitle),
       content: SizedBox(
         width: 500,
@@ -233,7 +234,7 @@ class _EncounterColumnDialogState extends State<EncounterColumnDialog> {
           child: Text(L10n.of(context)!.btnSave),
         ),
       ],
-    );
+    ));
   }
 }
 

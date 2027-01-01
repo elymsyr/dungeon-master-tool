@@ -5,6 +5,7 @@ import '../theme/dm_tool_colors.dart';
 import '../l10n/app_localizations.dart';
 import 'sound_details_fields.dart';
 import '../widgets/dispose_on_unmount.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Müzik (tema) oluşturma: ad + dosya yeter; açıklama, kapak, katmanlar ve
 /// durumlar isteğe bağlı. Ortada pencere, içerik kayar.
@@ -202,7 +203,7 @@ class _ThemeBuilderDialogState extends State<ThemeBuilderDialog> {
         ],
       ],
     );
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       title: Text(l10n.soundpadCreateTheme),
       content: SizedBox(
@@ -218,7 +219,7 @@ class _ThemeBuilderDialogState extends State<ThemeBuilderDialog> {
           child: Text(l10n.btnCreate),
         ),
       ],
-    );
+    ));
   }
 
   bool get _canCreate {
@@ -233,7 +234,7 @@ class _ThemeBuilderDialogState extends State<ThemeBuilderDialog> {
       context: context,
       builder: (ctx) => DisposeOnUnmount(
         owned: [controller],
-        child: AlertDialog(
+        child: ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.themeBuilderAddState),
         content: TextField(
           controller: controller,
@@ -247,7 +248,7 @@ class _ThemeBuilderDialogState extends State<ThemeBuilderDialog> {
             child: Text(L10n.of(context)!.btnAdd),
           ),
         ],
-      ),
+      )),
       ),
     );
     if (name == null || name.isEmpty) return;

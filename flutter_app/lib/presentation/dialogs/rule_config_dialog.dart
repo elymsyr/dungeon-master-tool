@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/schema/rule_config.dart';
 import '../../domain/entities/schema/world_schema.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Minimal editor for the template's tunable [RuleConfig] values
 /// (`metadata['rule_config']`): ASI levels, proficiency-bonus breakpoints,
@@ -177,7 +178,7 @@ class _RuleConfigDialogState extends State<RuleConfigDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(L10n.of(context)!.ruleSettingsTitle),
       content: SizedBox(
         width: 480,
@@ -230,6 +231,6 @@ class _RuleConfigDialogState extends State<RuleConfigDialog> {
         ),
         FilledButton(onPressed: _save, child: Text(L10n.of(context)!.btnSave)),
       ],
-    );
+    ));
   }
 }

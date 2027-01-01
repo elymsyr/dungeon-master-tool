@@ -19,6 +19,7 @@ import '../map/widgets/pin_edit_dialog.dart'
 import '../map/world_map_screen.dart' show mapIconFromName;
 import 'template_edit_controller.dart';
 import 'template_styles.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// '#rrggbb', the form category colours are stored in.
 String _hex(Color c) =>
@@ -102,7 +103,7 @@ class _NameDialogState extends State<_NameDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context)!;
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(widget.title),
       content: TextField(
         controller: _text,
@@ -121,7 +122,7 @@ class _NameDialogState extends State<_NameDialog> {
           child: Text(l10n.btnAdd),
         ),
       ],
-    );
+    ));
   }
 }
 
@@ -136,7 +137,7 @@ Future<bool> confirmTemplateAction(
   final l10n = L10n.of(context)!;
   final ok = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => ReadingText(child: AlertDialog(
       title: Text(title),
       content: Text(body),
       actions: [
@@ -155,7 +156,7 @@ Future<bool> confirmTemplateAction(
           child: Text(confirm),
         ),
       ],
-    ),
+    )),
   );
   return ok ?? false;
 }

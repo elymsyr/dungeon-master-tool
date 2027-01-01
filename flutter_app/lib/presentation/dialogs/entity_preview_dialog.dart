@@ -13,6 +13,7 @@ import '../widgets/expandable_markdown.dart';
 import '../widgets/field_widgets/field_widget_factory.dart';
 import '../../application/providers/content_translator_provider.dart';
 import '../../domain/services/content_translator.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Read-only "quick look" at an entity, shown from a long-press on any ref
 /// link (see `entity_link.dart`). Lets the character sheet and the creation
@@ -30,7 +31,7 @@ Future<void> showEntityPreview(
 }) {
   return showDialog<void>(
     context: context,
-    builder: (_) => Dialog(
+    builder: (_) => ReadingText(child: Dialog(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560, maxHeight: 640),
         child: Consumer(
@@ -46,7 +47,7 @@ Future<void> showEntityPreview(
           ),
         ),
       ),
-    ),
+    )),
   );
 }
 

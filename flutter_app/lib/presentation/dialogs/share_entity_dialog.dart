@@ -7,6 +7,7 @@ import '../../domain/entities/online/entity_share.dart';
 import '../../domain/entities/online/world_role.dart';
 import '../theme/dm_tool_colors.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// DM'in entity'i hangi oyuncularla paylaştığını yönetmesini sağlar.
 /// "Share with all" tek seçenek; her üye için ayrı toggle.
@@ -53,7 +54,7 @@ class _ShareEntityDialogState extends ConsumerState<ShareEntityDialog> {
     final sharesAsync =
         ref.watch(worldEntitySharesProvider(widget.worldId));
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(L10n.of(context)!.shareEntityTitle(widget.entityName)),
       content: SizedBox(
         width: 380,
@@ -157,7 +158,7 @@ class _ShareEntityDialogState extends ConsumerState<ShareEntityDialog> {
           child: Text(L10n.of(context)!.btnClose),
         ),
       ],
-    );
+    ));
   }
 
   Future<void> _toggleWorldWide(bool on) async {

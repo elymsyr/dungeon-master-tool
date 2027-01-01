@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
+import 'styled/reading_text.dart';
 
 /// One labelled dimension in a hub filter dialog (e.g. "Templates",
 /// "Packages", "Worlds"). [options] are the distinct values that can be
@@ -125,7 +126,7 @@ Future<List<Set<String>>?> showHubFilterDialog(
           ));
         }
 
-        return AlertDialog(
+        return ReadingText(child: AlertDialog(
           title: Text(l10n.hubFilterTitle),
           content: SizedBox(
             width: 380,
@@ -173,7 +174,7 @@ Future<List<Set<String>>?> showHubFilterDialog(
               ],
             ),
           ],
-        );
+        ));
       },
     ),
   );

@@ -12,6 +12,7 @@ import '../../../core/utils/error_format.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/app_icon_image.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// **O1** — the stored guest choice skips the landing page, but only **once per
 /// launch**. Without this the guest could never get back to the auth form: the
@@ -116,7 +117,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         icon: Icon(Icons.block, size: 48, color: palette.dangerBtnBg),
         title: Text(l10n.landingAccountBanned),
         content: Text(msg, textAlign: TextAlign.center),
@@ -126,7 +127,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
             child: Text(l10n.landingOk),
           ),
         ],
-      ),
+      )),
     );
   }
 

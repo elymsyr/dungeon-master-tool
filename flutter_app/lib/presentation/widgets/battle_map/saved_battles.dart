@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../asset_ref_image.dart';
 import 'battle_map_style.dart';
+import '../styled/reading_text.dart';
 
 /// What an empty battle map shows: a button that opens a new map and, under
 /// it, the world's saved battles (tap to put one on the table).
@@ -396,12 +397,12 @@ Future<int?> _choose(
 );
 
 /// A dialog in the theme's popup colours and corners.
-AlertDialog _frame(
+Widget _frame(
   DmToolColors palette, {
   Widget? title,
   required Widget content,
   List<Widget>? actions,
-}) => AlertDialog(
+}) => ReadingText(child: AlertDialog(
   backgroundColor: palette.uiPopupBg,
   shape: RoundedRectangleBorder(
     borderRadius: palette.br,
@@ -410,7 +411,7 @@ AlertDialog _frame(
   title: title,
   content: content,
   actions: actions,
-);
+));
 
 /// A dialog button: filled when [fill] is given, [outline]d, or plain text.
 Widget _button(

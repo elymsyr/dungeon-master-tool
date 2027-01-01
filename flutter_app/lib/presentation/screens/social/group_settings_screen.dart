@@ -8,6 +8,7 @@ import '../../../domain/entities/conversation.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/styled/reading_text.dart';
 
 class GroupSettingsScreen extends ConsumerStatefulWidget {
   final Conversation conversation;
@@ -73,7 +74,7 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
   Future<void> _leaveGroup() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.groupSettingsLeaveTitle),
         content: Text(
           _isAdmin
@@ -91,7 +92,7 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ),
         ],
-      ),
+      )),
     );
     if (confirmed != true) return;
     setState(() => _leaving = true);
@@ -119,7 +120,7 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
   Future<void> _deleteGroup() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.groupSettingsDeleteTitle),
         content: Text(
           L10n.of(context)!.groupSettingsDeleteBody,
@@ -135,7 +136,7 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ),
         ],
-      ),
+      )),
     );
     if (confirmed != true) return;
     setState(() => _deleting = true);

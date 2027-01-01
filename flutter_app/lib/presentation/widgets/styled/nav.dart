@@ -93,10 +93,26 @@ class _StyledBottomNavState extends State<StyledBottomNav> {
         ),
     ];
     final row = scrolls
-        ? SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Row(children: cells),
+        // Fades out at both ends, so a cut word reads as "there is more".
+        ? ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (r) {
+              final edge = (18 / r.width).clamp(0.0, 0.4);
+              return LinearGradient(
+                colors: const [
+                  Color(0x00000000),
+                  Color(0xFF000000),
+                  Color(0xFF000000),
+                  Color(0x00000000),
+                ],
+                stops: [0, edge, 1 - edge, 1],
+              ).createShader(r);
+            },
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(children: cells),
+            ),
           )
         : Row(children: [for (final c in cells) Expanded(child: c)]);
     if (p.isBook) {

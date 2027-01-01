@@ -9,6 +9,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/supporter_badge.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Profile ekranındaki Followers / Following count'larına tıklanınca açılan
 /// dialog. İki mod: 'followers' (kullanıcının takipçileri) veya 'following'
@@ -45,7 +46,7 @@ class FollowListDialog extends ConsumerWidget {
         ? l10n.profileNoFollowers
         : l10n.profileNoFollowing;
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(title),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420, maxHeight: 520),
@@ -80,7 +81,7 @@ class FollowListDialog extends ConsumerWidget {
           child: Text(l10n.btnCancel),
         ),
       ],
-    );
+    ));
   }
 }
 

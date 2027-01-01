@@ -13,6 +13,7 @@ import '../l10n/app_localizations.dart';
 import '../widgets/srd_text.dart';
 import '../../application/providers/content_translator_provider.dart';
 import '../../domain/services/content_translator.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Entity seçici dialog — relation field'larda kullanılır.
 /// [allowedTypes]: sadece bu kategorideki entity'ler gösterilir (null=tümü).
@@ -174,7 +175,7 @@ class _EntitySelectorDialogState extends State<_EntitySelectorDialog> {
       ];
     }
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(
         widget.multiSelect ? 'Select Entities' : 'Select Entity',
         style: const TextStyle(fontSize: 16),
@@ -282,7 +283,7 @@ class _EntitySelectorDialogState extends State<_EntitySelectorDialog> {
             child: Text(L10n.of(context)!.sessionAddWithQuantity(_selected.length)),
           ),
       ],
-    );
+    ));
   }
 }
 

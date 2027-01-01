@@ -9,6 +9,7 @@ import '../../application/providers/free_character_provider.dart';
 import '../../application/providers/role_provider.dart';
 import '../../domain/services/free_template.dart' show isFreeTemplate;
 import '../theme/dm_tool_colors.dart';
+import 'styled/kit.dart';
 import 'world_characters_view.dart';
 import '../l10n/app_localizations.dart';
 
@@ -56,6 +57,15 @@ class CharacterAddButton extends ConsumerWidget {
       padding: dense ? EdgeInsets.zero : const EdgeInsets.all(8),
       child: dense
           ? null
+          : palette.isStyled
+          ? IgnorePointer(
+              child: StyledSoftButton(
+                icon: Icons.add,
+                label: L10n.of(context)!.btnAdd,
+                height: 42,
+                onTap: hasWorld ? () {} : null,
+              ),
+            )
           : Container(
               height: 32,
               padding: const EdgeInsets.symmetric(horizontal: 12),

@@ -7,6 +7,7 @@ import '../../application/providers/admin_notifications_provider.dart';
 import '../../domain/entities/app_notification.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Mutable draft of one notification block while composing.
 class _DraftBlock {
@@ -230,7 +231,7 @@ class _NotificationComposerDialogState
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final l10n = L10n.of(context)!;
 
-    return Dialog(
+    return ReadingText(child: Dialog(
       shape: RoundedRectangleBorder(borderRadius: palette.cbr),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560, maxHeight: 680),
@@ -351,7 +352,7 @@ class _NotificationComposerDialogState
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

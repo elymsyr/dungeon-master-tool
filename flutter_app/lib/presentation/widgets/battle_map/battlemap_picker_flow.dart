@@ -14,6 +14,7 @@ import '../../screens/battle_map/battle_map_notifier.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../asset_ref_image.dart';
 import '../../l10n/app_localizations.dart';
+import '../styled/reading_text.dart';
 
 enum BattlemapSource { device, location }
 
@@ -170,7 +171,7 @@ Future<String?> _pickBattlemapImage(
     context: context,
     builder: (ctx) {
       final palette = Theme.of(ctx).extension<DmToolColors>()!;
-      return AlertDialog(
+      return ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.bmChooseMap, style: const TextStyle(fontSize: 16)),
         content: SizedBox(
           width: 480,
@@ -211,7 +212,7 @@ Future<String?> _pickBattlemapImage(
             child: Text(L10n.of(context)!.btnCancel),
           ),
         ],
-      );
+      ));
     },
   );
 }

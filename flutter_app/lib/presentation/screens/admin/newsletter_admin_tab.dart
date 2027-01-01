@@ -7,6 +7,7 @@ import '../../../core/utils/relative_time.dart';
 import '../../../data/datasources/remote/admin_users_remote_ds.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/styled/reading_text.dart';
 
 /// Admin: bülten aboneleri (116) — liste, adresleri kopyala, aboneyi çıkar.
 class NewsletterAdminTab extends ConsumerWidget {
@@ -102,7 +103,7 @@ class NewsletterAdminTab extends ConsumerWidget {
     final l10n = L10n.of(context)!;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(l10n.newsletterAdminRemove),
         content: Text(s.email),
         actions: [
@@ -113,7 +114,7 @@ class NewsletterAdminTab extends ConsumerWidget {
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(l10n.btnDelete)),
         ],
-      ),
+      )),
     );
     if (ok != true) return;
     try {

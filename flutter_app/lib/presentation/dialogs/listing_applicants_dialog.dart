@@ -11,6 +11,7 @@ import '../utils/open_dm.dart';
 import '../theme/dm_tool_colors.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/supporter_badge.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Listing sahibine o ilana gelen başvuruları gösteren dialog. Her
 /// başvurucu için avatar + username + mesaj + Mesaj gönder butonu.
@@ -30,7 +31,7 @@ class ListingApplicantsDialog extends ConsumerWidget {
     final l10n = L10n.of(context)!;
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final apps = ref.watch(listingApplicationsProvider(listing.id));
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(
         l10n.listingApplicantsTitle(listing.title),
         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
@@ -69,7 +70,7 @@ class ListingApplicantsDialog extends ConsumerWidget {
           child: Text(l10n.btnCancel),
         ),
       ],
-    );
+    ));
   }
 }
 

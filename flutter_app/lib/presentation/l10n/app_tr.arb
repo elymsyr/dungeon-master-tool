@@ -2989,5 +2989,17 @@
   "timeHoursAgo": "{n} sa önce",
   "seatsFree": "{n} yer boş",
   "seatsFull": "Masa dolu",
-  "freeSheetTop": "Karakter"
+  "freeSheetTop": "Karakter",
+  "playerTabCharacter": "Karakter",
+  "playerTabSecondScreen": "Masa ekranı",
+  "playerCharactersTitle": "Karakterlerin",
+  "playerCharactersTitleIn": "Karakterler · {world}",
+  "charOwnedByOther": "Başka bir oyuncunun",
+  "charsUnclaimedHintDm": "Bunları henüz kimse oynamıyor. Birini sahiplen ya da bir oyuncuya ver.",
+  "charsPlayers": "Oyuncu karakterleri",
+  "charsOthers": "Diğer oyuncuların karakterleri",
+  "charsNoneInWorldDm": "Bu dünyada henüz karakter yok. Oyuncularla paylaşmak için bir tane oluştur.",
+  "charsOpenWorld": "Karakterlerini görmek için bir dünya aç.",
+  "soundpadNoMusic": "Müzik yok",
+  "packageSettings": "Paket ayarları"
 }

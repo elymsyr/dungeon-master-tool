@@ -6,6 +6,7 @@ import '../../data/datasources/remote/admin_notifications_remote_ds.dart';
 import '../../domain/entities/app_notification.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Admin view of aggregated responses for one notification: poll vote tallies
 /// (with bars) and a list of free-text answers by username.
@@ -26,7 +27,7 @@ class NotificationResponsesDialog extends ConsumerWidget {
     final l10n = L10n.of(context)!;
     final async = ref.watch(adminNotificationResponsesProvider(summary.id));
 
-    return Dialog(
+    return ReadingText(child: Dialog(
       shape: RoundedRectangleBorder(borderRadius: palette.cbr),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560, maxHeight: 680),
@@ -78,7 +79,7 @@ class NotificationResponsesDialog extends ConsumerWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

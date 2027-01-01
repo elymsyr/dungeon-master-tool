@@ -5,6 +5,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/markdown_theme.dart';
 import '../utils/external_link.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// One wiki page. Its text lives in `assets/help/<lang>/<id>.md`; the
 /// first `# ` line of the file is the title shown in the contents list.
@@ -131,7 +132,7 @@ class _HelpWikiDialogState extends State<HelpWikiDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context)!;
-    return Dialog(
+    return ReadingText(child: Dialog(
       insetPadding: const EdgeInsets.all(16),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
@@ -177,7 +178,7 @@ class _HelpWikiDialogState extends State<HelpWikiDialog> {
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _header(L10n l10n, bool wide) {

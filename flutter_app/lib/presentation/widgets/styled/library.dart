@@ -593,7 +593,9 @@ class StyledPoster extends StatelessWidget {
         ),
         SizedBox(
           height: 46,
-          child: Column(
+          child: InkWell(
+            onTap: item.onOpen,
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 7),
@@ -614,6 +616,7 @@ class StyledPoster extends StatelessWidget {
                 color: item.note != null ? p.accentInk : null,
               ),
             ],
+          ),
           ),
         ),
       ],

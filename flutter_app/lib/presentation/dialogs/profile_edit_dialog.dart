@@ -7,6 +7,7 @@ import '../../domain/entities/user_profile.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import '../widgets/profile_avatar.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Yeni kullanıcı sign-in olduğunda zorunlu açılır (username seçimi).
 /// Mevcut kullanıcılar için Profile menu → Edit Profile'dan açılır.
@@ -103,7 +104,7 @@ class _ProfileEditDialogState extends ConsumerState<ProfileEditDialog> {
             ? L10n.of(context)!.modRejected
             : editState.errorMessage;
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(_isCreate ? 'Choose your username' : 'Edit Profile'),
       content: SizedBox(
         width: 360,
@@ -217,6 +218,6 @@ class _ProfileEditDialogState extends ConsumerState<ProfileEditDialog> {
               : Text(_isCreate ? 'Create profile' : 'Save'),
         ),
       ],
-    );
+    ));
   }
 }

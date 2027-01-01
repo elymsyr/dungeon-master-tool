@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +35,9 @@ import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import '../widgets/save_sync_indicator.dart';
 import '../widgets/entity_sidebar.dart';
+import '../widgets/styled/kit.dart';
+import '../widgets/styled/nav.dart';
+import '../widgets/styled/world_frame.dart';
 import 'database/database_screen.dart';
 
 /// Paket düzenleme ekranı — sadeleştirilmiş MainScreen.
@@ -127,6 +131,7 @@ class _PackageScreenState extends ConsumerState<PackageScreen> {
           },
         ),
         worldSchemaProvider.overrideWithValue(schema),
+        insidePackageProvider.overrideWithValue(true),
         saveStateProvider.overrideWith(
           (ref) => SaveStateNotifier(ref),
         ),
@@ -290,6 +295,11 @@ class _PackageScreenContent extends ConsumerStatefulWidget {
 class _PackageScreenContentState
     extends ConsumerState<_PackageScreenContent> {
   bool _editMode = false;
+
+  /// Kitap ve Vitrin: açık kart sayısı ve (geniş ekranda) kart listesi.
+  final _databaseKey = GlobalKey<DatabaseScreenState>();
+  final _cardDepth = ValueNotifier(0);
+  bool _indexOpen = true;
   String? _selected;
   int _selectionSeq = 0;
 
@@ -319,6 +329,7 @@ class _PackageScreenContentState
 
   @override
   void dispose() {
+    _cardDepth.dispose();
     _sidebarWidthNotifier.dispose();
     HardwareKeyboard.instance.removeHandler(_handleGlobalKey);
     super.dispose();
@@ -385,6 +396,7 @@ class _PackageScreenContentState
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final dispatcher = ref.read(undoRedoDispatcherProvider);
     final (canUndoVN, canRedoVN) = dispatcher.activeNotifiers(0);
+    if (palette.isStyled) return _styledShell(palette, canUndoVN, canRedoVN);
 
     return PopScope(
       canPop: false,
@@ -612,6 +624,175 @@ class _PackageScreenContentState
         );
       }),
     ),
+    );
+  }
+
+  /// Kural Kitabı ve Vitrin: dünyadaki Kodeks'in aynısı, sekmesiz.
+  Widget _styledShell(
+    DmToolColors palette,
+    ValueListenable<bool> canUndo,
+    ValueListenable<bool> canRedo,
+  ) {
+    final l10n = L10n.of(context)!;
+    final wide = styledWide(context);
+    final name = widget.packageName;
+    final builtin = isBuiltinPackageName(name);
+    void openCard(String id) => setState(() => _selectedEntityId = id);
+
+    Widget step(
+      ValueListenable<bool> can,
+      IconData icon,
+      String tip,
+      VoidCallback act,
+    ) => ValueListenableBuilder<bool>(
+      valueListenable: can,
+      builder: (_, on, _) => !wide && !on
+          ? const SizedBox.shrink()
+          : IconButton(
+              icon: Icon(icon, size: 20),
+              tooltip: tip,
+              onPressed: on ? act : null,
+            ),
+    );
+
+    Widget sidebar({bool page = false}) => EntitySidebar(
+      page: page,
+      pinning: false,
+      filterScope: 'pkg:$name',
+      schema: widget.schema,
+      onEntitySelected: openCard,
+    );
+
+    return ValueListenableBuilder<int>(
+      valueListenable: _cardDepth,
+      builder: (context, depth, _) {
+        final onCard = !wide && depth > 0;
+        void back() {
+          if (onCard && (_databaseKey.currentState?.closeTop() ?? false)) {
+            return;
+          }
+          _exitToHub();
+        }
+
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) back();
+          },
+          child: StyledWorldFrame(
+            title: name,
+            backTooltip: onCard ? name : l10n.mainBackToHub,
+            onBack: back,
+            overArt: onCard,
+            dice: false,
+            entries: [NavEntry(Icons.storage, l10n.tabDatabase)],
+            selected: 0,
+            onSelect: (_) => _databaseKey.currentState?.closeAll(),
+            tools: [
+              step(
+                canUndo,
+                Icons.undo,
+                l10n.mainUndoTooltip,
+                () => ref.read(undoRedoDispatcherProvider).undo(0),
+              ),
+              step(
+                canRedo,
+                Icons.redo,
+                l10n.mainRedoTooltip,
+                () => ref.read(undoRedoDispatcherProvider).redo(0),
+              ),
+              const SaveSyncIndicator(isPackage: true),
+              if (ref.watch(hasAccountProvider) && !builtin)
+                _ShareToWorldButton(packageName: name),
+              IconButton(
+                icon: Icon(
+                  builtin
+                      ? Icons.edit_off_outlined
+                      : _editMode
+                      ? Icons.visibility_outlined
+                      : Icons.edit_outlined,
+                  color: _editMode && !builtin ? palette.accentInk : null,
+                ),
+                tooltip: builtin
+                    ? l10n.packageBuiltinReadOnly
+                    : _editMode
+                    ? l10n.mainViewMode
+                    : l10n.mainEditMode,
+                onPressed: builtin
+                    ? null
+                    : () => setState(() => _editMode = !_editMode),
+              ),
+            ],
+            more: () => [
+              if (_editMode && !builtin)
+                StyledAction(
+                  Icons.link,
+                  l10n.packageLinksTooltip,
+                  () => LinkPackageDialog.show(context, name),
+                ),
+              if (_editMode && !builtin && !isFreeTemplate(widget.schema))
+                StyledAction(
+                  Icons.tune,
+                  l10n.ruleSettingsTitle,
+                  () => RuleConfigDialog.show(
+                    context,
+                    schema: widget.schema,
+                    onSave: (updated) => ref
+                        .read(activePackageProvider.notifier)
+                        .applyTemplateUpdate(updated),
+                  ),
+                ),
+              StyledAction(
+                Icons.info_outline,
+                l10n.packageSettings,
+                () => showPackageSettingsDialog(context, ref, name),
+              ),
+              StyledAction(
+                Icons.settings_outlined,
+                l10n.appSettings,
+                () => SettingsTab.show(context),
+              ),
+            ],
+            body: DatabaseScreen(
+              key: _databaseKey,
+              home: wide ? null : sidebar(page: true),
+              onDepthChanged: (n) => _cardDepth.value = n,
+              editMode: _editMode,
+              selectedEntityId: _selectedEntityId,
+              selectionSeq: _selectionSeq,
+              onEntitySelected: openCard,
+            ),
+            index: wide
+                ? ValueListenableBuilder<double>(
+                    valueListenable: _sidebarWidthNotifier,
+                    builder: (_, width, child) =>
+                        SizedBox(width: width, child: child),
+                    child: Row(
+                      children: [
+                        Expanded(child: sidebar()),
+                        GestureDetector(
+                          onHorizontalDragUpdate: (d) =>
+                              _sidebarWidthNotifier.value = _sidebarWidth =
+                                  (_sidebarWidth + d.delta.dx).clamp(
+                                    _minSidebarWidth,
+                                    _maxSidebarWidth,
+                                  ),
+                          child: const MouseRegion(
+                            cursor: SystemMouseCursors.resizeColumn,
+                            child: SizedBox(width: 6, height: double.infinity),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : null,
+            indexOpen: _indexOpen,
+            onToggleIndex: wide
+                ? () => setState(() => _indexOpen = !_indexOpen)
+                : null,
+          ),
+        );
+      },
     );
   }
 

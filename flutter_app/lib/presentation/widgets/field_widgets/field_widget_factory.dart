@@ -48,6 +48,7 @@ import 'field_card.dart';
 import '../styled/card_page.dart';
 import '../styled/link_list.dart';
 import '../styled/kit.dart';
+import '../styled/reading_text.dart';
 
 /// Resolve a relation field value to an entity UUID. Handles three formats
 /// stored in `fields`:
@@ -4462,7 +4463,7 @@ class _TagListFieldWidget extends StatelessWidget {
                   context: context,
                   builder: (ctx) => DisposeOnUnmount(
                     owned: [controller],
-                    child: AlertDialog(
+                    child: ReadingText(child: AlertDialog(
                     title: Text(L10n.of(context)!.addTag),
                     content: TextField(
                       controller: controller,
@@ -4482,7 +4483,7 @@ class _TagListFieldWidget extends StatelessWidget {
                         child: Text(L10n.of(context)!.btnAdd),
                       ),
                     ],
-                  ),
+                  )),
                   ),
                 );
                 if (result != null && result.trim().isNotEmpty) {

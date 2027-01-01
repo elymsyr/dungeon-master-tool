@@ -9,6 +9,7 @@ import '../../domain/entities/schema/entity_category_schema.dart';
 import '../../domain/entities/schema/world_schema.dart';
 import '../theme/dm_tool_colors.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Embeddable panel: pick a source world, filter entities, export as package.
 ///
@@ -527,7 +528,7 @@ class _ExportPackagePanelState extends ConsumerState<ExportPackagePanel> {
       context: context,
       builder: (ctx) {
         return StatefulBuilder(builder: (ctx, setDialogState) {
-          return AlertDialog(
+          return ReadingText(child: AlertDialog(
             title: Text(L10n.of(context)!.filterCategoriesTitle),
             content: SizedBox(
               width: 360,
@@ -602,7 +603,7 @@ class _ExportPackagePanelState extends ConsumerState<ExportPackagePanel> {
                 child: Text(L10n.of(context)!.hubFilterApply),
               ),
             ],
-          );
+          ));
         });
       },
     );
@@ -615,7 +616,7 @@ class _ExportPackagePanelState extends ConsumerState<ExportPackagePanel> {
       context: context,
       builder: (ctx) {
         return StatefulBuilder(builder: (ctx, setDialogState) {
-          return AlertDialog(
+          return ReadingText(child: AlertDialog(
             title: Text(L10n.of(context)!.filterSourcesTitle),
             content: SizedBox(
               width: 360,
@@ -690,7 +691,7 @@ class _ExportPackagePanelState extends ConsumerState<ExportPackagePanel> {
                 child: Text(L10n.of(context)!.hubFilterApply),
               ),
             ],
-          );
+          ));
         });
       },
     );

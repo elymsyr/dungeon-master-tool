@@ -23,6 +23,7 @@ import '../../widgets/styled/kit.dart';
 import '../../widgets/styled/option_row.dart';
 import '../../widgets/theme_pickers.dart';
 import '../../widgets/dice/dice_roll_view.dart';
+import '../../widgets/styled/reading_text.dart';
 
 class SettingsTab extends ConsumerStatefulWidget {
   const SettingsTab({super.key, this.appearanceOnly = false});
@@ -33,12 +34,12 @@ class SettingsTab extends ConsumerStatefulWidget {
   /// Dünya/karakter/paket içinden açılan uygulama ayarları penceresi.
   static Future<void> show(BuildContext context) => showDialog<void>(
         context: context,
-        builder: (ctx) => Dialog(
+        builder: (ctx) => ReadingText(child: Dialog(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600, maxHeight: 700),
             child: const SettingsTab(appearanceOnly: true),
           ),
-        ),
+        )),
       );
 
   @override
@@ -353,7 +354,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     final l10n = L10n.of(context)!;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(l10n.trashRestoreTitle(item.type)),
         content: Text(l10n.trashRestoreBody(item.originalName)),
         actions: [
@@ -390,7 +391,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             child: Text(l10n.btnRestore),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -398,7 +399,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     final l10n = L10n.of(context)!;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(l10n.trashEmptyAllTitle),
         content: Text(l10n.trashEmptyAllBody(items.length)),
         actions: [
@@ -432,7 +433,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             child: Text(l10n.btnDelete),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -441,7 +442,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     final typeLabel = item.type.toLowerCase();
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(l10n.trashDeleteTitle),
         content: Text(l10n.trashDeleteBody(typeLabel, item.originalName)),
         actions: [
@@ -469,7 +470,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             child: Text(l10n.btnDelete),
           ),
         ],
-      ),
+      )),
     );
   }
 

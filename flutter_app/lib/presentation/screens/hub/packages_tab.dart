@@ -43,6 +43,7 @@ import '../../../application/services/cloud_pull_service.dart'
 import '../../../core/utils/error_format.dart';
 import '../../widgets/dispose_on_unmount.dart';
 import '../../widgets/primary_action_button.dart';
+import '../../widgets/styled/reading_text.dart';
 
 class PackagesTab extends ConsumerStatefulWidget {
   const PackagesTab({super.key});
@@ -499,7 +500,7 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
     if (templates.isEmpty) {
       await showDialog<void>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => ReadingText(child: AlertDialog(
           title: Text(L10n.of(context)!.worldsNoTemplatesTitle),
           content: Text(
               L10n.of(context)!.packagesNoTemplatesBody),
@@ -517,7 +518,7 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
               label: Text(L10n.of(context)!.worldsBtnGoToMarketplace),
             ),
           ],
-        ),
+        )),
       );
       return;
     }
@@ -538,7 +539,7 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
+        builder: (ctx, setLocal) => ReadingText(child: AlertDialog(
           title: Text(l10n.packageCreate),
           content: SizedBox(
             width: 380,
@@ -612,7 +613,7 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
                   foregroundColor: palette.successBtnText),
             ),
           ],
-        ),
+        )),
       ),
     );
   }
@@ -646,7 +647,7 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
       context: context,
       builder: (ctx) => DisposeOnUnmount(
         owned: [controller, focusNode],
-        child: AlertDialog(
+        child: ReadingText(child: AlertDialog(
         title: Text(L10n.of(context)!.copyPackageTitle),
         content: TextField(
           controller: controller,
@@ -664,7 +665,7 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
             child: Text(L10n.of(context)!.charCopyToWorldAction),
           ),
         ],
-      ),
+      )),
       ),
     );
     if (newName == null || newName.isEmpty) return;
@@ -735,7 +736,7 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
 
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ReadingText(child: AlertDialog(
         title: Text(l10n.packageDelete),
         content: Text([
           l10n.packageDeleteConfirm(name),
@@ -773,7 +774,7 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
             child: Text(l10n.btnDelete),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -879,7 +880,7 @@ Future<void> showPackageSettingsDialog(
   await showDialog<void>(
     context: context,
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setDialogState) => AlertDialog(
+      builder: (ctx, setDialogState) => ReadingText(child: AlertDialog(
       title: Text(L10n.of(context)!.worldsSettingsTitle(packageName)),
       content: SizedBox(
         width: 440,
@@ -991,7 +992,7 @@ Future<void> showPackageSettingsDialog(
           child: Text(l10n.btnSave),
         ),
       ],
-    ),
+    )),
     ),
   );
 }

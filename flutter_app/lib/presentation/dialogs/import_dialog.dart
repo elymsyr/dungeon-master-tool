@@ -8,6 +8,7 @@ import '../../data/services/entity_parser.dart';
 import '../../domain/entities/schema/entity_category_schema.dart';
 import '../../domain/entities/schema/world_schema.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Dialog for importing entities from JSON data.
 class ImportDialog extends ConsumerStatefulWidget {
@@ -110,7 +111,7 @@ class _ImportDialogState extends ConsumerState<ImportDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(L10n.of(context)!.importEntityTitle),
       content: SizedBox(
         width: 500,
@@ -175,6 +176,6 @@ class _ImportDialogState extends ConsumerState<ImportDialog> {
               : Text(L10n.of(context)!.btnImport),
         ),
       ],
-    );
+    ));
   }
 }

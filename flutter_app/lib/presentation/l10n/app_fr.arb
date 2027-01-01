@@ -2989,5 +2989,17 @@
   "timeHoursAgo": "il y a {n} h",
   "seatsFree": "{n} places libres",
   "seatsFull": "Table complète",
-  "freeSheetTop": "Personnage"
+  "freeSheetTop": "Personnage",
+  "playerTabCharacter": "Personnage",
+  "playerTabSecondScreen": "Écran de table",
+  "playerCharactersTitle": "Vos personnages",
+  "playerCharactersTitleIn": "Personnages · {world}",
+  "charOwnedByOther": "Joué par quelqu'un d'autre",
+  "charsUnclaimedHintDm": "Personne ne les joue encore. Prenez-en un ou confiez-le à un joueur.",
+  "charsPlayers": "Personnages des joueurs",
+  "charsOthers": "Personnages des autres joueurs",
+  "charsNoneInWorldDm": "Aucun personnage dans ce monde. Créez-en un à partager avec les joueurs.",
+  "charsOpenWorld": "Ouvrez un monde pour voir ses personnages.",
+  "soundpadNoMusic": "Pas de musique",
+  "packageSettings": "Paramètres du paquet"
 }

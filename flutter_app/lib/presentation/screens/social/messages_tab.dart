@@ -22,6 +22,7 @@ import '../../widgets/supporter_badge.dart';
 import 'new_chat_picker_screen.dart';
 import 'social_shell.dart';
 import '../../widgets/dispose_on_unmount.dart';
+import '../../widgets/styled/reading_text.dart';
 
 const double _kListMaxWidth = 640;
 
@@ -296,7 +297,7 @@ Future<void> _deleteDmFlow({
   final l10n = L10n.of(context)!;
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => ReadingText(child: AlertDialog(
       title: Text(l10n.dmDeleteTitle),
       content: Text(l10n.dmDeleteBody),
       actions: [
@@ -312,7 +313,7 @@ Future<void> _deleteDmFlow({
           ),
         ),
       ],
-    ),
+    )),
   );
   if (confirmed != true) return;
   try {
@@ -402,7 +403,7 @@ Future<void> _renameGroupFlow({
     context: context,
     builder: (ctx) => DisposeOnUnmount(
       owned: [ctrl],
-      child: AlertDialog(
+      child: ReadingText(child: AlertDialog(
       title: Text(l10n.chatRenameTitle),
       content: TextField(
         controller: ctrl,
@@ -425,7 +426,7 @@ Future<void> _renameGroupFlow({
           child: Text(L10n.of(context)!.btnSave),
         ),
       ],
-    ),
+    )),
     ),
   );
   if (newTitle == null || newTitle.isEmpty || newTitle == conversation.title) {
@@ -457,7 +458,7 @@ Future<void> _leaveGroupFlow({
   final isAdmin = conversation.createdBy == myUserId;
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => ReadingText(child: AlertDialog(
       title: Text(l10n.groupSettingsLeaveTitle),
       content: Text(
         isAdmin
@@ -477,7 +478,7 @@ Future<void> _leaveGroupFlow({
           ),
         ),
       ],
-    ),
+    )),
   );
   if (confirmed != true) return;
   try {
@@ -503,7 +504,7 @@ Future<void> _deleteGroupFlow({
   final l10n = L10n.of(context)!;
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => ReadingText(child: AlertDialog(
       title: Text(l10n.groupSettingsDeleteTitle),
       content: Text(l10n.groupSettingsDeleteBody),
       actions: [
@@ -519,7 +520,7 @@ Future<void> _deleteGroupFlow({
           ),
         ),
       ],
-    ),
+    )),
   );
   if (confirmed != true) return;
   try {
@@ -800,7 +801,7 @@ class _SearchableUserPickerDialogState
   Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final l10n = L10n.of(context)!;
-    return Dialog(
+    return ReadingText(child: Dialog(
       backgroundColor: palette.canvasBg,
       shape: RoundedRectangleBorder(borderRadius: palette.cbr),
       child: ConstrainedBox(
@@ -887,7 +888,7 @@ class _SearchableUserPickerDialogState
           ],
         ),
       ),
-    );
+    ));
   }
 }
 

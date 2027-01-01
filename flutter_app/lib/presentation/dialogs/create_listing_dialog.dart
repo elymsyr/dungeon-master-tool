@@ -7,6 +7,7 @@ import '../../core/utils/world_languages.dart';
 import '../../domain/entities/game_listing.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/tag_input.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// Oyun ilanı oluşturma + düzenleme dialog'u. [existing] null ise create
 /// akışı; dolu ise prefilled edit akışı. Başlık + submit buton metni iki
@@ -65,7 +66,7 @@ class _CreateListingDialogState extends ConsumerState<CreateListingDialog> {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context)!;
     final busy = ref.watch(gameListingComposerProvider) is AsyncLoading;
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(_isEdit ? l10n.editListingTitle : l10n.createListingTitle),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
@@ -195,6 +196,6 @@ class _CreateListingDialogState extends ConsumerState<CreateListingDialog> {
               _isEdit ? l10n.btnSaveChanges : l10n.listingPostAction),
         ),
       ],
-    );
+    ));
   }
 }

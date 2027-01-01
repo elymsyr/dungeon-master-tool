@@ -12,6 +12,7 @@ import '../../application/providers/world_membership_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import '../widgets/account_gated_surface.dart';
+import '../widgets/styled/reading_text.dart';
 
 /// "Join with code" dialog. 8 karakter base32 (ambigous-free) kodu kabul eder.
 class JoinWorldDialog extends ConsumerStatefulWidget {
@@ -103,7 +104,7 @@ class _JoinWorldDialogState extends ConsumerState<JoinWorldDialog> {
     final offline = access != SurfaceAccess.open ||
         ref.watch(worldMembershipServiceProvider) is NoOpWorldMembershipService;
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Text(L10n.of(context)!.joinWorldTitle),
       content: SizedBox(
         width: 360,
@@ -172,7 +173,7 @@ class _JoinWorldDialogState extends ConsumerState<JoinWorldDialog> {
           label: Text(L10n.of(context)!.worldsBtnJoin),
         ),
       ],
-    );
+    ));
   }
 }
 

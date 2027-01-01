@@ -12,6 +12,7 @@ import '../../core/services/log_buffer.dart';
 import '../../data/datasources/remote/bug_reports_remote_ds.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
+import '../widgets/styled/reading_text.dart';
 
 const _githubIssuesUrl =
     'https://github.com/elymsyr/dungeon-master-tool/issues';
@@ -124,7 +125,7 @@ class _BugReportDialogState extends ConsumerState<BugReportDialog> {
     final canSubmit = !_submitting && length >= _minLength;
     final hasLogs = _logsSnapshot.isNotEmpty;
 
-    return AlertDialog(
+    return ReadingText(child: AlertDialog(
       title: Row(
         children: [
           Icon(Icons.bug_report_outlined, color: theme.colorScheme.error),
@@ -238,6 +239,6 @@ class _BugReportDialogState extends ConsumerState<BugReportDialog> {
           onPressed: canSubmit ? _submit : null,
         ),
       ],
-    );
+    ));
   }
 }

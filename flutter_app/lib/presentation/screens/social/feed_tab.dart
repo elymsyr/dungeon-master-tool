@@ -34,6 +34,7 @@ import '../../widgets/styled/relative_day.dart';
 import '../../widgets/styled/shelf.dart';
 import '../../widgets/supporter_badge.dart';
 import 'social_shell.dart';
+import '../../widgets/styled/reading_text.dart';
 
 // ── Sealed type for attached listings ───────────────────────────────
 
@@ -772,7 +773,7 @@ class _ListingPickerDialogState extends State<_ListingPickerDialog> {
     final gItems = _filteredGame;
     final empty = mItems.isEmpty && gItems.isEmpty;
 
-    return Dialog(
+    return ReadingText(child: Dialog(
       backgroundColor: palette.canvasBg,
       shape: RoundedRectangleBorder(borderRadius: palette.cbr),
       child: ConstrainedBox(
@@ -881,7 +882,7 @@ class _ListingPickerDialogState extends State<_ListingPickerDialog> {
           ],
         ),
       ),
-    );
+    ));
   }
 }
 
