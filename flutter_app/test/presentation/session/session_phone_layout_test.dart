@@ -128,6 +128,20 @@ void main() {
       await t.tapAt(const Offset(20, 20));
       await t.pumpAndSettle();
 
+      // A free map fills the canvas with the chosen colour.
+      await t.tap(find.text('Free map'));
+      // Drawing and writing the picture is real work, one step at a time.
+      for (var i = 0; i < 40; i++) {
+        if (c.read(combatProvider).activeEncounter!.mapPath != null) break;
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await t.pump();
+      }
+      await t.pumpAndSettle();
+      await shot('free_map');
+      expect(c.read(combatProvider).activeEncounter!.mapPath, contains('free_map_'));
+      expect(find.text('No map yet'), findsNothing);
+
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 3));
       c.dispose();

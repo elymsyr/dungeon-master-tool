@@ -1895,6 +1895,8 @@
   "bmTabView": "Görünüm",
   "bmOpenMapImage": "Harita Görseli Aç",
   "bmNoMapTitle": "Henüz harita yok",
+  "bmFreeMap": "Boş harita",
+  "bmFreeMapColor": "Harita rengi",
   "bmImageFormats": "PNG, JPG, WEBP",
   "bmAddMap": "Harita Ekle",
   "bmAddMapTooltip": "Başka bir harita ekle ve mevcut haritayla birleştir",

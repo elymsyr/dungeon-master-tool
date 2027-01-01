@@ -1895,6 +1895,8 @@
   "bmTabView": "Ansicht",
   "bmOpenMapImage": "Kartenbild öffnen",
   "bmNoMapTitle": "Noch keine Karte",
+  "bmFreeMap": "Leere Karte",
+  "bmFreeMapColor": "Kartenfarbe",
   "bmImageFormats": "PNG, JPG, WEBP",
   "bmAddMap": "Karte hinzufügen",
   "bmAddMapTooltip": "Weitere Karte hinzufügen und mit der aktuellen kombinieren",

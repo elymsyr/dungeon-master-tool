@@ -25,6 +25,7 @@ import '../../widgets/battle_map/battlemap_picker_flow.dart';
 import '../../widgets/battle_map/map_image_library.dart';
 import '../../utils/stroke_path.dart';
 import '../../widgets/battle_map/token_widget.dart';
+import '../../widgets/pen_color_picker.dart';
 import 'battle_map_notifier.dart';
 import 'battle_map_painter.dart';
 import '../../l10n/app_localizations.dart';
@@ -391,6 +392,36 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
                       side: BorderSide(color: palette.uiFloatingBorder),
                       shape: shape,
                     ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => unawaited(
+                              notifier.applyFreeMap(this.context)),
+                          icon: const Icon(Icons.format_color_fill, size: 18),
+                          label: Text(l.bmFreeMap),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: palette.uiFloatingText,
+                            side: BorderSide(color: palette.uiFloatingBorder),
+                            shape: shape,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          border: Border.all(color: palette.uiFloatingBorder),
+                          borderRadius: palette.br,
+                        ),
+                        child: PenColorButton(
+                          color: notifier.freeMapColor,
+                          palette: palette,
+                          tooltip: l.bmFreeMapColor,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 6),
                   Text(

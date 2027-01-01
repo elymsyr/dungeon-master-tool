@@ -2601,6 +2601,8 @@
   "bmTabView": "View",
   "bmOpenMapImage": "Open Map Image",
   "bmNoMapTitle": "No map yet",
+  "bmFreeMap": "Free map",
+  "bmFreeMapColor": "Map color",
   "bmImageFormats": "PNG, JPG, WEBP",
   "bmAddMap": "Add Map",
   "bmAddMapTooltip": "Add another map and combine it with the current one",
