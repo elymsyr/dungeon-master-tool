@@ -19,6 +19,7 @@ import '../../../core/utils/screen_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../theme/palettes.dart';
+import '../../widgets/theme_pickers.dart';
 import '../../widgets/dice/dice_roll_view.dart';
 
 class SettingsTab extends ConsumerStatefulWidget {
@@ -69,63 +70,8 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // --- THEME ---
-              Text(l10n.lblTheme, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: palette.tabActiveText)),
-              const SizedBox(height: 12),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: phone ? 2 : 4,
-                  childAspectRatio: phone ? 2.4 : 2.2,
-                  crossAxisSpacing: 8,
-                  mainAxisSpacing: 8,
-                ),
-                itemCount: themeNames.length,
-                itemBuilder: (context, i) {
-                  final name = themeNames[i];
-                  final p = themePalettes[name]!;
-                  final isSelected = name == currentTheme;
-
-                  return InkWell(
-                    borderRadius: palette.br,
-                    onTap: () => ref.read(themeProvider.notifier).setTheme(name),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: p.canvasBg,
-                        borderRadius: palette.br,
-                        border: Border.all(
-                          color: isSelected ? p.featureCardAccent : palette.featureCardBorder,
-                          width: isSelected ? 2 : 1,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          // Renk noktaları
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              _dot(p.featureCardAccent),
-                              _dot(p.nodeBgNote),
-                              _dot(p.tokenBorderHostile),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            name[0].toUpperCase() + name.substring(1),
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: p.tabActiveText,
-                              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
+              // --- STYLE, COLOURS, CORNERS ---
+              const ThemePickers(),
 
               const SizedBox(height: 32),
 
@@ -550,14 +496,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     );
   }
 
-  Widget _dot(Color color) {
-    return Container(
-      width: 10,
-      height: 10,
-      margin: const EdgeInsets.symmetric(horizontal: 2),
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-    );
-  }
 }
 
 /// Copy path + open-in-file-manager helper. Open button is desktop-only.

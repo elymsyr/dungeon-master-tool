@@ -4289,5 +4289,20 @@
   "bmCloseUnsaved": "This battle has unsaved changes. Save it before closing?",
   "bmCloseDiscard": "Close without saving",
   "bmNoSavedBattles": "Saved battles of this world show up here.",
-  "bmSavedBattles": "Saved battles"
+  "bmSavedBattles": "Saved battles",
+  "lblLayoutStyle": "Style",
+  "lblPalette": "Colors",
+  "lblCorners": "Corners",
+  "layoutKitap": "Rulebook",
+  "layoutKlasik": "Classic",
+  "layoutVitrin": "Gallery",
+  "paletteTurquoise": "Turquoise",
+  "paletteNight": "Night",
+  "paletteObsidian": "Obsidian",
+  "paletteDark": "Slate",
+  "paletteParchment": "Parchment",
+  "paletteIndigo": "Indigo",
+  "cornerNone": "Square",
+  "cornerSmall": "Slight",
+  "cornerLarge": "Round"
 }

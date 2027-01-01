@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'app_style.dart';
+
+export 'app_style.dart';
+
 /// ThemeExtension — Python ThemeManager.DEFAULT_PALETTE'in Flutter karşılığı.
 /// Tüm 80+ renk değişkeni burada tanımlanır. Her tema kendi DmToolColors instance'ı sağlar.
 class DmToolColors extends ThemeExtension<DmToolColors> {
@@ -138,6 +142,10 @@ class DmToolColors extends ThemeExtension<DmToolColors> {
   final Color buttonHoverBg;
   final Color buttonPressBg;
 
+  /// Which component style and corner size the user picked.
+  final LayoutStyle layout;
+  final CornerStyle corner;
+
   // --- Misc ---
   final Color mapBg;
 
@@ -226,6 +234,8 @@ class DmToolColors extends ThemeExtension<DmToolColors> {
     this.buttonDefaultText = const Color(0xFFE0E0E0),
     this.buttonHoverBg = const Color(0xFF4E5254),
     this.buttonPressBg = const Color(0xFF2B2B2B),
+    this.layout = LayoutStyle.klasik,
+    this.corner = CornerStyle.small,
     required this.mapBg,
   });
 
@@ -319,6 +329,8 @@ class DmToolColors extends ThemeExtension<DmToolColors> {
     Color? buttonDefaultText,
     Color? buttonHoverBg,
     Color? buttonPressBg,
+    LayoutStyle? layout,
+    CornerStyle? corner,
     Color? mapBg,
   }) {
     return DmToolColors(
@@ -406,6 +418,8 @@ class DmToolColors extends ThemeExtension<DmToolColors> {
       buttonDefaultText: buttonDefaultText ?? this.buttonDefaultText,
       buttonHoverBg: buttonHoverBg ?? this.buttonHoverBg,
       buttonPressBg: buttonPressBg ?? this.buttonPressBg,
+      layout: layout ?? this.layout,
+      corner: corner ?? this.corner,
       mapBg: mapBg ?? this.mapBg,
     );
   }
@@ -498,6 +512,8 @@ class DmToolColors extends ThemeExtension<DmToolColors> {
       buttonDefaultText: Color.lerp(buttonDefaultText, other.buttonDefaultText, t)!,
       buttonHoverBg: Color.lerp(buttonHoverBg, other.buttonHoverBg, t)!,
       buttonPressBg: Color.lerp(buttonPressBg, other.buttonPressBg, t)!,
+      layout: t < 0.5 ? layout : other.layout,
+      corner: t < 0.5 ? corner : other.corner,
       mapBg: Color.lerp(mapBg, other.mapBg, t)!,
     );
   }

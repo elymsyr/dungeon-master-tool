@@ -2796,5 +2796,20 @@
   "bmCloseUnsaved": "Dieser Kampf hat ungespeicherte Änderungen. Vor dem Schließen speichern?",
   "bmCloseDiscard": "Ohne Speichern schließen",
   "bmNoSavedBattles": "Gespeicherte Kämpfe dieser Welt erscheinen hier.",
-  "bmSavedBattles": "Gespeicherte Kämpfe"
+  "bmSavedBattles": "Gespeicherte Kämpfe",
+  "lblLayoutStyle": "Stil",
+  "lblPalette": "Farbpalette",
+  "lblCorners": "Ecken",
+  "layoutKitap": "Regelwerk",
+  "layoutKlasik": "Klassisch",
+  "layoutVitrin": "Galerie",
+  "paletteTurquoise": "Türkis",
+  "paletteNight": "Nacht",
+  "paletteObsidian": "Obsidian",
+  "paletteDark": "Schiefer",
+  "paletteParchment": "Pergament",
+  "paletteIndigo": "Indigo",
+  "cornerNone": "Eckig",
+  "cornerSmall": "Leicht",
+  "cornerLarge": "Rund"
 }

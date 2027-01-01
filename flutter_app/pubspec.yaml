@@ -100,6 +100,23 @@ dependency_overrides:
 flutter:
   uses-material-design: true
   generate: true
+  # Layout style fonts (theme/app_style.dart).
+  fonts:
+    - family: StyleAlegreya
+      fonts:
+        - asset: assets/fonts/StyleAlegreya-Regular.ttf
+        - asset: assets/fonts/StyleAlegreya-Bold.ttf
+          weight: 700
+    - family: StyleBarlow
+      fonts:
+        - asset: assets/fonts/StyleBarlow-Regular.ttf
+        - asset: assets/fonts/StyleBarlow-Bold.ttf
+          weight: 700
+    - family: StyleManrope
+      fonts:
+        - asset: assets/fonts/StyleManrope-Regular.ttf
+        - asset: assets/fonts/StyleManrope-Bold.ttf
+          weight: 700
   assets:
     - assets/app_icon_transparent.png
     # Supporter badge art (supporter_badge.dart).

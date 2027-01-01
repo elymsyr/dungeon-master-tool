@@ -23,7 +23,11 @@ class DungeonMasterApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Behind Goblin',
       debugShowCheckedModeBanner: false,
-      theme: buildThemeData(themeName),
+      theme: buildThemeData(
+        themeName,
+        layout: ref.watch(layoutStyleProvider),
+        corner: ref.watch(cornerStyleProvider),
+      ),
       // Tema değişimi animasyonunu kapat — anlık geçiş
       themeAnimationDuration: Duration.zero,
       locale: locale,

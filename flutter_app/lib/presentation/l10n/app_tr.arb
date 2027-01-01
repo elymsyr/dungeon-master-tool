@@ -2796,5 +2796,20 @@
   "bmCloseUnsaved": "Bu savaşta kaydedilmemiş değişiklikler var. Kapatmadan kaydedilsin mi?",
   "bmCloseDiscard": "Kaydetmeden kapat",
   "bmNoSavedBattles": "Bu dünyanın kayıtlı savaşları burada görünür.",
-  "bmSavedBattles": "Kayıtlı savaşlar"
+  "bmSavedBattles": "Kayıtlı savaşlar",
+  "lblLayoutStyle": "Yapı",
+  "lblPalette": "Renk paleti",
+  "lblCorners": "Köşeler",
+  "layoutKitap": "Kural Kitabı",
+  "layoutKlasik": "Klasik",
+  "layoutVitrin": "Vitrin",
+  "paletteTurquoise": "Turkuaz",
+  "paletteNight": "Gece",
+  "paletteObsidian": "Obsidyen",
+  "paletteDark": "Koyu",
+  "paletteParchment": "Parşömen",
+  "paletteIndigo": "Çivit",
+  "cornerNone": "Sıfır",
+  "cornerSmall": "Dar",
+  "cornerLarge": "Geniş"
 }

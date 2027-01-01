@@ -2796,5 +2796,20 @@
   "bmCloseUnsaved": "Ce combat a des changements non enregistrés. L'enregistrer avant de fermer ?",
   "bmCloseDiscard": "Fermer sans enregistrer",
   "bmNoSavedBattles": "Les combats enregistrés de ce monde apparaissent ici.",
-  "bmSavedBattles": "Combats enregistrés"
+  "bmSavedBattles": "Combats enregistrés",
+  "lblLayoutStyle": "Style",
+  "lblPalette": "Palette de couleurs",
+  "lblCorners": "Coins",
+  "layoutKitap": "Livre de règles",
+  "layoutKlasik": "Classique",
+  "layoutVitrin": "Galerie",
+  "paletteTurquoise": "Turquoise",
+  "paletteNight": "Nuit",
+  "paletteObsidian": "Obsidienne",
+  "paletteDark": "Ardoise",
+  "paletteParchment": "Parchemin",
+  "paletteIndigo": "Indigo",
+  "cornerNone": "Droits",
+  "cornerSmall": "Légers",
+  "cornerLarge": "Ronds"
 }

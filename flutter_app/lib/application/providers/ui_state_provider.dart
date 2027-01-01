@@ -57,6 +57,9 @@ class UiState {
   final String themeName;
   /// Zar teması: bir tema adı ya da 'auto' (aktif temayı izler).
   final String diceTheme;
+  /// [LayoutStyle] and [CornerStyle] names; the colours are [themeName].
+  final String layoutStyle;
+  final String cornerStyle;
   final String localeCode;
   /// SRD içeriğinin dili — arayüz dilinden bağımsız (assets/srd_l10n).
   final String srdLanguage;
@@ -111,6 +114,8 @@ class UiState {
     this.charactersSidebarInlineId,
     this.themeName = 'dark',
     this.diceTheme = 'auto',
+    this.layoutStyle = 'klasik',
+    this.cornerStyle = 'small',
     this.localeCode = 'en',
     this.srdLanguage = 'en',
     this.volume = 1.0,
@@ -143,6 +148,8 @@ class UiState {
     Object? charactersSidebarInlineId = _sentinel,
     String? themeName,
     String? diceTheme,
+    String? layoutStyle,
+    String? cornerStyle,
     String? localeCode,
     String? srdLanguage,
     double? volume,
@@ -178,6 +185,8 @@ class UiState {
           : charactersSidebarInlineId as String?,
       themeName: themeName ?? this.themeName,
       diceTheme: diceTheme ?? this.diceTheme,
+      layoutStyle: layoutStyle ?? this.layoutStyle,
+      cornerStyle: cornerStyle ?? this.cornerStyle,
       localeCode: localeCode ?? this.localeCode,
       srdLanguage: srdLanguage ?? this.srdLanguage,
       volume: volume ?? this.volume,
@@ -211,6 +220,8 @@ class UiState {
     'charactersSidebarInlineId': charactersSidebarInlineId,
     'themeName': themeName,
     'diceTheme': diceTheme,
+    'layoutStyle': layoutStyle,
+    'cornerStyle': cornerStyle,
     'localeCode': localeCode,
     'srdLanguage': srdLanguage,
     'volume': volume,
@@ -256,6 +267,10 @@ class UiState {
       charactersSidebarInlineId: json['charactersSidebarInlineId'] as String?,
       themeName: json['themeName'] as String? ?? 'dark',
       diceTheme: json['diceTheme'] as String? ?? 'auto',
+      layoutStyle: json['layoutStyle'] as String? ?? 'klasik',
+      // Obsidian was square before corners became their own setting.
+      cornerStyle: json['cornerStyle'] as String? ??
+          (json['themeName'] == 'obsidian' ? 'none' : 'small'),
       localeCode: json['localeCode'] as String? ?? 'en',
       srdLanguage: json['srdLanguage'] as String? ?? 'en',
       volume: (json['volume'] as num?)?.toDouble() ?? 1.0,

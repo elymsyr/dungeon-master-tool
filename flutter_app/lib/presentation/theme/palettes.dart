@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'dm_tool_colors.dart';
 
@@ -71,62 +70,8 @@ const _dark = DmToolColors(
   mapBg: Color(0xFF000000),
 );
 
-final Map<String, DmToolColors> themePalettes = {
-  'dark': _dark,
-
-  'light':
-      _dark.copyWith(
-            borderRadius: 2,
-            cardBorderRadius: 4,
-            chipBorderRadius: 6,
-            buttonDefaultBg: const Color(0xFFEDF2F7),
-            buttonDefaultText: const Color(0xFF1A202C),
-            buttonHoverBg: const Color(0xFFCBD5E0),
-            buttonPressBg: const Color(0xFFA0AEC0),
-            primaryBtnBg: const Color(0xFF1565C0),
-            primaryBtnText: const Color(0xFFFFFFFF),
-            featureCardBg: const Color(0xFFFFFFFF),
-            featureCardBorder: const Color(0xFFCBD5E0),
-            featureCardAccent: const Color(0xFF2C5282),
-            // Light theme: clean white paper + navy heading (no red).
-            srdParchment: const Color(0xFFFFFFFF),
-            srdInk: const Color(0xFF1A202C),
-            srdHeadingRed: const Color(0xFF2C5282),
-            srdRule: const Color(0xFFA0AEC0),
-            srdSubtitle: const Color(0xFF4A5568),
-            canvasBg: const Color(0xFFFBFCFE),
-            gridColor: const Color(0xFFCBD5E0),
-            nodeBgNote: const Color(0xFFFFFFFF),
-            nodeBgEntity: const Color(0xFFFFFFFF),
-            nodeText: const Color(0xFF1A202C),
-            lineColor: const Color(0xFF718096),
-            lineSelected: const Color(0xFF2C5282),
-            htmlText: const Color(0xFF1A202C),
-            htmlLink: const Color(0xFF2B6CB0),
-            htmlHeader: const Color(0xFF1A365D),
-            uiFloatingBg: const Color(0xE6FFFFFF),
-            uiFloatingBorder: const Color(0xFFA0AEC0),
-            uiFloatingText: const Color(0xFF1A202C),
-            hpWidgetBg: const Color(0x1A000000),
-            sidebarLabelSecondary: const Color(0xFF2D3748),
-            sidebarDivider: const Color(0xFFA0AEC0),
-            sidebarFilterBg: const Color(0xFFEDF2F7),
-            tabBg: const Color(0xFFE2E8F0),
-            tabActiveBg: const Color(0xFFFFFFFF),
-            tabHoverBg: const Color(0xFFCBD5E0),
-            tabText: const Color(0xFF1A202C),
-            tabActiveText: const Color(0xFF0B0F19),
-            tabIndicator: const Color(0xFF1565C0),
-            mapBg: const Color(0xFF222222),
-            uiPopupBg: const Color(0xFFFFFFFF),
-            uiPopupBorder: const Color(0xFFA0AEC0),
-            uiPopupText: const Color(0xFF1A202C),
-            uiPopupSelected: const Color(0xFFBEE3F8),
-          )
-          as DmToolColors,
-
-  'parchment':
-      _dark.copyWith(
+final _parchment =
+    _dark.copyWith(
             borderRadius: 2,
             cardBorderRadius: 2,
             chipBorderRadius: 3,
@@ -178,226 +123,10 @@ final Map<String, DmToolColors> themePalettes = {
             uiPopupText: const Color(0xFF2B1B14),
             uiPopupSelected: const Color(0xFFE5DACE),
           )
-          as DmToolColors,
+          as DmToolColors;
 
-  'ocean':
-      _dark.copyWith(
-            borderRadius: 4,
-            cardBorderRadius: 6,
-            chipBorderRadius: 8,
-            featureCardBg: const Color(0xFF0A131A),
-            featureCardBorder: const Color(0xFF37474F),
-            featureCardAccent: const Color(0xFF00BCD4),
-            tabIndicator: const Color(0xFF00BCD4),
-            canvasBg: const Color(0xFF0F1B26),
-            gridColor: const Color(0xFF1C313A),
-            nodeBgNote: const Color(0xFFE0F7FA),
-            nodeBgEntity: const Color(0xFF162533),
-            nodeText: const Color(0xFF006064),
-            lineColor: const Color(0xFF4DD0E1),
-            lineSelected: const Color(0xFF00BCD4),
-            htmlText: const Color(0xFFE0F7FA),
-            htmlLink: const Color(0xFF26C6DA),
-            htmlHeader: const Color(0xFF00BCD4),
-            uiFloatingBg: const Color(0xE6162533),
-            uiFloatingBorder: const Color(0xFF37474F),
-            uiFloatingText: const Color(0xFFE0F7FA),
-            uiFloatingHoverBg: const Color(0xFF00BCD4),
-            srdParchment: const Color(0xFF0F1B26),
-            srdInk: const Color(0xFFE0F7FA),
-            srdHeadingRed: const Color(0xFF26C6DA),
-            srdRule: const Color(0xFF26C6DA),
-            srdSubtitle: const Color(0xFF7FB5C0),
-            primaryBtnBg: const Color(0xFF00838F),
-          )
-          as DmToolColors,
-
-  'emerald':
-      _dark.copyWith(
-            borderRadius: 4,
-            cardBorderRadius: 6,
-            chipBorderRadius: 8,
-            featureCardBg: const Color(0xFF00150A),
-            featureCardBorder: const Color(0xFF1B5E20),
-            featureCardAccent: const Color(0xFF00E676),
-            tabIndicator: const Color(0xFF00E676),
-            canvasBg: const Color(0xFF051E12),
-            gridColor: const Color(0xFF1B5E20),
-            nodeBgNote: const Color(0xFFE8F5E9),
-            nodeBgEntity: const Color(0xFF0A2718),
-            nodeText: const Color(0xFF1B5E20),
-            lineColor: const Color(0xFF2E7D32),
-            lineSelected: const Color(0xFF00E676),
-            htmlText: const Color(0xFFE8F5E9),
-            htmlLink: const Color(0xFF66BB6A),
-            htmlHeader: const Color(0xFF00E676),
-            uiFloatingBg: const Color(0xE60A2718),
-            uiFloatingHoverBg: const Color(0xFF00E676),
-            srdParchment: const Color(0xFF051E12),
-            srdInk: const Color(0xFFE8F5E9),
-            srdHeadingRed: const Color(0xFF66BB6A),
-            srdRule: const Color(0xFF66BB6A),
-            srdSubtitle: const Color(0xFF8DAB91),
-            primaryBtnBg: const Color(0xFF2E7D32),
-          )
-          as DmToolColors,
-
-  'midnight':
-      _dark.copyWith(
-            borderRadius: 2,
-            cardBorderRadius: 4,
-            chipBorderRadius: 6,
-            featureCardBg: const Color(0xFF1E1E1E),
-            featureCardBorder: const Color(0xFF333333),
-            featureCardAccent: const Color(0xFF7C4DFF),
-            tabIndicator: const Color(0xFF7C4DFF),
-            canvasBg: const Color(0xFF000000),
-            gridColor: const Color(0xFF1A1A1A),
-            nodeBgNote: const Color(0xFFE1BEE7),
-            nodeBgEntity: const Color(0xFF121212),
-            nodeText: const Color(0xFF4A148C),
-            lineColor: const Color(0xFF7C4DFF),
-            lineSelected: const Color(0xFFB388FF),
-            htmlText: const Color(0xFFB0BEC5),
-            htmlLink: const Color(0xFF7C4DFF),
-            htmlHeader: const Color(0xFF651FFF),
-            uiFloatingBg: const Color(0xE6141414),
-            uiFloatingHoverBg: const Color(0xFF651FFF),
-            srdParchment: const Color(0xFF0A0A12),
-            srdInk: const Color(0xFFCCD0E0),
-            srdHeadingRed: const Color(0xFFB388FF),
-            srdRule: const Color(0xFF7C4DFF),
-            srdSubtitle: const Color(0xFF7E7E92),
-            primaryBtnBg: const Color(0xFF651FFF),
-            cardHeadingUppercase: true,
-          )
-          as DmToolColors,
-
-  'soft':
-      _dark.copyWith(
-            borderRadius: 6,
-            cardBorderRadius: 10,
-            chipBorderRadius: 999,
-            buttonPaddingH: 12,
-            buttonPaddingV: 5,
-            useBorders: false,
-            primaryBtnBg: const Color(0xFF5865F2),
-            primaryBtnText: const Color(0xFFFFFFFF),
-            actionBtnBg: const Color(0xFFFAA61A),
-            actionBtnText: const Color(0xFF000000),
-            buttonDefaultBg: const Color(0xFF4F545C),
-            buttonDefaultText: const Color(0xFFFFFFFF),
-            buttonHoverBg: const Color(0xFF5D6269),
-            buttonPressBg: const Color(0xFF40444B),
-            featureCardBg: const Color(0xFF2F3136),
-            featureCardBorder: Colors.transparent,
-            featureCardAccent: const Color(0xFF5865F2),
-            tabIndicator: const Color(0xFF5865F2),
-            canvasBg: const Color(0xFF202225),
-            gridColor: const Color(0xFF2F3136),
-            nodeBgNote: const Color(0xFF36393F),
-            nodeBgEntity: const Color(0xFF2F3136),
-            nodeText: const Color(0xFFDCDDDE),
-            lineColor: const Color(0xFF40444B),
-            lineSelected: const Color(0xFF5865F2),
-            htmlText: const Color(0xFFDCDDDE),
-            htmlLink: const Color(0xFF00B0F4),
-            htmlHeader: const Color(0xFFFFFFFF),
-            uiFloatingBg: const Color(0xFF2F3136),
-            uiFloatingHoverBg: const Color(0xFF5865F2),
-            // Modern flat: no rule, uppercase headings, blurple accent.
-            srdParchment: const Color(0xFF36393F),
-            srdInk: const Color(0xFFDCDDDE),
-            srdHeadingRed: const Color(0xFFFFFFFF),
-            srdRule: const Color(0xFF42464D),
-            srdSubtitle: const Color(0xFFB9BBBE),
-            cardHeadingUppercase: true,
-            cardShowRule: false,
-          )
-          as DmToolColors,
-
-  'baldur':
-      _dark.copyWith(
-            borderRadius: 2,
-            cardBorderRadius: 2,
-            chipBorderRadius: 3,
-            useSerif: true,
-            primaryBtnBg: const Color(0xFF5D4037),
-            primaryBtnText: const Color(0xFFFFD700),
-            actionBtnBg: const Color(0xFFB88E4A),
-            actionBtnText: const Color(0xFF000000),
-            buttonDefaultBg: const Color(0xFF2D241B),
-            buttonDefaultText: const Color(0xFFC8B696),
-            buttonHoverBg: const Color(0xFF3D2E22),
-            buttonPressBg: const Color(0xFF1A120B),
-            featureCardBg: const Color(0xFF241B14),
-            featureCardBorder: const Color(0xFF3D2E22),
-            featureCardAccent: const Color(0xFFB88E4A),
-            tabIndicator: const Color(0xFFB88E4A),
-            canvasBg: const Color(0xFF110B09),
-            gridColor: const Color(0xFF3E2723),
-            nodeBgNote: const Color(0xFFE0D8C8),
-            nodeBgEntity: const Color(0xFF1A120B),
-            nodeText: const Color(0xFF3E2723),
-            lineColor: const Color(0xFF8D6E63),
-            lineSelected: const Color(0xFFFFD700),
-            htmlText: const Color(0xFFC8B696),
-            htmlLink: const Color(0xFFFFD700),
-            htmlHeader: const Color(0xFFB88E4A),
-            uiFloatingBg: const Color(0xE61A120B),
-            uiFloatingHoverBg: const Color(0xFFB88E4A),
-            uiFloatingHoverText: const Color(0xFF000000),
-            // Aged tome: deep brown parchment, gold heading, gold rule.
-            srdParchment: const Color(0xFF1A120B),
-            srdInk: const Color(0xFFE0CFA8),
-            srdHeadingRed: const Color(0xFFD4A24A),
-            srdRule: const Color(0xFFB88E4A),
-            srdSubtitle: const Color(0xFFA08868),
-          )
-          as DmToolColors,
-
-  'grim':
-      _dark.copyWith(
-            borderRadius: 0,
-            cardBorderRadius: 0,
-            chipBorderRadius: 0,
-            useSerif: true,
-            primaryBtnBg: const Color(0xFF7F2A1E),
-            primaryBtnText: const Color(0xFFFFFFFF),
-            actionBtnBg: const Color(0xFFA63A28),
-            actionBtnText: const Color(0xFF000000),
-            buttonDefaultBg: const Color(0xFF333333),
-            buttonDefaultText: const Color(0xFFE6E6E6),
-            buttonHoverBg: const Color(0xFF444444),
-            buttonPressBg: const Color(0xFF222222),
-            featureCardBg: const Color(0xFF3E3B36),
-            featureCardBorder: const Color(0xFF111111),
-            featureCardAccent: const Color(0xFFA63A28),
-            tabIndicator: const Color(0xFFA63A28),
-            canvasBg: const Color(0xFF1C1C1C),
-            gridColor: const Color(0xFF333333),
-            nodeBgNote: const Color(0xFFD7CCC8),
-            nodeBgEntity: const Color(0xFF262626),
-            nodeText: const Color(0xFF3E2723),
-            lineColor: const Color(0xFF555555),
-            lineSelected: const Color(0xFFA63A28),
-            htmlText: const Color(0xFFD7D7D7),
-            htmlLink: const Color(0xFFA63A28),
-            htmlHeader: const Color(0xFF8C2323),
-            uiFloatingBg: const Color(0xFF333333),
-            uiFloatingHoverBg: const Color(0xFFA63A28),
-            // Gothic stone: dark slate parchment, blood-rust heading, uppercase carved look.
-            srdParchment: const Color(0xFF1C1A18),
-            srdInk: const Color(0xFFD7D7D7),
-            srdHeadingRed: const Color(0xFFC04030),
-            srdRule: const Color(0xFFA63A28),
-            srdSubtitle: const Color(0xFF8C8C8C),
-            cardHeadingUppercase: true,
-          )
-          as DmToolColors,
-
-  'obsidian':
-      _dark.copyWith(
+final _obsidian =
+    _dark.copyWith(
             borderRadius: 0,
             cardBorderRadius: 0,
             chipBorderRadius: 0,
@@ -433,459 +162,194 @@ final Map<String, DmToolColors> themePalettes = {
             srdSubtitle: const Color(0xFF8C8C8C),
             cardHeadingUppercase: true,
           )
-          as DmToolColors,
+          as DmToolColors;
 
-  'frost':
-      _dark.copyWith(
-            borderRadius: 6,
-            cardBorderRadius: 8,
-            chipBorderRadius: 999,
-            buttonDefaultBg: const Color(0xFFB2F5EA),
-            buttonDefaultText: const Color(0xFF234E52),
-            buttonHoverBg: const Color(0xFF81E6D9),
-            buttonPressBg: const Color(0xFF4FD1C5),
-            primaryBtnBg: const Color(0xFF00695C),
-            primaryBtnText: const Color(0xFFFFFFFF),
-            featureCardBg: const Color(0xFFFFFFFF),
-            featureCardBorder: const Color(0xFFB2F5EA),
-            featureCardAccent: const Color(0xFF319795),
-            canvasBg: const Color(0xFFE6FFFA),
-            gridColor: const Color(0xFFB2F5EA),
-            nodeBgNote: const Color(0xFFFFFFFF),
-            nodeBgEntity: const Color(0xFFF0FFF4),
-            nodeText: const Color(0xFF234E52),
-            lineColor: const Color(0xFF81E6D9),
-            lineSelected: const Color(0xFF319795),
-            htmlText: const Color(0xFF234E52),
-            htmlLink: const Color(0xFF319795),
-            htmlHeader: const Color(0xFF285E61),
-            uiFloatingBg: const Color(0xE6E6FFFA),
-            uiFloatingBorder: const Color(0xFF81E6D9),
-            uiFloatingText: const Color(0xFF234E52),
-            uiFloatingHoverBg: const Color(0xFF319795),
-            tabBg: const Color(0xFFB2F5EA),
-            tabActiveBg: const Color(0xFFE6FFFA),
-            tabHoverBg: const Color(0xFF81E6D9),
-            tabText: const Color(0xFF4A6E70),
-            tabActiveText: const Color(0xFF234E52),
-            tabIndicator: const Color(0xFF319795),
-            sidebarLabelSecondary: const Color(0xFF5F8A8C),
-            sidebarDivider: const Color(0xFF81E6D9),
-            sidebarFilterBg: const Color(0xFFB2F5EA),
-            uiPopupBg: const Color(0xFFFFFFFF),
-            uiPopupBorder: const Color(0xFFB2F5EA),
-            uiPopupText: const Color(0xFF234E52),
-            uiPopupSelected: const Color(0xFFB2F5EA),
-            srdParchment: const Color(0xFFE6FFFA),
-            srdInk: const Color(0xFF234E52),
-            srdHeadingRed: const Color(0xFF285E61),
-            srdRule: const Color(0xFF319795),
-            srdSubtitle: const Color(0xFF5F8A8C),
-          )
-          as DmToolColors,
+/// The colours a palette is made of; everything else is derived from these.
+class _Seed {
+  const _Seed({
+    required this.dark,
+    required this.bg,
+    required this.panel,
+    required this.chip,
+    required this.ink,
+    required this.mute,
+    required this.line,
+    required this.accent,
+    required this.head,
+    required this.primary,
+  });
+  final bool dark;
+  final Color bg, panel, chip, ink, mute, line, accent, head, primary;
+}
 
-  'amethyst':
-      _dark.copyWith(
-            borderRadius: 6,
-            cardBorderRadius: 8,
-            chipBorderRadius: 10,
-            featureCardBg: const Color(0xFF18121C),
-            featureCardBorder: const Color(0xFF4A148C),
-            featureCardAccent: const Color(0xFFBA68C8),
-            tabIndicator: const Color(0xFFBA68C8),
-            canvasBg: const Color(0xFF211A26),
-            gridColor: const Color(0xFF4A148C),
-            nodeBgNote: const Color(0xFFF3E5F5),
-            nodeBgEntity: const Color(0xFF2D2436),
-            nodeText: const Color(0xFF4A148C),
-            lineColor: const Color(0xFF7B1FA2),
-            lineSelected: const Color(0xFFEA80FC),
-            htmlText: const Color(0xFFF3E5F5),
-            htmlLink: const Color(0xFFAB47BC),
-            htmlHeader: const Color(0xFFEA80FC),
-            uiFloatingBg: const Color(0xE62D2436),
-            uiFloatingHoverBg: const Color(0xFFAB47BC),
-            srdParchment: const Color(0xFF211A26),
-            srdInk: const Color(0xFFF3E5F5),
-            srdHeadingRed: const Color(0xFFEA80FC),
-            srdRule: const Color(0xFFAB47BC),
-            srdSubtitle: const Color(0xFFB0A0BC),
-            primaryBtnBg: const Color(0xFF7B1FA2),
-          )
-          as DmToolColors,
-
-  'sunset':
-      _dark.copyWith(
-            borderRadius: 4,
-            cardBorderRadius: 8,
-            chipBorderRadius: 12,
-            primaryBtnBg: const Color(0xFFE65100),
-            primaryBtnText: const Color(0xFFFFFFFF),
-            actionBtnBg: const Color(0xFFFF8A65),
-            actionBtnText: const Color(0xFF1F1118),
-            buttonDefaultBg: const Color(0xFF2A1820),
-            buttonDefaultText: const Color(0xFFFFCCBC),
-            buttonHoverBg: const Color(0xFF3F2A33),
-            buttonPressBg: const Color(0xFF15090E),
-            featureCardBg: const Color(0xFF2A1820),
-            featureCardBorder: const Color(0xFF3F2A33),
-            featureCardAccent: const Color(0xFFFF7043),
-            tabIndicator: const Color(0xFFFF7043),
-            canvasBg: const Color(0xFF1F1118),
-            gridColor: const Color(0xFF3F2A33),
-            nodeBgNote: const Color(0xFFFFEBE5),
-            nodeBgEntity: const Color(0xFF2A1820),
-            nodeText: const Color(0xFF4E342E),
-            lineColor: const Color(0xFF6D4C41),
-            lineSelected: const Color(0xFFFF7043),
-            htmlText: const Color(0xFFFFE0CC),
-            htmlLink: const Color(0xFFFFAB91),
-            htmlHeader: const Color(0xFFFFAB40),
-            uiFloatingBg: const Color(0xE62A1820),
-            uiFloatingHoverBg: const Color(0xFFFF7043),
-            // Sunset: warm dusk — coral+amber on smoky plum.
-            srdParchment: const Color(0xFF1F1118),
-            srdInk: const Color(0xFFFFE0CC),
-            srdHeadingRed: const Color(0xFFFFAB40),
-            srdRule: const Color(0xFFFF7043),
-            srdSubtitle: const Color(0xFFBC9A8C),
-          )
-          as DmToolColors,
-
-  'nord':
-      _dark.copyWith(
-            borderRadius: 3,
-            cardBorderRadius: 4,
-            chipBorderRadius: 6,
-            primaryBtnBg: const Color(0xFF5E81AC),
-            primaryBtnText: const Color(0xFFECEFF4),
-            actionBtnBg: const Color(0xFF88C0D0),
-            actionBtnText: const Color(0xFF2E3440),
-            buttonDefaultBg: const Color(0xFF3B4252),
-            buttonDefaultText: const Color(0xFFECEFF4),
-            buttonHoverBg: const Color(0xFF434C5E),
-            buttonPressBg: const Color(0xFF2E3440),
-            featureCardBg: const Color(0xFF3B4252),
-            featureCardBorder: const Color(0xFF434C5E),
-            featureCardAccent: const Color(0xFF88C0D0),
-            tabIndicator: const Color(0xFF88C0D0),
-            canvasBg: const Color(0xFF2E3440),
-            gridColor: const Color(0xFF434C5E),
-            nodeBgNote: const Color(0xFFECEFF4),
-            nodeBgEntity: const Color(0xFF3B4252),
-            nodeText: const Color(0xFF2E3440),
-            lineColor: const Color(0xFF4C566A),
-            lineSelected: const Color(0xFF88C0D0),
-            htmlText: const Color(0xFFECEFF4),
-            htmlLink: const Color(0xFF81A1C1),
-            htmlHeader: const Color(0xFF8FBCBB),
-            uiFloatingBg: const Color(0xE63B4252),
-            uiFloatingHoverBg: const Color(0xFF5E81AC),
-            // Nord: arctic polar night + frost cyan.
-            srdParchment: const Color(0xFF2E3440),
-            srdInk: const Color(0xFFECEFF4),
-            srdHeadingRed: const Color(0xFF88C0D0),
-            srdRule: const Color(0xFF5E81AC),
-            srdSubtitle: const Color(0xFFD8DEE9),
-          )
-          as DmToolColors,
-
-  'rose':
-      _dark.copyWith(
-            borderRadius: 8,
-            cardBorderRadius: 14,
-            chipBorderRadius: 999,
-            primaryBtnBg: const Color(0xFFC2185B),
-            primaryBtnText: const Color(0xFFFFFFFF),
-            actionBtnBg: const Color(0xFFF06292),
-            actionBtnText: const Color(0xFFFFFFFF),
-            buttonDefaultBg: const Color(0xFFFCE4EC),
-            buttonDefaultText: const Color(0xFF880E4F),
-            buttonHoverBg: const Color(0xFFF8BBD0),
-            buttonPressBg: const Color(0xFFF48FB1),
-            featureCardBg: const Color(0xFFFFFFFF),
-            featureCardBorder: const Color(0xFFF8BBD0),
-            featureCardAccent: const Color(0xFFE91E63),
-            tabIndicator: const Color(0xFFE91E63),
-            canvasBg: const Color(0xFFFFF1F4),
-            gridColor: const Color(0xFFF8BBD0),
-            nodeBgNote: const Color(0xFFFFFFFF),
-            nodeBgEntity: const Color(0xFFFFF8FA),
-            nodeText: const Color(0xFF880E4F),
-            lineColor: const Color(0xFFF48FB1),
-            lineSelected: const Color(0xFFC2185B),
-            htmlText: const Color(0xFF4A0E2A),
-            htmlLink: const Color(0xFFC2185B),
-            htmlHeader: const Color(0xFF880E4F),
-            uiFloatingBg: const Color(0xE6FFFFFF),
-            uiFloatingBorder: const Color(0xFFF8BBD0),
-            uiFloatingText: const Color(0xFF4A0E2A),
-            uiFloatingHoverBg: const Color(0xFFC2185B),
-            tabBg: const Color(0xFFF8BBD0),
-            tabActiveBg: const Color(0xFFFFFFFF),
-            tabHoverBg: const Color(0xFFFCE4EC),
-            tabText: const Color(0xFF880E4F),
-            tabActiveText: const Color(0xFF4A0E2A),
-            sidebarLabelSecondary: const Color(0xFFAD1457),
-            sidebarDivider: const Color(0xFFF8BBD0),
-            sidebarFilterBg: const Color(0xFFFCE4EC),
-            uiPopupBg: const Color(0xFFFFFFFF),
-            uiPopupBorder: const Color(0xFFF8BBD0),
-            uiPopupText: const Color(0xFF4A0E2A),
-            uiPopupSelected: const Color(0xFFFCE4EC),
-            mapBg: const Color(0xFF2A1A1F),
-            // Rose: cream pink + magenta — soft pill chips. LIGHT theme.
-            srdParchment: const Color(0xFFFFF1F4),
-            srdInk: const Color(0xFF4A0E2A),
-            srdHeadingRed: const Color(0xFFC2185B),
-            srdRule: const Color(0xFFF48FB1),
-            srdSubtitle: const Color(0xFFAD1457),
-          )
-          as DmToolColors,
-
-  // ─── terminal ─── Matrix/CRT: hacker green on pitch black. Uniform R5. Mono.
-  'terminal':
-      _dark.copyWith(
-            fontFamily: 'JetBrains Mono',
-            borderRadius: 5,
-            cardBorderRadius: 5,
-            chipBorderRadius: 5,
-            primaryBtnBg: const Color(0xFF00CC33),
-            primaryBtnText: const Color(0xFF050505),
-            actionBtnBg: const Color(0xFF00FF41),
-            actionBtnText: const Color(0xFF050505),
-            buttonDefaultBg: const Color(0xFF0A1F0A),
-            buttonDefaultText: const Color(0xFF00FF41),
-            buttonHoverBg: const Color(0xFF143A14),
-            buttonPressBg: const Color(0xFF050F05),
-            featureCardBg: const Color(0xFF0A1F0A),
-            featureCardBorder: const Color(0xFF00FF41),
-            featureCardAccent: const Color(0xFF00FF41),
-            tabIndicator: const Color(0xFF00FF41),
-            canvasBg: const Color(0xFF050505),
-            gridColor: const Color(0xFF143A14),
-            nodeBgNote: const Color(0xFF0A1F0A),
-            nodeBgEntity: const Color(0xFF0A1F0A),
-            nodeText: const Color(0xFF00FF41),
-            lineColor: const Color(0xFF1A661A),
-            lineSelected: const Color(0xFF00FF41),
-            htmlText: const Color(0xFF00FF41),
-            htmlLink: const Color(0xFF7FFF7F),
-            htmlHeader: const Color(0xFF00FF41),
-            uiFloatingBg: const Color(0xE60A1F0A),
-            uiFloatingHoverBg: const Color(0xFF00FF41),
-            srdParchment: const Color(0xFF050505),
-            srdInk: const Color(0xFF00FF41),
-            srdHeadingRed: const Color(0xFF7FFF7F),
-            srdRule: const Color(0xFF00FF41),
-            srdSubtitle: const Color(0xFF4D8C4D),
-          )
-          as DmToolColors,
-
-  // ─── terra ─── Mediterranean: terracotta + olive on cream. LIGHT, PT Serif.
-  'terra':
-      _dark.copyWith(
-            fontFamily: 'PT Serif',
-            useSerif: true,
-            borderRadius: 7,
-            cardBorderRadius: 9,
-            chipBorderRadius: 12,
-            primaryBtnBg: const Color(0xFFC2410C),
-            primaryBtnText: const Color(0xFFFFFFFF),
-            actionBtnBg: const Color(0xFF65A30D),
-            actionBtnText: const Color(0xFFFFFFFF),
-            buttonDefaultBg: const Color(0xFFFFF8E7),
-            buttonDefaultText: const Color(0xFF7C2D12),
-            buttonHoverBg: const Color(0xFFFCE7C8),
-            buttonPressBg: const Color(0xFFE7D5A6),
-            featureCardBg: const Color(0xFFFFFFFF),
-            featureCardBorder: const Color(0xFFE7D5A6),
-            featureCardAccent: const Color(0xFFC2410C),
-            tabIndicator: const Color(0xFFC2410C),
-            canvasBg: const Color(0xFFFFF8E7),
-            gridColor: const Color(0xFFE7D5A6),
-            nodeBgNote: const Color(0xFFFFFFFF),
-            nodeBgEntity: const Color(0xFFFFFAEC),
-            nodeText: const Color(0xFF7C2D12),
-            lineColor: const Color(0xFFB58A4F),
-            lineSelected: const Color(0xFFC2410C),
-            htmlText: const Color(0xFF3D2410),
-            htmlLink: const Color(0xFFC2410C),
-            htmlHeader: const Color(0xFF7C2D12),
-            uiFloatingBg: const Color(0xE6FFFFFF),
-            uiFloatingBorder: const Color(0xFFE7D5A6),
-            uiFloatingText: const Color(0xFF3D2410),
-            uiFloatingHoverBg: const Color(0xFFC2410C),
-            tabBg: const Color(0xFFE7D5A6),
-            tabActiveBg: const Color(0xFFFFFFFF),
-            tabHoverBg: const Color(0xFFFCE7C8),
-            tabText: const Color(0xFF7C2D12),
-            tabActiveText: const Color(0xFF3D2410),
-            sidebarLabelSecondary: const Color(0xFF7C2D12),
-            sidebarDivider: const Color(0xFFE7D5A6),
-            sidebarFilterBg: const Color(0xFFFCE7C8),
-            uiPopupBg: const Color(0xFFFFFFFF),
-            uiPopupBorder: const Color(0xFFE7D5A6),
-            uiPopupText: const Color(0xFF3D2410),
-            uiPopupSelected: const Color(0xFFFCE7C8),
-            mapBg: const Color(0xFF2A1A0C),
-            srdParchment: const Color(0xFFFFF8E7),
-            srdInk: const Color(0xFF3D2410),
-            srdHeadingRed: const Color(0xFFC2410C),
-            srdRule: const Color(0xFFB58A4F),
-            srdSubtitle: const Color(0xFF7C2D12),
-          )
-          as DmToolColors,
-
-  // ─── jade ─── deep jade green + ivory, oriental tome. Noto Serif.
-  'jade':
-      _dark.copyWith(
-            fontFamily: 'Noto Serif',
-            useSerif: true,
-            borderRadius: 6,
-            cardBorderRadius: 8,
-            chipBorderRadius: 11,
-            primaryBtnBg: const Color(0xFF00734D),
-            primaryBtnText: const Color(0xFFF5F0DC),
-            actionBtnBg: const Color(0xFF00A86B),
-            actionBtnText: const Color(0xFF0F2A1F),
-            buttonDefaultBg: const Color(0xFF15402E),
-            buttonDefaultText: const Color(0xFFF5F0DC),
-            buttonHoverBg: const Color(0xFF1F5840),
-            buttonPressBg: const Color(0xFF08221A),
-            featureCardBg: const Color(0xFF15402E),
-            featureCardBorder: const Color(0xFF1F5840),
-            featureCardAccent: const Color(0xFF00A86B),
-            tabIndicator: const Color(0xFF00A86B),
-            canvasBg: const Color(0xFF0F2A1F),
-            gridColor: const Color(0xFF1F5840),
-            nodeBgNote: const Color(0xFFF5F0DC),
-            nodeBgEntity: const Color(0xFF15402E),
-            nodeText: const Color(0xFF0F2A1F),
-            lineColor: const Color(0xFF3A7A5A),
-            lineSelected: const Color(0xFF00A86B),
-            htmlText: const Color(0xFFF5F0DC),
-            htmlLink: const Color(0xFF7AD9A8),
-            htmlHeader: const Color(0xFFD4AF37),
-            uiFloatingBg: const Color(0xE615402E),
-            uiFloatingHoverBg: const Color(0xFF00A86B),
-            srdParchment: const Color(0xFF0F2A1F),
-            srdInk: const Color(0xFFF5F0DC),
-            srdHeadingRed: const Color(0xFFD4AF37),
-            srdRule: const Color(0xFF00A86B),
-            srdSubtitle: const Color(0xFF9AB89C),
-          )
-          as DmToolColors,
-
-  // ─── mono ─── brutalist greyscale print. LIGHT. JetBrains Mono.
-  'mono':
-      _dark.copyWith(
-            fontFamily: 'JetBrains Mono',
-            borderRadius: 0,
-            cardBorderRadius: 2,
-            chipBorderRadius: 4,
-            primaryBtnBg: const Color(0xFF000000),
-            primaryBtnText: const Color(0xFFFFFFFF),
-            actionBtnBg: const Color(0xFF333333),
-            actionBtnText: const Color(0xFFFFFFFF),
-            buttonDefaultBg: const Color(0xFFF5F5F5),
-            buttonDefaultText: const Color(0xFF000000),
-            buttonHoverBg: const Color(0xFFE0E0E0),
-            buttonPressBg: const Color(0xFFC8C8C8),
-            featureCardBg: const Color(0xFFFFFFFF),
-            featureCardBorder: const Color(0xFF000000),
-            featureCardAccent: const Color(0xFF000000),
-            tabIndicator: const Color(0xFF000000),
-            canvasBg: const Color(0xFFFAFAFA),
-            gridColor: const Color(0xFFE0E0E0),
-            nodeBgNote: const Color(0xFFFFFFFF),
-            nodeBgEntity: const Color(0xFFF5F5F5),
-            nodeText: const Color(0xFF000000),
-            lineColor: const Color(0xFF666666),
-            lineSelected: const Color(0xFF000000),
-            htmlText: const Color(0xFF000000),
-            htmlLink: const Color(0xFF000000),
-            htmlHeader: const Color(0xFF000000),
-            uiFloatingBg: const Color(0xE6FFFFFF),
-            uiFloatingBorder: const Color(0xFF000000),
-            uiFloatingText: const Color(0xFF000000),
-            uiFloatingHoverBg: const Color(0xFF000000),
-            tabBg: const Color(0xFFF5F5F5),
-            tabActiveBg: const Color(0xFFFFFFFF),
-            tabHoverBg: const Color(0xFFE0E0E0),
-            tabText: const Color(0xFF333333),
-            tabActiveText: const Color(0xFF000000),
-            sidebarLabelSecondary: const Color(0xFF666666),
-            sidebarDivider: const Color(0xFFE0E0E0),
-            sidebarFilterBg: const Color(0xFFF5F5F5),
-            uiPopupBg: const Color(0xFFFFFFFF),
-            uiPopupBorder: const Color(0xFF000000),
-            uiPopupText: const Color(0xFF000000),
-            uiPopupSelected: const Color(0xFFE0E0E0),
-            mapBg: const Color(0xFF1A1A1A),
-            srdParchment: const Color(0xFFFAFAFA),
-            srdInk: const Color(0xFF000000),
-            srdHeadingRed: const Color(0xFF000000),
-            srdRule: const Color(0xFF000000),
-            srdSubtitle: const Color(0xFF666666),
-          )
-          as DmToolColors,
-
-  // ─── carmine ─── operatic crimson velvet + cream. Playfair Display.
-  'carmine':
-      _dark.copyWith(
-            fontFamily: 'Playfair Display',
-            useSerif: true,
-            borderRadius: 5,
-            cardBorderRadius: 13,
-            chipBorderRadius: 999,
-            primaryBtnBg: const Color(0xFFDC143C),
-            primaryBtnText: const Color(0xFFF5E6D3),
-            actionBtnBg: const Color(0xFFFF6B7A),
-            actionBtnText: const Color(0xFF1F0510),
-            buttonDefaultBg: const Color(0xFF3D0F1F),
-            buttonDefaultText: const Color(0xFFF5E6D3),
-            buttonHoverBg: const Color(0xFF52182E),
-            buttonPressBg: const Color(0xFF22060F),
-            featureCardBg: const Color(0xFF3D0F1F),
-            featureCardBorder: const Color(0xFF52182E),
-            featureCardAccent: const Color(0xFFDC143C),
-            tabIndicator: const Color(0xFFDC143C),
-            canvasBg: const Color(0xFF4A0D1A),
-            gridColor: const Color(0xFF52182E),
-            nodeBgNote: const Color(0xFFF5E6D3),
-            nodeBgEntity: const Color(0xFF3D0F1F),
-            nodeText: const Color(0xFF4A0D1A),
-            lineColor: const Color(0xFF7A2E45),
-            lineSelected: const Color(0xFFDC143C),
-            htmlText: const Color(0xFFF5E6D3),
-            htmlLink: const Color(0xFFFF6B7A),
-            htmlHeader: const Color(0xFFFFD700),
-            uiFloatingBg: const Color(0xE63D0F1F),
-            uiFloatingHoverBg: const Color(0xFFDC143C),
-            srdParchment: const Color(0xFF4A0D1A),
-            srdInk: const Color(0xFFF5E6D3),
-            srdHeadingRed: const Color(0xFFFFD700),
-            srdRule: const Color(0xFFDC143C),
-            srdSubtitle: const Color(0xFFC4A88A),
-          )
-          as DmToolColors,
+const _seeds = <String, _Seed>{
+  'turquoise': _Seed(dark: true, bg: Color(0xFF0B0B0D), panel: Color(0xFF17171A),
+      chip: Color(0xFF232328), ink: Color(0xFFF4F4F6), mute: Color(0xFFA3A3AD),
+      line: Color(0xFF33333B), accent: Color(0xFF4FD6C4), head: Color(0xFF6FE0D0),
+      primary: Color(0xFF0E7C70)),
+  'night': _Seed(dark: true, bg: Color(0xFF14171F), panel: Color(0xFF1E2330),
+      chip: Color(0xFF272E3E), ink: Color(0xFFE8E4D8), mute: Color(0xFFA2A9B8),
+      line: Color(0xFF39404F), accent: Color(0xFF8FB8E8), head: Color(0xFFE3B261),
+      primary: Color(0xFF3D6394)),
+  'indigo': _Seed(dark: false, bg: Color(0xFFEEF1F8), panel: Color(0xFFFFFFFF),
+      chip: Color(0xFFDFE5F4), ink: Color(0xFF17213C), mute: Color(0xFF505B78),
+      line: Color(0xFFBAC4DB), accent: Color(0xFF2F4FA8), head: Color(0xFF7B2C68),
+      primary: Color(0xFF2F4FA8)),
 };
 
-/// Tema adından ThemeData oluşturur. Butonlar, card'lar, divider'lar palette'e uyar.
-ThemeData buildThemeData(String themeName) {
-  final palette = themePalettes[themeName] ?? _dark;
-  final isDark = !_lightThemes.contains(themeName);
+DmToolColors _fromSeed(_Seed s) => _dark.copyWith(
+      canvasBg: s.bg,
+      gridColor: s.line.withValues(alpha: 0.5),
+      nodeBgNote: s.dark ? const Color(0xFFFFF9C4) : const Color(0xFFFFFFFF),
+      nodeBgEntity: s.panel,
+      nodeText: s.dark ? const Color(0xFF212121) : s.ink,
+      lineColor: s.mute,
+      lineSelected: s.accent,
+      htmlText: s.ink,
+      htmlLink: s.accent,
+      htmlHeader: s.head,
+      htmlCodeBg: s.chip,
+      uiFloatingBg: s.panel.withValues(alpha: 0.92),
+      uiFloatingBorder: s.line,
+      uiFloatingText: s.ink,
+      uiFloatingHoverBg: s.primary,
+      uiAutosaveTextSaved: s.dark ? const Color(0xFF81C784) : const Color(0xFF2E7D32),
+      uiAutosaveTextEditing: s.dark ? const Color(0xFFFFB74D) : const Color(0xFF9A5B00),
+      hpWidgetBg: s.dark ? const Color(0x4D000000) : const Color(0x1A000000),
+      dmNoteBorder: s.dark ? const Color(0xFFD32F2F) : const Color(0xFF8E1B1B),
+      dmNoteTitle: s.dark ? const Color(0xFFE57373) : const Color(0xFF8E1B1B),
+      sidebarLabelSecondary: s.mute,
+      sidebarDivider: s.line,
+      sidebarFilterBg: s.chip,
+      tabBg: s.dark ? s.panel : s.chip,
+      tabActiveBg: s.panel,
+      tabHoverBg: s.chip,
+      tabText: s.mute,
+      tabActiveText: s.ink,
+      tabIndicator: s.accent,
+      dangerBtnBg: const Color(0xFFB3261E),
+      dangerBtnText: Colors.white,
+      successBtnBg: const Color(0xFF2E7D32),
+      successBtnText: Colors.white,
+      hpBtnText: Colors.white,
+      uiPopupBg: s.panel,
+      uiPopupBorder: s.line,
+      uiPopupText: s.ink,
+      uiPopupSelected: Color.alphaBlend(s.accent.withValues(alpha: 0.22), s.panel),
+      featureCardBg: s.panel,
+      featureCardBorder: s.line,
+      featureCardAccent: s.accent,
+      srdParchment: s.bg,
+      srdInk: s.ink,
+      srdHeadingRed: s.head,
+      srdRule: s.head,
+      srdSubtitle: s.mute,
+      primaryBtnBg: s.primary,
+      primaryBtnText: Colors.white,
+      buttonDefaultBg: s.chip,
+      buttonDefaultText: s.ink,
+      buttonHoverBg: s.line,
+      buttonPressBg: s.panel,
+      mapBg: s.dark ? const Color(0xFF000000) : const Color(0xFF222222),
+    ) as DmToolColors;
+
+/// Colours only; layout and corners are applied by [styledPalette].
+/// `dark`, `obsidian` and `parchment` are the app's old themes, unchanged.
+final Map<String, DmToolColors> themePalettes = {
+  'dark': _dark,
+  'obsidian': _obsidian,
+  'parchment': _parchment,
+  for (final e in _seeds.entries) e.key: _fromSeed(e.value),
+};
+
+/// Themes that were removed, mapped to the closest palette left.
+const _oldThemes = <String, String>{
+  'ocean': 'turquoise', 'emerald': 'turquoise', 'terminal': 'turquoise',
+  'jade': 'turquoise',
+  'midnight': 'night', 'soft': 'night', 'baldur': 'night',
+  'amethyst': 'night', 'sunset': 'night', 'nord': 'night',
+  'grim': 'obsidian', 'carmine': 'obsidian',
+  'rose': 'parchment', 'terra': 'parchment',
+  'light': 'indigo', 'frost': 'indigo', 'mono': 'indigo',
+};
+
+/// A saved theme name, old or new, as a palette id.
+String paletteId(String name) =>
+    themePalettes.containsKey(name) ? name : _oldThemes[name] ?? 'dark';
+
+/// The palette with the layout's and the corner setting's values filled in.
+/// [LayoutStyle.klasik] keeps the palette's own look apart from the corners.
+DmToolColors styledPalette(String name, LayoutStyle layout, CornerStyle corner) {
+  final (radius, card, chip) = switch (corner) {
+    CornerStyle.none => (0.0, 0.0, 0.0),
+    CornerStyle.small => (4.0, 6.0, 6.0),
+    CornerStyle.large => (12.0, 18.0, 20.0),
+  };
+  final p = themePalettes[paletteId(name)]!.copyWith(
+    layout: layout,
+    corner: corner,
+    borderRadius: radius,
+    cardBorderRadius: card,
+    chipBorderRadius: chip,
+  ) as DmToolColors;
+  return switch (layout) {
+    LayoutStyle.klasik => p,
+    LayoutStyle.kitap => p.copyWith(
+        fontFamily: 'StyleAlegreya',
+        useSerif: true,
+        useBorders: true,
+        cardShowRule: true,
+        srdRule: p.srdHeadingRed,
+        buttonPaddingH: 10,
+        buttonPaddingV: 4,
+      ) as DmToolColors,
+    LayoutStyle.vitrin => p.copyWith(
+        fontFamily: 'StyleManrope',
+        useSerif: false,
+        useBorders: false,
+        cardShowRule: false,
+        srdRule: p.sidebarDivider,
+        buttonPaddingH: 14,
+        buttonPaddingV: 4,
+      ) as DmToolColors,
+  };
+}
+
+ThemeData buildThemeData(
+  String themeName, {
+  LayoutStyle layout = LayoutStyle.klasik,
+  CornerStyle corner = CornerStyle.small,
+}) {
+  final palette = styledPalette(themeName, layout, corner);
+  final isDark = palette.canvasBg.computeLuminance() < 0.4;
+  final classic = layout == LayoutStyle.klasik;
   final brightness = isDark ? Brightness.dark : Brightness.light;
 
   final r = BorderRadius.circular(palette.borderRadius);
   final cr = BorderRadius.circular(palette.cardBorderRadius);
-  final fontFamily = palette.fontFamily != null
-      ? GoogleFonts.getFont(palette.fontFamily!).fontFamily
-      : (palette.useSerif ? 'Georgia' : null);
+  final fontFamily =
+      palette.fontFamily ?? (palette.useSerif ? 'Georgia' : null);
   final borderSide = palette.useBorders
       ? BorderSide(color: palette.sidebarDivider)
       : BorderSide.none;
+  final buttonR = palette.buttonRadius;
+  // Kitap: ink buttons. Masa: blocks with a lip. Vitrin: soft fills.
+  final ink = layout == LayoutStyle.kitap;
+  final filledBg = ink ? palette.tabActiveText : palette.buttonDefaultBg;
+  final filledFg = ink ? palette.canvasBg : palette.buttonDefaultText;
+  InputBorder inputBorder(Color? color) {
+    if (classic) {
+      return OutlineInputBorder(borderRadius: r, borderSide: borderSide);
+    }
+    if (layout == LayoutStyle.kitap) {
+      return UnderlineInputBorder(
+          borderSide: BorderSide(color: color ?? palette.tabText));
+    }
+    return OutlineInputBorder(
+      borderRadius: r,
+      borderSide: color != null ? BorderSide(color: color) : BorderSide.none,
+    );
+  }
 
   // Explicit ColorScheme — colorSchemeSeed yerine manual tanım
   final colorScheme = ColorScheme(
@@ -922,6 +386,9 @@ ThemeData buildThemeData(String themeName) {
       foregroundColor: palette.tabActiveText,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
+      shape: layout == LayoutStyle.kitap
+          ? Border(bottom: BorderSide(color: palette.sidebarDivider))
+          : null,
       titleTextStyle: TextStyle(
         fontFamily: fontFamily,
         fontSize: 16,
@@ -932,9 +399,10 @@ ThemeData buildThemeData(String themeName) {
 
     // Card
     cardTheme: base.cardTheme.copyWith(
-      color: palette.nodeBgEntity,
+      color: classic ? palette.nodeBgEntity : palette.featureCardBg,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: cr),
+      shape: RoundedRectangleBorder(
+          borderRadius: cr, side: classic ? BorderSide.none : borderSide),
       elevation: isDark ? 0 : 1,
       margin: const EdgeInsets.symmetric(vertical: 4),
     ),
@@ -943,15 +411,20 @@ ThemeData buildThemeData(String themeName) {
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.pressed))
-            return palette.buttonPressBg;
-          if (states.contains(WidgetState.hovered))
-            return palette.buttonHoverBg;
-          return palette.buttonDefaultBg;
+          if (states.contains(WidgetState.disabled)) {
+            return filledBg.withValues(alpha: 0.4);
+          }
+          if (states.contains(WidgetState.pressed) ||
+              states.contains(WidgetState.hovered)) {
+            return Color.alphaBlend(filledFg.withValues(alpha: 0.12), filledBg);
+          }
+          return filledBg;
         }),
-        foregroundColor: WidgetStatePropertyAll(palette.buttonDefaultText),
+        foregroundColor: WidgetStatePropertyAll(filledFg),
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: r)),
+        shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: buttonR)),
+        side: classic && palette.useBorders ? WidgetStatePropertyAll(borderSide) : null,
         padding: WidgetStatePropertyAll(
           EdgeInsets.symmetric(
             horizontal: palette.buttonPaddingH,
@@ -965,9 +438,6 @@ ThemeData buildThemeData(String themeName) {
             fontFamily: fontFamily,
           ),
         ),
-        side: palette.useBorders
-            ? WidgetStatePropertyAll(BorderSide(color: palette.sidebarDivider))
-            : null,
         elevation: const WidgetStatePropertyAll(0),
       ),
     ),
@@ -976,16 +446,20 @@ ThemeData buildThemeData(String themeName) {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.pressed))
+          if (states.contains(WidgetState.pressed)) {
             return palette.buttonPressBg;
-          if (states.contains(WidgetState.hovered))
+          }
+          if (states.contains(WidgetState.hovered)) {
             return palette.buttonHoverBg;
+          }
           return Colors.transparent;
         }),
         foregroundColor: WidgetStatePropertyAll(palette.buttonDefaultText),
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-        side: WidgetStatePropertyAll(borderSide),
-        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: r)),
+        side: WidgetStatePropertyAll(classic
+            ? borderSide
+            : BorderSide(color: palette.sidebarDivider)),
+        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: buttonR)),
         padding: WidgetStatePropertyAll(
           EdgeInsets.symmetric(
             horizontal: palette.buttonPaddingH,
@@ -1026,19 +500,15 @@ ThemeData buildThemeData(String themeName) {
 
     // Input fields
     inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: isDark
-          ? palette.canvasBg.withValues(alpha: 0.5)
-          : palette.nodeBgNote.withValues(alpha: 0.5),
-      border: OutlineInputBorder(borderRadius: r, borderSide: borderSide),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: r,
-        borderSide: borderSide,
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: r,
-        borderSide: borderSide,
-      ),
+      filled: !ink,
+      fillColor: !classic
+          ? palette.sidebarFilterBg
+          : isDark
+              ? palette.canvasBg.withValues(alpha: 0.5)
+              : palette.nodeBgNote.withValues(alpha: 0.5),
+      border: inputBorder(null),
+      enabledBorder: inputBorder(null),
+      focusedBorder: inputBorder(palette.tabIndicator),
       labelStyle: TextStyle(
         color: palette.tabText,
         fontSize: 13,
@@ -1085,7 +555,8 @@ ThemeData buildThemeData(String themeName) {
       backgroundColor: palette.tabActiveBg,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(palette.cardBorderRadius + 4),
+        borderRadius: BorderRadius.circular(
+            palette.cardBorderRadius == 0 ? 0 : palette.cardBorderRadius + 4),
       ),
       titleTextStyle: TextStyle(
         fontSize: 16,
@@ -1096,6 +567,12 @@ ThemeData buildThemeData(String themeName) {
     ),
 
     // NavigationBar (mobile bottom nav)
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: buttonR)),
+      ),
+    ),
+
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: palette.tabBg,
       indicatorColor: palette.tabIndicator.withValues(alpha: 0.2),
@@ -1182,28 +659,11 @@ ThemeData buildThemeData(String themeName) {
   );
 }
 
-const _lightThemes = {'light', 'parchment', 'frost', 'rose', 'terra', 'mono'};
-
-/// Tüm tema isimlerinin listesi.
 const themeNames = [
   'dark',
-  'light',
-  'parchment',
-  'ocean',
-  'emerald',
-  'midnight',
-  'soft',
-  'baldur',
-  'grim',
   'obsidian',
-  'frost',
-  'amethyst',
-  'sunset',
-  'nord',
-  'rose',
-  'terminal',
-  'terra',
-  'jade',
-  'mono',
-  'carmine',
+  'turquoise',
+  'night',
+  'parchment',
+  'indigo',
 ];
