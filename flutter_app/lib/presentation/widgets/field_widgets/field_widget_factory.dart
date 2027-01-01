@@ -817,8 +817,9 @@ class _PipCounter extends StatelessWidget {
     final palette = Theme.of(context).extension<DmToolColors>();
     final fillColor = palette?.featureCardAccent ??
         Theme.of(context).colorScheme.primary;
-    final emptyColor =
-        palette?.featureCardBorder ?? Theme.of(context).colorScheme.outline;
+    final emptyColor = palette != null && palette.isStyled
+        ? palette.sidebarLabelSecondary.withValues(alpha: 0.7)
+        : palette?.featureCardBorder ?? Theme.of(context).colorScheme.outline;
     final borderRadius = palette?.cbr ?? BorderRadius.circular(4);
     final clamped = count.clamp(0, max);
     final styled = palette != null && palette.isStyled;

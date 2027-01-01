@@ -147,7 +147,9 @@ class _StyledBottomNavState extends State<StyledBottomNav> {
       Container(
         height: 58,
         padding: EdgeInsets.symmetric(horizontal: scrolls ? 13 : 2),
-        child: Column(
+        // The ribbon hangs over the line of words without moving it.
+        child: Stack(
+          alignment: Alignment.topCenter,
           children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 180),
@@ -160,7 +162,8 @@ class _StyledBottomNavState extends State<StyledBottomNav> {
                 ),
               ),
             ),
-            Expanded(
+            Positioned.fill(
+              top: 8,
               child: Center(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
