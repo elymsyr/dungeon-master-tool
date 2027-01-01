@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 
 import '../app_database.dart';
+import '../../../application/services/media_seal.dart';
+import '../joined_seal.dart';
 import '../sync_stamp.dart';
 import '../tables/package_entities_table.dart';
 import '../tables/package_schemas_table.dart';
@@ -32,8 +34,14 @@ class PackagesDao extends DatabaseAccessor<AppDatabase>
           .watch()
           .distinct();
 
-  Future<void> upsertPackage(PackagesCompanion row) => into(packages)
-      .insertOnConflictUpdate(row.copyWith(updatedAt: stampedNow(row.updatedAt)));
+  Future<void> upsertPackage(PackagesCompanion row) async {
+    row = row.copyWith(updatedAt: stampedNow(row.updatedAt));
+    if (row.name.present) {
+      final seal = await db.packageNameSeal(row.name.value);
+      if (seal != null) row = sealPackage(seal, row);
+    }
+    await into(packages).insertOnConflictUpdate(row);
+  }
 
   /// Paket yerelden silinirken bekleyen tombstone'ları da düşürür: paket
   /// satırı gidince `pushPackage` bir daha koşamaz, kayıtlar sonsuza kadar
@@ -154,16 +162,30 @@ class PackagesDao extends DatabaseAccessor<AppDatabase>
           .distinct();
 
   Future<void> upsertEntity(PackageEntitiesCompanion row) =>
-      into(packageEntities).insertOnConflictUpdate(
-          row.copyWith(updatedAt: stampedNow(row.updatedAt)));
+      upsertEntities([row]);
 
   Future<void> upsertEntities(List<PackageEntitiesCompanion> rows) async {
+    final seals = {
+      for (final id in {
+        for (final r in rows)
+          if (r.packageId.present) r.packageId.value,
+      })
+        id: await db.packageSeal(id),
+    };
     await batch((b) {
       b.insertAllOnConflictUpdate(packageEntities, [
-        for (final r in rows) r.copyWith(updatedAt: stampedNow(r.updatedAt)),
+        for (final r in rows)
+          _sealIf(
+            r.packageId.present ? seals[r.packageId.value] : null,
+            r.copyWith(updatedAt: stampedNow(r.updatedAt)),
+          ),
       ]);
     });
   }
+
+  static PackageEntitiesCompanion _sealIf(
+          MediaSeal? seal, PackageEntitiesCompanion row) =>
+      seal == null ? row : sealPackageEntity(seal, row);
 
   /// [ids] içinden [packageId] dışındaki bir pakete ait olanlar. Satırın
   /// anahtarı yalnız `id`: bunlar bu pakete yazılırsa öbür paketten taşınır.

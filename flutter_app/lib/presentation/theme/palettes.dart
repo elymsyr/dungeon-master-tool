@@ -514,7 +514,11 @@ ThemeData buildThemeData(
           }
           return Colors.transparent;
         }),
-        foregroundColor: WidgetStatePropertyAll(palette.buttonDefaultText),
+        // Kapalı düğme soluk: açık olandan ayırt edilsin.
+        foregroundColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.disabled)
+                ? palette.buttonDefaultText.withValues(alpha: 0.38)
+                : palette.buttonDefaultText),
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         side: WidgetStatePropertyAll(classic
             ? borderSide

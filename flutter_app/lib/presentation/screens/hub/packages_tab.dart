@@ -44,6 +44,8 @@ import '../../../core/utils/error_format.dart';
 import '../../widgets/dispose_on_unmount.dart';
 import '../../widgets/primary_action_button.dart';
 import '../../widgets/styled/reading_text.dart';
+import '../../../application/providers/joined_world_provider.dart';
+import '../../../application/services/joined_world.dart';
 
 class PackagesTab extends ConsumerStatefulWidget {
   const PackagesTab({super.key});
@@ -102,6 +104,9 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
 
   @override
   Widget build(BuildContext context) {
+    final selectedShared =
+        (ref.watch(sharedToMePackagesProvider).valueOrNull ?? const <String>{})
+            .contains(_selectedPackage?.name);
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final l10n = L10n.of(context)!;
     final packageList = ref.watch(packageListProvider);
@@ -326,14 +331,17 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
                   ),
                   const SizedBox(width: 8),
                   CompactableButton(
-                    onPressed: _selectedIndex >= 0 ? _copyPackage : null,
+                    onPressed: _selectedIndex >= 0 && !selectedShared
+                        ? _copyPackage
+                        : null,
                     icon: const Icon(Icons.content_copy, size: 18),
                     label: L10n.of(context)!.charCopyToWorldAction,
                   ),
                   const SizedBox(width: 8),
                   ContentArchiveMenu(
                     type: ContentItemType.package,
-                    selectedName: _selectedPackage?.name,
+                    selectedName:
+                        selectedShared ? null : _selectedPackage?.name,
                   ),
                   const SizedBox(width: 8),
                   CompactableButton(
@@ -382,6 +390,8 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
     List<String> templateOptions,
     List<CloudPackage> cloudPackages,
   ) {
+    final shared =
+        ref.watch(sharedToMePackagesProvider).valueOrNull ?? const <String>{};
     LibraryItem item(int i) {
       final info = list[i];
       final builtin = isBuiltinPackageName(info.name);
@@ -416,19 +426,22 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
             l10n.tabSettings,
             () => showPackageSettingsDialog(context, ref, info.name),
           ),
-          StyledAction(
-            Icons.content_copy,
-            l10n.charCopyToWorldAction,
-            () => act(_copyPackage),
-          ),
-          StyledAction(
-            Icons.file_upload_outlined,
-            l10n.contentArchiveExport,
-            () => ContentArchiveMenu(
-              type: ContentItemType.package,
-              selectedName: info.name,
-            ).exportFile(context, ref),
-          ),
+          // A package shared from someone else's world stays there.
+          if (!shared.contains(info.name)) ...[
+            StyledAction(
+              Icons.content_copy,
+              l10n.charCopyToWorldAction,
+              () => act(_copyPackage),
+            ),
+            StyledAction(
+              Icons.file_upload_outlined,
+              l10n.contentArchiveExport,
+              () => ContentArchiveMenu(
+                type: ContentItemType.package,
+                selectedName: info.name,
+              ).exportFile(context, ref),
+            ),
+          ],
           if (!builtin)
             StyledAction(
               Icons.delete_outline,
@@ -859,6 +872,9 @@ Future<void> showPackageSettingsDialog(
     return;
   }
 
+  final shared = (await sharedToMePackageNames(ref.read(appDatabaseProvider)))
+      .contains(packageName);
+
   // Fetch local updatedAt from the DB row for SaveInfoSection.
   final packageRow =
       await ref.read(appDatabaseProvider).packagesDao.getByName(packageName);
@@ -932,7 +948,8 @@ Future<void> showPackageSettingsDialog(
             // K6: a free template never goes to the marketplace.
             if (schemaMap?['freeRootId'] == null) ...[
               const SizedBox(height: 12),
-              MarketplacePanel(
+              if (!shared)
+                MarketplacePanel(
                 itemType: 'package',
                 localId: packageName,
                 title: packageName,

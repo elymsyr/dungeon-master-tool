@@ -16,6 +16,7 @@ import '../../domain/entities/schema/world_schema_hash.dart';
 import '../../domain/repositories/package_repository.dart';
 import '../database/app_database.dart';
 import '../services/first_party_art_service.dart';
+import '../../application/services/joined_world.dart';
 
 const _uuid = Uuid();
 
@@ -338,6 +339,9 @@ class PackageRepositoryImpl implements PackageRepository {
   }) async {
     if (isBuiltinPackageName(destinationName)) {
       throw StateError('Cannot overwrite the built-in package');
+    }
+    if ((await sharedToMePackageNames(_db)).contains(sourceName)) {
+      throw StateError('A package shared with you cannot be copied');
     }
     final existing = await _findByName(destinationName);
     if (existing != null) {

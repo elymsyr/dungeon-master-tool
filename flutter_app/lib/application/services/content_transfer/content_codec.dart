@@ -24,12 +24,14 @@ import '../../providers/ui_state_provider.dart';
 import '../asset_ref_resolver.dart';
 import '../content_ref_index.dart';
 import '../content_store.dart';
+import '../media_seal.dart';
 import '../local_media_localizer.dart';
 import '../mention_text.dart';
 import '../pending_write_buffer.dart';
 import '../srd_core_package_bootstrap.dart';
 import 'content_item.dart';
 import 'world_merge.dart';
+import '../joined_world.dart';
 
 /// İçerik aktarımının yerel yarısı: manifest üretimi, item okuma, item
 /// uygulama.
@@ -137,6 +139,12 @@ class ContentCodec {
     MediaFetchProgress? onMediaProgress,
   }) async {
     await _flushPending();
+    // Oyuncu olarak katıldığım dünyanın (ve oradan gelen paketin) içeriği
+    // dışarı verilmez.
+    if (await isNotMineToShare(_db, ref.type.name,
+        ref.type == ContentItemType.world ? ref.id : ref.name)) {
+      return null;
+    }
     final Map<String, dynamic> payload;
     var extras = const <String, dynamic>{};
     switch (ref.type) {
@@ -665,7 +673,7 @@ class ContentCodec {
     final absent = <String>[];
     for (final sha in refs.keys) {
       final file = store.binFor(sha);
-      if (!await file.exists()) {
+      if (!await file.exists() || await MediaSeal.isSealed(file)) {
         absent.add(sha);
         continue;
       }
@@ -688,7 +696,11 @@ class ContentCodec {
       final entries = await Future.wait(slice.map((sha) async {
         try {
           final file = await resolver.resolve(AssetRef(refs[sha]!));
-          if (file == null || !await file.exists()) return null;
+          if (file == null ||
+              !await file.exists() ||
+              await MediaSeal.isSealed(file)) {
+            return null;
+          }
           final bin = store.binFor(sha);
           // Alıcı blob'u store yolunda arıyor; baytlar başka yerdeyse (özgün
           // dosya) arşive yine store yoluyla, kaynağı ayrı yazılarak girer.

@@ -28,6 +28,8 @@ import 'character_provider.dart';
 import 'connectivity_provider.dart';
 import 'package_provider.dart';
 import 'template_provider.dart';
+import '../services/joined_world.dart';
+import '../../data/database/database_provider.dart';
 
 final marketplaceListingsRemoteDsProvider =
     Provider<MarketplaceListingsRemoteDataSource>(
@@ -160,6 +162,12 @@ class MarketplaceListingNotifier extends StateNotifier<AsyncValue<void>> {
     // check, not here — the pre-check in `marketplace_panel.dart` exists only
     // to show a nicer message. No gate is duplicated in this method: let the
     // RPC decide and surface its error through the dialog's catch.
+    // Başkasının dünyası (ve oradan gelen paket) yayınlanamaz; bunu sunucu
+    // bilemez, yalnız bu cihaz bilir.
+    if (await isNotMineToShare(
+        _ref.read(appDatabaseProvider), itemType, localId)) {
+      throw StateError('Content of a joined world cannot be published');
+    }
     state = const AsyncValue.loading();
     // Listing id'yi burada üretiyoruz: pinned medyanın refcount sahibi
     // (`pub_asset_refs.ref_key`) listing id'dir, yani yayından ÖNCE gerekli.

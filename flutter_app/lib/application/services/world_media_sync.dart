@@ -13,6 +13,7 @@ import '../../domain/value_objects/media_kind.dart';
 import '../providers/auth_provider.dart';
 import 'content_ref_index.dart';
 import 'content_store.dart';
+import 'media_seal.dart';
 
 /// Faz 5d — multiplayer dünyanın medyası R2'de, dünya başına ve kalıcı
 /// (`worlds/{worldId}/{sha}{ext}`). Faz 5e'den beri online paketinki de, aynı
@@ -95,7 +96,8 @@ class WorldMediaSync {
     for (final e in refs.entries) {
       final file = await _index.fileForSha(e.key) ??
           await _store.read(e.key, touch: false);
-      if (file == null) continue;
+      // Mühürlü kopya katılınan dünyanındır, buluta yüklenmez.
+      if (file == null || await MediaSeal.isSealed(file)) continue;
       final bytes = await file.length();
       if (bytes > e.value.kind.maxBytes) {
         tooLarge.add(_nameOf(file, e.value.ext));
@@ -267,6 +269,10 @@ class WorldMediaSync {
         : null;
   }
 
+  /// Hiçbir satırda durmayan ama hâlâ kullanılan medya (oyuncuya yayındaki
+  /// sisli harita, `PlayerMapPublisher`): [prune] bunlara dokunmaz.
+  final Set<String> pinned = {};
+
   /// Artık hiçbir satırın anmadığı medyayı buluttan siler — kotayı
   /// doldurmasın. [keep] kapsamın bütün satırlarındaki sha'lar. Yanlış silme
   /// kendiliğinden düzelir: hâlâ anılan sha bir sonraki turda yeniden yüklenir.
@@ -279,6 +285,7 @@ class WorldMediaSync {
     final victims = <String>[
       for (final r in await _rows(scope, id, 'sha256, created_at'))
         if (!keep.contains(r['sha256']) &&
+            !pinned.contains(r['sha256']) &&
             (DateTime.tryParse('${r['created_at']}')?.isBefore(cutoff) ??
                 false))
           r['sha256'] as String,

@@ -17,7 +17,7 @@ flutter --version
 ### Linux Desktop Build Bağımlılıkları (Ubuntu/Debian)
 
 ```bash
-sudo apt-get install -y clang ninja-build libgtk-3-dev pkg-config libglib2.0-dev lld libstdc++-12-dev cmake libasound2-dev
+sudo apt-get install -y clang ninja-build libgtk-3-dev pkg-config libglib2.0-dev lld libstdc++-12-dev cmake libasound2-dev libsecret-1-dev
 ```
 
 ### Android

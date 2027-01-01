@@ -8,6 +8,7 @@ import '../../../application/providers/auth_provider.dart';
 import '../../../application/providers/campaign_provider.dart';
 import '../../../application/providers/character_provider.dart';
 import '../../../application/providers/cloud_push_provider.dart';
+import '../../../application/providers/joined_world_provider.dart';
 import '../../../application/providers/package_provider.dart';
 import '../../../application/providers/user_session_provider.dart';
 import '../../../application/providers/world_mirror_provider.dart';
@@ -168,6 +169,7 @@ class _StartupSyncGateState extends ConsumerState<StartupSyncGate> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(joinedContentSealProvider);
     // Auth `null → non-null` transition'unda bir kez catchup+reconcile fire et.
     // Initial `_runSequence` auth henüz null iken çıktıysa veya kullanıcı
     // landing → sign-in → hub akışında geldiyse, manuel "Refresh" gerek

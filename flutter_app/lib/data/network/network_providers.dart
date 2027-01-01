@@ -2,7 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/worker_config.dart';
+import '../../application/providers/campaign_provider.dart';
 import '../../application/services/content_store.dart';
+import '../../application/services/joined_world.dart';
+import '../../application/services/media_seal.dart';
+import '../database/database_provider.dart';
 import '../../core/config/supabase_config.dart';
 import 'asset_service.dart';
 import 'free_media_service.dart';
@@ -50,9 +54,18 @@ final assetServiceProvider = Provider<AssetService?>((ref) {
     supabase: client,
     workerBaseUrl: _workerBaseUrl,
     contentStore: ref.watch(contentStoreProvider),
+    sealDownloads: () => _joinedWorldSeal(ref),
   );
   return service;
 });
+
+/// Açık dünya oyuncu olarak katılınan bir dünyaysa inen medya mühürlenir.
+Future<MediaSeal?> _joinedWorldSeal(Ref ref) async {
+  final world = ref.read(activeCampaignProvider);
+  if (world == null) return null;
+  if (!await isJoinedWorld(ref.read(appDatabaseProvider), world)) return null;
+  return MediaSeal.instance();
+}
 
 /// FreeMediaService — ücretsiz medya pipeline (Supabase Storage `free-media`).
 ///

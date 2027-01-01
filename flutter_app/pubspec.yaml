@@ -44,6 +44,7 @@ dependencies:
   # Utilities
   uuid: ^4.5.1
   crypto: ^3.0.5
+  image: ^4.8.0
   intl: ^0.20.2
   logger: ^2.5.0
   url_launcher: ^6.3.1
@@ -73,6 +74,8 @@ dependencies:
   flutter_scene: ^0.23.0
   vector_math: ^2.4.3
   pasteboard: ^0.6.2
+  flutter_secure_storage: ^10.3.4
+  cryptography: ^2.9.0
 
 dev_dependencies:
   flutter_test:

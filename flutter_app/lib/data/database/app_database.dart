@@ -7,6 +7,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../application/services/local_media_localizer.dart';
+import '../../application/services/media_seal.dart';
+import 'sealed_text.dart';
 import '../../core/config/app_paths.dart';
 import 'daos/character_claim_pool_dao.dart';
 import 'daos/combat_dao.dart';
@@ -183,6 +185,18 @@ class AppDatabase extends _$AppDatabase {
           // EXISTS.
           for (final stmt in _sideTablesDDL) {
             await customStatement(stmt);
+          }
+          // Katılınan dünyanın satırları mühürlü; okuma senkron açtığı için
+          // anahtar ilk sorgudan önce yüklenmiş olmalı.
+          final joined = await customSelect(
+                  "SELECT 1 FROM world_members WHERE role = 'player' LIMIT 1")
+              .get();
+          if (joined.isNotEmpty) {
+            try {
+              await MediaSeal.instance();
+            } catch (e) {
+              debugPrint('MediaSeal yüklenemedi: $e');
+            }
           }
           // Veri kökü taşındıysa (Windows'ta Documents/OneDrive →
           // LOCALAPPDATA) gövdelerdeki **mutlak** medya yolları hâlâ eski kökü

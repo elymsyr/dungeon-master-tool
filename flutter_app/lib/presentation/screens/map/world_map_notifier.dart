@@ -13,6 +13,7 @@ import 'package:uuid/uuid.dart';
 import '../../../application/providers/campaign_provider.dart';
 import '../../../application/providers/entity_provider.dart';
 import '../../../application/services/asset_ref_resolver.dart';
+import '../../../application/services/media_seal.dart';
 import '../../../application/services/map_image_upload.dart';
 import '../../../application/services/pending_write_buffer.dart';
 import '../../../application/services/undo_redo_mixin.dart';
@@ -1169,7 +1170,7 @@ class WorldMapNotifier extends StateNotifier<WorldMapState>
   }
 
   Future<Size> _decodeImageSize(File file) async {
-    final bytes = await file.readAsBytes();
+    final bytes = await MediaSeal.readBytes(file);
     final codec = await ui.instantiateImageCodec(bytes);
     final frame = await codec.getNextFrame();
     final size = Size(
