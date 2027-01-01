@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../data/datasources/remote/moderation_remote_ds.dart';
 import '../../core/utils/world_languages.dart';
 import '../../domain/entities/game_listing.dart';
 import '../../domain/entities/marketplace_listing.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
+import 'moderation_menu.dart';
 import 'supporter_badge.dart';
 import 'banner_metrics.dart';
 
@@ -450,7 +452,16 @@ class _GameFullCard extends StatelessWidget {
                     onClose: listing.isOpen ? onClose : null,
                     onDelete: onDelete,
                   ),
-                ],
+                ] else
+                  SizedBox(
+                    height: 24,
+                    child: ModerationMenuButton(
+                      target: ReportTarget.gameListing,
+                      targetId: listing.id,
+                      ownerId: listing.ownerId,
+                      ownerName: listing.ownerUsername,
+                    ),
+                  ),
               ],
             ),
                 if (listing.description != null && listing.description!.isNotEmpty) ...[

@@ -72,6 +72,7 @@ dependencies:
   # 3D dice roller (Flutter GPU)
   flutter_scene: ^0.23.0
   vector_math: ^2.4.3
+  pasteboard: ^0.6.2
 
 dev_dependencies:
   flutter_test:

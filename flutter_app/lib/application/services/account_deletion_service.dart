@@ -19,7 +19,7 @@ const String _workerBaseUrl = WorkerConfig.baseUrl;
 /// Kullanıcının sahibi olduğu objelerin yattığı Supabase Storage bucket'ları.
 /// Hepsinde path şeması `{uid}/{dosya}` ve owner-delete RLS policy'si var
 /// (bkz. 004_likes_and_storage.sql, 053_free_media_bucket.sql).
-const _ownedBuckets = ['avatars', 'post-images', 'shared-payloads', 'free-media'];
+const _ownedBuckets = ['avatars', 'post-images', 'shared-payloads', 'free-media', 'report-attachments'];
 
 /// Hesabın **bulut** tarafını siler: storage objeleri, R2 objeleri ve
 /// `auth.users` satırı (public şemadaki her şey FK cascade ile peşinden gider).

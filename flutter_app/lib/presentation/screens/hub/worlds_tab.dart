@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../widgets/content_source_row.dart';
 import '../../../application/services/pending_write_buffer.dart';
 import '../../../application/providers/account_gate.dart';
 import '../../../application/providers/campaign_provider.dart';
@@ -1039,6 +1040,7 @@ Future<void> showWorldSettingsDialog(
                 SaveInfoSection(
                   localUpdatedAt: localUpdatedAt,
                 ),
+                ContentSourceRow(itemType: 'world', localId: worldId),
                 // K6: a free template never goes to the marketplace.
                 if (!readOnly && schemaMap?['freeRootId'] == null) ...[
                   const SizedBox(height: 12),

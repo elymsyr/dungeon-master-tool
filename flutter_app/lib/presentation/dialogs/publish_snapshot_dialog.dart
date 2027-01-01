@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../widgets/moderation_menu.dart';
 import '../../application/providers/marketplace_listing_provider.dart';
 import '../../application/services/publish_media_pinner.dart';
-import '../../core/utils/error_format.dart';
 import '../../core/utils/world_languages.dart';
 import '../../domain/entities/marketplace_listing.dart';
 import '../l10n/app_localizations.dart';
@@ -78,6 +78,8 @@ class _PublishSnapshotDialogState
     super.dispose();
   }
 
+  String? _error;
+
   Future<void> _publish() async {
     final l10n = L10n.of(context)!;
     final missing = <String>[];
@@ -93,7 +95,10 @@ class _PublishSnapshotDialogState
       );
       return;
     }
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       final listing = await ref
           .read(marketplaceListingNotifierProvider.notifier)
@@ -115,16 +120,13 @@ class _PublishSnapshotDialogState
       Navigator.pop(context, listing);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            e is PublishMediaPinFailure
-                ? l10n.publishDialogMediaPinFailed(e.count)
-                : l10n.publishDialogFailed(formatError(e)),
-          ),
-        ),
-      );
-      setState(() => _busy = false);
+      // Pencerenin içinde: snackbar diyaloğun arkasında kalıyor.
+      setState(() {
+        _busy = false;
+        _error = e is PublishMediaPinFailure
+            ? l10n.publishDialogMediaPinFailed(e.count)
+            : l10n.publishDialogFailed(moderationErrorText(l10n, e));
+      });
     }
   }
 
@@ -195,6 +197,15 @@ class _PublishSnapshotDialogState
                 hint: l10n.publishDialogTagsHint,
                 onChanged: (v) => setState(() => _tags = v),
               ),
+              const SizedBox(height: 10),
+              if (_error != null) ...[
+                Text(
+                  _error!,
+                  style: TextStyle(fontSize: 12, color: palette.dangerBtnBg),
+                ),
+                const SizedBox(height: 10),
+              ],
+              const CommunityRulesNote(),
               const SizedBox(height: 10),
               _MatureContentCheckbox(
                 value: _matureContent,

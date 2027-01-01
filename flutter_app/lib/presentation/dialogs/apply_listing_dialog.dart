@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../widgets/moderation_menu.dart';
 import '../../application/providers/social_providers.dart';
 import '../../domain/entities/game_listing.dart';
 import '../l10n/app_localizations.dart';
@@ -63,11 +64,18 @@ class _ApplyListingDialogState extends ConsumerState<ApplyListingDialog> {
               ? null
               : () async {
                   final navigator = Navigator.of(context);
+                  final messenger = ScaffoldMessenger.of(context);
                   final ok = await ref.read(listingApplicationProvider.notifier).apply(
                         listingId: widget.listing.id,
                         message: _ctrl.text.trim(),
                       );
                   if (!mounted) return;
+                  final error = ref.read(listingApplicationProvider).error;
+                  if (!ok && error != null) {
+                    messenger.showSnackBar(SnackBar(
+                        content: Text(moderationErrorText(l10n, error))));
+                    return;
+                  }
                   navigator.pop(ok);
                 },
           child: Text(l10n.listingApply),

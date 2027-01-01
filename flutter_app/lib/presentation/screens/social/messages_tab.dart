@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../application/providers/moderation_provider.dart';
+import '../../widgets/moderation_menu.dart';
+import '../../../data/datasources/remote/moderation_remote_ds.dart';
 import '../../../application/providers/auth_provider.dart';
 import '../../../application/providers/follows_provider.dart';
 import '../../../application/providers/social_providers.dart';
@@ -1157,7 +1160,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ],
           ),
         ),
-        actions: const [],
+        actions: [
+          if (!widget.conversation.isGroup)
+            if (_dmOtherId(widget.conversation, widget.myUserId)
+                case final other?)
+              ModerationMenuButton(
+                target: ReportTarget.profile,
+                targetId: other,
+                ownerId: other,
+                ownerName: title,
+              ),
+        ],
       ),
       body: OfflineGuard(
         child: Center(
@@ -1285,7 +1298,7 @@ class _DateSeparator extends StatelessWidget {
   }
 }
 
-class _MessageBubble extends StatelessWidget {
+class _MessageBubble extends ConsumerWidget {
   final ChatMessage message;
   final bool mine;
   final bool showAuthor;
@@ -1299,8 +1312,32 @@ class _MessageBubble extends StatelessWidget {
     required this.bottomTight,
   });
 
+  /// Başkasının mesajında uzun basış / sağ tık: şikâyet et ya da engelle.
+  Future<void> _moderate(
+      BuildContext context, WidgetRef ref, Offset at) async {
+    final blocked = ref
+            .read(blockedUsersProvider)
+            .valueOrNull
+            ?.containsKey(message.authorId) ??
+        false;
+    final report = await showMenu<bool>(
+      context: context,
+      position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx, at.dy),
+      items: moderationMenuItems(L10n.of(context)!, blocked: blocked),
+    );
+    if (report == null || !context.mounted) return;
+    if (report) {
+      await showReportDialog(context, ref,
+          target: ReportTarget.message, targetId: message.id);
+    } else {
+      await toggleUserBlock(context, ref,
+          userId: message.authorId!,
+          username: message.authorUsername ?? '?');
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final bubbleRadius = palette.cbr;
 
@@ -1374,7 +1411,17 @@ class _MessageBubble extends StatelessWidget {
                   ),
                 ),
               ),
-            bubble,
+            // authorId null: silinmiş hesap.
+            if (mine || message.authorId == null)
+              bubble
+            else
+              GestureDetector(
+                onLongPressStart: (d) =>
+                    _moderate(context, ref, d.globalPosition),
+                onSecondaryTapDown: (d) =>
+                    _moderate(context, ref, d.globalPosition),
+                child: bubble,
+              ),
           ],
         ),
       ),

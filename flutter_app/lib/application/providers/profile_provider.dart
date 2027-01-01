@@ -8,6 +8,7 @@ import '../../core/utils/error_format.dart';
 import '../../data/datasources/remote/profiles_remote_ds.dart';
 import '../../domain/entities/user_profile.dart';
 import 'auth_provider.dart';
+import 'moderation_provider.dart';
 import 'connectivity_provider.dart';
 
 /// Singleton remote DS.
@@ -52,13 +53,15 @@ final profileByIdProvider =
 final profileSearchProvider =
     FutureProvider.family<List<UserProfile>, String>((ref, query) async {
   if (!SupabaseConfig.isConfigured || query.trim().length < 2) return const [];
-  return cachedFetch(
+  final blocked = await ref.watch(blockedUsersProvider.future);
+  final users = await cachedFetch(
     ref: ref,
     cacheKey: 'profileSearch:${query.trim().toLowerCase()}',
     ttl: const Duration(minutes: 5),
     fetch: () => guardedNetwork(
         ref, () => ref.read(profilesRemoteDsProvider).search(query)),
   );
+  return [...users.where((u) => !blocked.containsKey(u.userId))];
 });
 
 /// Profil düzenleme + oluşturma için state-machine notifier.
