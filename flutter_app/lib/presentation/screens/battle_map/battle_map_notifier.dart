@@ -422,6 +422,10 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
   /// Color for new pen strokes, AoE templates and rect/line/text shapes.
   final ValueNotifier<Color> drawColor = ValueNotifier<Color>(kPenColors.first);
 
+  /// Colour of the next free map.
+  final ValueNotifier<Color> freeMapColor =
+      ValueNotifier<Color>(const Color(0xFF8D6E63));
+
   /// Movement trails by token, least recently moved first (not persisted;
   /// broadcast to the players as `BattleMapSnapshot.trails`). Moving a token
   /// again continues its trail; the screen clears them all on a new round.
@@ -672,6 +676,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     strokeTick.dispose();
     shapeTick.dispose();
     drawColor.dispose();
+    freeMapColor.dispose();
     tokenMoves.dispose();
     undoCount.dispose();
     imageTick.dispose();
@@ -1349,6 +1354,29 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
       removedRef: oldRef,
       flushPrefix: 'settings:',
     ));
+  }
+
+  /// A map that is one flat colour. Baked into a picture like any other map,
+  /// so players, sync and export need nothing new.
+  Future<void> applyFreeMap(BuildContext context) async {
+    const side = 2048;
+    final color = freeMapColor.value;
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawColor(color, BlendMode.src);
+    final image = await recorder.endRecording().toImage(side, side);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    if (png == null || !context.mounted) return;
+    final dir = await Directory.systemTemp.createTemp('dmt_map_');
+    // Named by colour: a file of the same name is taken to be the same one.
+    final tmp = File(
+        '${dir.path}/free_map_${color.toARGB32().toRadixString(16)}.png');
+    await tmp.writeAsBytes(png.buffer.asUint8List());
+    if (!context.mounted) return;
+    await applyMapImage(context, tmp.path);
+    if (mounted && state.mapPath != tmp.path) {
+      unawaited(dir.delete(recursive: true));
+    }
   }
 
   /// Opens a Universal VTT file: its picture becomes the map and the grid is
