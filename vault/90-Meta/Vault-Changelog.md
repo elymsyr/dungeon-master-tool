@@ -1586,3 +1586,4 @@ Kullanıcı gözlemi: "elle oluşturulan karakterde Resolved Grants alanı hiç 
 - 2027-01-01 Battle Map: empty DM canvas uses the theme's `canvasBg` (`BattleMapState.isBare`); light themes give event-log lines a floating surface; saved battle list has a heading; combat menu rows match the Add menu.
 - 2027-01-01 — Moderasyon: şikâyet, engelleme, kelime süzgeci, indirilen içerikte yükleyen satırı, admin Complaints sekmesi (migration 135). [[migrations-moderation]]
 - 2027-01-01 — Şikâyete fotoğraf ekleme ve yapıştırma (migration 135, `report-attachments`, `pasteboard`). [[migrations-moderation]]
+- 2027-01-01 — Online yayın: sisli battle map oyuncuya tek resim olarak gidiyor (`player_map.dart`, `fog_render.dart`). [[player_map]]

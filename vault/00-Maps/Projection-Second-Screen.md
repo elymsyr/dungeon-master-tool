@@ -15,6 +15,7 @@ tags: [moc]
 - [[projection_output_window]] — `desktop_multi_window` backend. See [[Multi-Window-IPC]].
 - [[projection_output_screencast]] — OS Presentation API. See [[Screencast-Presentation-API]].
 - [[projection_output_online]] — online second-screen via Supabase.
+- [[player_map]] — sisli haritanın online oyuncuya giden tek resimlik kopyası.
 - [[projection_ipc]] — DM ↔ player sub-window IPC bridge.
 - [[battle_map_snapshot_builder]] — serialize battle-map state for projection.
 - [[entity_snapshot_builder]] — visible-entity computation (fog rules). See [[Fog-of-War-and-Visibility]].

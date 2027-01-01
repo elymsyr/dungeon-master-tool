@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 
-import 'package:dungeon_master_tool/presentation/screens/player_window/views/battle_map_projection_view.dart';
+import 'package:dungeon_master_tool/presentation/screens/battle_map/render/fog_render.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

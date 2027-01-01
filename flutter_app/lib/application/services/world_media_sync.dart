@@ -267,6 +267,10 @@ class WorldMediaSync {
         : null;
   }
 
+  /// Hiçbir satırda durmayan ama hâlâ kullanılan medya (oyuncuya yayındaki
+  /// sisli harita, `PlayerMapPublisher`): [prune] bunlara dokunmaz.
+  final Set<String> pinned = {};
+
   /// Artık hiçbir satırın anmadığı medyayı buluttan siler — kotayı
   /// doldurmasın. [keep] kapsamın bütün satırlarındaki sha'lar. Yanlış silme
   /// kendiliğinden düzelir: hâlâ anılan sha bir sonraki turda yeniden yüklenir.
@@ -279,6 +283,7 @@ class WorldMediaSync {
     final victims = <String>[
       for (final r in await _rows(scope, id, 'sha256, created_at'))
         if (!keep.contains(r['sha256']) &&
+            !pinned.contains(r['sha256']) &&
             (DateTime.tryParse('${r['created_at']}')?.isBefore(cutoff) ??
                 false))
           r['sha256'] as String,
