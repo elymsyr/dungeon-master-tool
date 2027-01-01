@@ -15,6 +15,7 @@ import '../../../application/providers/projection_provider.dart';
 import '../../../application/services/asset_ref_resolver.dart';
 import '../../../application/services/map_image_upload.dart';
 import '../../../application/services/pending_write_buffer.dart';
+import '../../../application/services/uvtt_import.dart';
 import '../../../domain/entities/entity.dart';
 import '../../../domain/entities/projection/battle_map_snapshot.dart';
 import '../../../domain/entities/projection/projection_item.dart';
@@ -1348,6 +1349,28 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
       removedRef: oldRef,
       flushPrefix: 'settings:',
     ));
+  }
+
+  /// Opens a Universal VTT file: its picture becomes the map and the grid is
+  /// laid on its squares. With [add] only the picture is combined with the
+  /// current map. Throws when the file cannot be read.
+  Future<void> openUvttMap(BuildContext context, String path,
+      {bool add = false}) async {
+    final uvtt = await importUvtt(path);
+    final dir = File(uvtt.imagePath).parent;
+    if (!context.mounted) return;
+    if (add && state.backgroundImage != null) {
+      await addMapImage(context, uvtt.imagePath);
+    } else {
+      await applyMapImage(context, uvtt.imagePath);
+      if (!mounted) return;
+      _applyGrid(uvtt.cell, Offset(uvtt.offsetX, uvtt.offsetY));
+      setGridVisible(true);
+    }
+    // Outside a world the map keeps pointing at the temp file.
+    if (mounted && state.mapPath != uvtt.imagePath) {
+      unawaited(dir.delete(recursive: true));
+    }
   }
 
   /// Combines another map with the current one: the DM places it in

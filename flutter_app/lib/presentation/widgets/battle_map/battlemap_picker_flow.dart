@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../application/providers/entity_provider.dart';
 import '../../../domain/entities/entity.dart';
 import '../../../domain/services/free_encounter.dart';
+import '../../../domain/services/uvtt_map.dart';
 import '../../../domain/value_objects/asset_ref.dart';
 import '../../dialogs/entity_selector_dialog.dart';
 import '../../screens/battle_map/battle_map_notifier.dart';
@@ -80,12 +83,28 @@ Future<void> openBattlemapPicker(
   if (source == null || !context.mounted) return;
 
   if (source == _PickerSource.device) {
+    // Android and iOS grey out extensions they have no MIME type for, which
+    // covers every Universal VTT one.
+    final mobile = Platform.isAndroid || Platform.isIOS;
+    const images = ['png', 'jpg', 'jpeg', 'bmp', 'webp'];
     final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['png', 'jpg', 'jpeg', 'bmp', 'webp'],
+      type: mobile ? FileType.any : FileType.custom,
+      allowedExtensions: mobile ? null : [...images, ...kUvttExtensions],
     );
     final path = result?.files.single.path;
     if (path == null || !context.mounted) return;
+    if (isUvttPath(path) ||
+        !images.contains(path.split('.').last.toLowerCase())) {
+      final messenger = ScaffoldMessenger.of(context);
+      final invalid = L10n.of(context)!.bmUvttInvalid;
+      try {
+        await notifier.openUvttMap(context, path, add: add);
+      } catch (e) {
+        debugPrint('openUvttMap $path: $e');
+        messenger.showSnackBar(SnackBar(content: Text(invalid)));
+      }
+      return;
+    }
     await (add ? notifier.addMapImage : notifier.applyMapImage)(context, path);
     return;
   }

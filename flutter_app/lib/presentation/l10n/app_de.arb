@@ -1916,6 +1916,7 @@
   "bmPickFromDevice": "Vom Gerät",
   "bmPickFromLocations": "Aus Orts-Kampfkarten",
   "bmNoLocationMaps": "Keine Orte mit Kampfkarten",
+  "bmUvttInvalid": "Diese Kartendatei konnte nicht gelesen werden",
   "bmChooseMap": "Kampfkarte wählen",
   "bmDrawToolsTooltip": "Zeichenwerkzeuge — Lineal / AoE / Formen",
   "charAddTooltip": "Charakter hinzufügen",

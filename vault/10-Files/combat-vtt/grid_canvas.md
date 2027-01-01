@@ -27,7 +27,7 @@ tags: [file]
 
 ## Dependencies & Links
 - Depends on: [[combat_provider]], [[fog_externalizer]]
-- Used by: [[battle_map_snapshot_builder]], [[battle_map_snapshot]], [[projection_output]]
+- Used by: [[battle_map_snapshot_builder]], [[battle_map_snapshot]], [[projection_output]], [[uvtt_import]] (grid from file)
 - Domain map: [[Combat-and-VTT]]
 - System flow: [[Fog-of-War-and-Visibility]]
 - Spec / reference: [[SRD-5.2.1]]

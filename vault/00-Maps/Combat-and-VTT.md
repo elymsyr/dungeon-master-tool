@@ -17,6 +17,7 @@ tags: [moc]
 - [[combat_dao]] — encounters / combatants / conditions persistence.
 - [[fog_externalizer]] — fog-of-war serialization for projection. See [[Fog-of-War-and-Visibility]].
 - [[map_data]] — grid, grid size, background image entity.
+- [[uvtt_import]] — Universal VTT (`.dd2vtt`/`.uvtt`/`.df2vtt`) opened as map + grid.
 - [[world_map_data_dao]] — save/load map grids.
 - [[map_pins_dao]] — pinned markers/labels.
 - [[grid_canvas]] — grid render + token placement widget; grid alignment, placed pictures ("Map images" cards), undo.
