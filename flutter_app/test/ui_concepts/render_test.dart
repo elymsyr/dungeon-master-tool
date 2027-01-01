@@ -3,6 +3,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:dungeon_master_tool/domain/entities/schema/field_schema.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'book.dart';
 import 'data.dart';
+import 'fields.dart';
 import 'gallery.dart';
 import 'goblin.dart';
 import 'table.dart';
@@ -85,6 +87,46 @@ void main() {
         File('$shots/$key.png').writeAsBytesSync(png!.buffer.asUint8List());
       });
       debugDisableShadows = true;
+    });
+  }
+
+  for (final (key, skin) in [
+    ('stress-a', () => Skin.book(bookThemes.first)),
+    ('stress-c', () => Skin.gallery(galleryThemes.first)),
+  ]) {
+    testWidgets(key, (t) async {
+      // Every field type the app has is on the card exactly once.
+      final listed = [for (final g in groups.values) ...g];
+      expect(listed.toSet(), FieldType.values.toSet());
+      expect(listed.length, FieldType.values.length);
+      await t.runAsync(_fonts);
+      t.view.physicalSize = const Size(780, 8000);
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(const MaterialApp(home: SizedBox()));
+      final context = t.element(find.byType(SizedBox).first);
+      await t.runAsync(() async {
+        for (final name in images) {
+          await precacheImage(art(name), context);
+        }
+      });
+      final boundary = GlobalKey();
+      await t.pumpWidget(MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Material(
+          child: SingleChildScrollView(
+            child: RepaintBoundary(
+                key: boundary, child: StressCard(skin(), key.endsWith('a') ? 'A1' : 'C1')),
+          ),
+        ),
+      ));
+      await t.pumpAndSettle();
+      await t.runAsync(() async {
+        final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final image = await render.toImage(pixelRatio: 2);
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        File('$shots/$key.png').writeAsBytesSync(png!.buffer.asUint8List());
+      });
     });
   }
 }
