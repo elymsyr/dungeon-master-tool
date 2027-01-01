@@ -360,8 +360,11 @@ ThemeData buildThemeData(
   // Explicit ColorScheme — colorSchemeSeed yerine manual tanım
   final colorScheme = ColorScheme(
     brightness: brightness,
-    primary: palette.primaryBtnBg,
-    onPrimary: palette.primaryBtnText,
+    // Ticks, sliders and links take it, so it has to show on the page.
+    primary: classic ? palette.primaryBtnBg : palette.accentInk,
+    onPrimary: classic
+        ? palette.primaryBtnText
+        : inkOn(palette.accentInk),
     secondary: palette.featureCardAccent,
     onSecondary: palette.tabActiveText,
     error: palette.dangerBtnBg,
@@ -380,7 +383,10 @@ ThemeData buildThemeData(
         isDark && palette.featureCardAccent.computeLuminance() > 0.3
             ? palette.tabActiveText
             : null,
-    outline: palette.sidebarDivider,
+    // Small captions use it as ink; the styled layouts need it readable.
+    outline: palette.isStyled
+        ? palette.sidebarLabelSecondary
+        : palette.sidebarDivider,
   );
 
   final base = ThemeData(

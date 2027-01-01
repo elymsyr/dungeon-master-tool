@@ -46,6 +46,7 @@ import '../../utils/external_link.dart';
 import '../dispose_on_unmount.dart';
 import 'field_card.dart';
 import '../styled/card_page.dart';
+import '../styled/link_list.dart';
 import '../styled/kit.dart';
 
 /// Resolve a relation field value to an entity UUID. Handles three formats
@@ -592,14 +593,14 @@ class FieldWidgetFactory {
 /// Unified field row: fixed-width bold label on left, value/input on right.
 /// Keeps every scalar field aligned at the same baseline. Always renders even
 /// when the value is empty.
-class _LabeledFieldRow extends StatelessWidget {
+class LabeledFieldRow extends StatelessWidget {
   final String label;
   final Widget child;
   final CrossAxisAlignment alignment;
 
   static const double labelWidth = 140;
 
-  const _LabeledFieldRow({
+  const LabeledFieldRow({
     required this.label,
     required this.child,
     this.alignment = CrossAxisAlignment.center,
@@ -608,6 +609,34 @@ class _LabeledFieldRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>();
+    if (palette != null && palette.isStyled) {
+      return Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: alignment,
+          children: [
+            Expanded(
+              flex: 2,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: palette.uiFont,
+                    fontSize: palette.isBook ? 15.5 : 13.5,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                    color: palette.sidebarLabelSecondary,
+                  ),
+                ),
+              ),
+            ),
+            Expanded(flex: 3, child: child),
+          ],
+        ),
+      );
+    }
     // Telefonda 140px label dar ekranda input'a az yer bırakıyor — kıs.
     final w = isPhone(context) ? 104.0 : labelWidth;
     return Padding(
@@ -648,10 +677,22 @@ TextStyle _readingStyle(DmToolColors? p, Color ink) =>
     ? TextStyle(fontSize: 13, color: ink)
     : TextStyle(fontSize: p.isBook ? 17 : 15, height: 1.42, color: ink);
 
+/// Dense in the classic layout; tall enough for a thumb in the styled ones.
+InputDecoration _fieldInput(BuildContext context) => InputDecoration(
+  isDense: true,
+  contentPadding: _isStyled(context)
+      ? const EdgeInsets.symmetric(horizontal: 12, vertical: 12)
+      : const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+);
+
 TextStyle _fieldValueStyle(BuildContext context) {
   final palette = Theme.of(context).extension<DmToolColors>();
   return TextStyle(
-    fontSize: 13,
+    fontSize: palette == null || !palette.isStyled
+        ? 13
+        : palette.isBook
+        ? 17
+        : 15,
     color: palette?.srdInk ?? Theme.of(context).colorScheme.onSurface,
   );
 }
@@ -753,7 +794,7 @@ int _clampInt(int v, num? min, num? max) {
 /// Int fields that render as a row of N checkbox pips rather than a textbox.
 /// Death saves and heroic inspiration are 0..3 counters that read more
 /// naturally as pips on a character sheet.
-bool _isPipCounterKey(String key) =>
+bool isPipCounterKey(String key) =>
     key == 'death_saves_successes' ||
     key == 'death_saves_failures' ||
     key == 'heroic_inspiration';
@@ -780,6 +821,7 @@ class _PipCounter extends StatelessWidget {
         palette?.featureCardBorder ?? Theme.of(context).colorScheme.outline;
     final borderRadius = palette?.cbr ?? BorderRadius.circular(4);
     final clamped = count.clamp(0, max);
+    final styled = palette != null && palette.isStyled;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -796,8 +838,8 @@ class _PipCounter extends StatelessWidget {
               },
               borderRadius: borderRadius,
               child: Container(
-                width: 18,
-                height: 18,
+                width: styled ? 26 : 18,
+                height: styled ? 26 : 18,
                 decoration: BoxDecoration(
                   color: i < clamped ? fillColor : Colors.transparent,
                   border: Border.all(
@@ -860,7 +902,7 @@ class _TextFieldWidgetState extends State<_TextFieldWidget> {
   Widget build(BuildContext context) {
     final text = widget.value?.toString() ?? '';
     if (widget.readOnly && text.isEmpty) return const SizedBox.shrink();
-    return _LabeledFieldRow(
+    return LabeledFieldRow(
       label: widget.schema.label,
       child: widget.readOnly
           ? Text(text, style: _fieldValueStyle(context))
@@ -1171,16 +1213,21 @@ class _IntegerFieldWidgetState extends State<_IntegerFieldWidget> {
     // index; tapping the currently-filled top pip clears one. Always
     // tappable — view-mode taps are valid mid-session updates (death
     // saves, inspiration charges).
-    if (_isPipCounterKey(widget.schema.fieldKey)) {
+    if (isPipCounterKey(widget.schema.fieldKey)) {
       final maxPips =
           widget.schema.validation.maxValue?.toInt() ?? 3;
       final current = int.tryParse(raw?.toString() ?? '') ?? 0;
-      return _LabeledFieldRow(
+      return LabeledFieldRow(
         label: widget.schema.label,
-        child: _PipCounter(
-          count: current,
-          max: maxPips,
-          onChanged: (v) => widget.onChanged(v),
+        child: Align(
+          alignment: _isStyled(context)
+              ? Alignment.centerRight
+              : Alignment.centerLeft,
+          child: _PipCounter(
+            count: current,
+            max: maxPips,
+            onChanged: (v) => widget.onChanged(v),
+          ),
         ),
       );
     }
@@ -1195,10 +1242,7 @@ class _IntegerFieldWidgetState extends State<_IntegerFieldWidget> {
             controller: _controller,
             keyboardType: TextInputType.number,
             style: _fieldValueStyle(context),
-            decoration: const InputDecoration(
-              isDense: true,
-              contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-            ),
+            decoration: _fieldInput(context),
             onChanged: (v) => widget.onChanged(int.tryParse(v) ?? 0),
           );
 
@@ -1217,7 +1261,7 @@ class _IntegerFieldWidgetState extends State<_IntegerFieldWidget> {
           )
         : valueChild;
 
-    return _LabeledFieldRow(label: widget.schema.label, child: child);
+    return LabeledFieldRow(label: widget.schema.label, child: child);
   }
 }
 
@@ -1376,7 +1420,7 @@ class _ExtraHpFieldWidgetState extends State<_ExtraHpFieldWidget> {
             ),
             onFieldSubmitted: _applyDelta,
           );
-    return _LabeledFieldRow(label: widget.schema.label, child: child);
+    return LabeledFieldRow(label: widget.schema.label, child: child);
   }
 }
 
@@ -1402,7 +1446,7 @@ class _EnumFieldWidget extends StatelessWidget {
 
     if (readOnly && !hasValue) return const SizedBox.shrink();
 
-    return _LabeledFieldRow(
+    return LabeledFieldRow(
       label: schema.label,
       child: readOnly
           ? Text(currentVal!, style: _fieldValueStyle(context))
@@ -1412,13 +1456,7 @@ class _EnumFieldWidget extends StatelessWidget {
               isExpanded: true,
               iconSize: 18,
               style: _fieldValueStyle(context),
-              decoration: const InputDecoration(
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 4,
-                  vertical: 4,
-                ),
-              ),
+              decoration: _fieldInput(context),
               items: options
                   .map(
                     (o) => DropdownMenuItem(
@@ -1460,13 +1498,13 @@ class _EnumListFieldWidget extends StatelessWidget {
 
     if (readOnly) {
       if (selected.isEmpty) return const SizedBox.shrink();
-      return _LabeledFieldRow(
+      return LabeledFieldRow(
         label: schema.label,
         child: Text(selected.join(', '), style: _fieldValueStyle(context)),
       );
     }
 
-    return _LabeledFieldRow(
+    return LabeledFieldRow(
       label: schema.label,
       alignment: CrossAxisAlignment.start,
       child: Wrap(
@@ -1537,7 +1575,7 @@ class _RelationFieldWidget extends StatelessWidget {
     // raw entity id — hide the row when the linked entity isn't present.
     if (readOnly && linkedEntity == null) return const SizedBox.shrink();
 
-    return _LabeledFieldRow(
+    return LabeledFieldRow(
       label: schema.label,
       child: Row(
         children: [
@@ -2406,6 +2444,56 @@ class _ReferenceListFieldWidgetState extends State<_ReferenceListFieldWidget> {
     return name.contains('shield') ? 'shield' : 'body';
   }
 
+  Future<void> _addItems(
+    BuildContext context,
+    List<Map<String, dynamic>> items,
+    bool showEquip,
+  ) async {
+    if (ref == null) return;
+    final existingIds = items
+        .map((e) => e['id']?.toString() ?? '')
+        .toList();
+    final result = await showEntitySelectorDialog(
+      context: context,
+      ref: ref!,
+      allowedTypes: schema.validation.allowedTypes,
+      multiSelect: true,
+      excludeIds: existingIds,
+      includeBuiltinSrd: true,
+      extraEntities:
+          widget.entities?.values.toList() ?? const [],
+      contextFields: widget.entityFields,
+    );
+    if (result != null) {
+      for (final id in result) {
+        items.add({
+          'id': id,
+          'equipped': false,
+          'source': 'manual',
+        });
+      }
+      onChanged(_serializeItems(items, showEquip));
+    }
+  }
+
+  /// Flips the equipped or prepared mark of row [i].
+  void _toggleEquip(List<Map<String, dynamic>> items, int i, bool showEquip) {
+    final on = items[i]['equipped'] == true;
+    // SRD: one suit of armor + one shield at a time. Equipping an armor
+    // auto-unequips any other equipped armor in the same slot.
+    final slot = on ? null : _armorSlot(items[i]['id']?.toString() ?? '');
+    if (slot != null) {
+      for (var j = 0; j < items.length; j++) {
+        if (j == i || items[j]['equipped'] != true) continue;
+        if (_armorSlot(items[j]['id']?.toString() ?? '') == slot) {
+          items[j] = {...items[j], 'equipped': false};
+        }
+      }
+    }
+    items[i] = {...items[i], 'equipped': !on};
+    onChanged(_serializeItems(items, showEquip));
+  }
+
   @override
   Widget build(BuildContext context) {
     // Değer iki formatta olabilir:
@@ -2478,6 +2566,65 @@ class _ReferenceListFieldWidgetState extends State<_ReferenceListFieldWidget> {
       );
     }
 
+    if (_isStyled(context)) {
+      final spells = schema.fieldKey == 'spells_known';
+      final l10n = L10n.of(context)!;
+      return StyledLinkList(
+        label: schema.label,
+        onAdd: readOnly ? null : () => _addItems(context, items, showEquip),
+        entries: [
+          for (final d in displayEntries)
+            if (!readOnly ||
+                (entities?.containsKey(d.item['id']?.toString()) ?? false))
+              () {
+                final id = d.item['id']?.toString() ?? '';
+                final e = entities?[id];
+                final on = d.item['equipped'] == true;
+                return LinkRow(
+                  name: d.count > 1
+                      ? '${_resolveEntityName(id)} (×${d.count})'
+                      : _resolveEntityName(id),
+                  note: e == null
+                      ? ''
+                      : widget.captions?[id] ?? _relationSubtitle(e) ?? '',
+                  text: e == null || noDesc.contains(e.categorySlug)
+                      ? ''
+                      : e.description,
+                  onTap: ref == null || e == null
+                      ? null
+                      : () => _navigateToEntity(context, ref!, id, panelId),
+                  onLongPress: entityPreviewHandler(
+                    context,
+                    ref,
+                    id,
+                    entities,
+                  ),
+                  mark: !showEquip
+                      ? null
+                      : spells
+                      ? (on ? Icons.bookmark : Icons.bookmark_border)
+                      : (on ? Icons.check_circle : Icons.circle_outlined),
+                  marked: on,
+                  markTip: !showEquip
+                      ? ''
+                      : spells
+                      ? (on ? l10n.lblPrepared : l10n.lblNotPrepared)
+                      : (on ? l10n.lblEquipped : l10n.lblNotEquipped),
+                  onMark: !showEquip
+                      ? null
+                      : () => _toggleEquip(items, d.origIndex, showEquip),
+                  onRemove: readOnly
+                      ? null
+                      : () {
+                          items.removeAt(d.origIndex);
+                          onChanged(_serializeItems(items, showEquip));
+                        },
+                );
+              }(),
+        ],
+      );
+    }
+
     return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
@@ -2513,33 +2660,7 @@ class _ReferenceListFieldWidgetState extends State<_ReferenceListFieldWidget> {
                 if (!readOnly)
                   IconButton(
                     icon: const Icon(Icons.add, size: 18),
-                    onPressed: () async {
-                      if (ref == null) return;
-                      final existingIds = items
-                          .map((e) => e['id']?.toString() ?? '')
-                          .toList();
-                      final result = await showEntitySelectorDialog(
-                        context: context,
-                        ref: ref!,
-                        allowedTypes: schema.validation.allowedTypes,
-                        multiSelect: true,
-                        excludeIds: existingIds,
-                        includeBuiltinSrd: true,
-                        extraEntities:
-                            widget.entities?.values.toList() ?? const [],
-                        contextFields: widget.entityFields,
-                      );
-                      if (result != null) {
-                        for (final id in result) {
-                          items.add({
-                            'id': id,
-                            'equipped': false,
-                            'source': 'manual',
-                          });
-                        }
-                        onChanged(_serializeItems(items, showEquip));
-                      }
-                    },
+                    onPressed: () => _addItems(context, items, showEquip),
                     visualDensity: VisualDensity.compact,
                   ),
               ],
@@ -2609,37 +2730,8 @@ class _ReferenceListFieldWidgetState extends State<_ReferenceListFieldWidget> {
                                   : (isEquipped ? L10n.of(context)!.lblEquipped : L10n.of(context)!.lblNotEquipped),
                               // Equip/prepare flag toggles independent of edit
                               // mode — players juggle these mid-session.
-                              onPressed: () {
-                                // SRD: one suit of armor + one shield at a
-                                // time. Equipping an armor auto-unequips any
-                                // other equipped armor in the same slot.
-                                if (!isEquipped) {
-                                  final slot = _armorSlot(itemId);
-                                  if (slot != null) {
-                                    for (var j = 0; j < items.length; j++) {
-                                      if (j == i) continue;
-                                      if (items[j]['equipped'] == true &&
-                                          _armorSlot(
-                                                items[j]['id']?.toString() ??
-                                                    '',
-                                              ) ==
-                                              slot) {
-                                        items[j] = {
-                                          ...items[j],
-                                          'equipped': false,
-                                        };
-                                      }
-                                    }
-                                  }
-                                }
-                                items[i] = {
-                                  ...item,
-                                  'equipped': !isEquipped,
-                                };
-                                onChanged(
-                                  _serializeItems(items, showEquip),
-                                );
-                              },
+                              onPressed: () =>
+                                  _toggleEquip(items, i, showEquip),
                               visualDensity: VisualDensity.compact,
                               padding: EdgeInsets.zero,
                             ),
@@ -2887,7 +2979,7 @@ class _InlineRelationListFieldWidget extends StatelessWidget {
         // possible (rather than showing an empty value).
         if (ids.isEmpty) return const SizedBox.shrink();
       }
-      return _LabeledFieldRow(
+      return LabeledFieldRow(
         label: schema.label,
         alignment: CrossAxisAlignment.start,
         child: Wrap(
@@ -2921,7 +3013,7 @@ class _InlineRelationListFieldWidget extends StatelessWidget {
       );
     }
 
-    return _LabeledFieldRow(
+    return LabeledFieldRow(
       label: schema.label,
       alignment: CrossAxisAlignment.start,
       child: Wrap(
@@ -2990,7 +3082,7 @@ class _BooleanFieldWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final checked = value == true;
     if (readOnly && !checked) return const SizedBox.shrink();
-    return _LabeledFieldRow(
+    return LabeledFieldRow(
       label: schema.label,
       child: Align(
         alignment: Alignment.centerLeft,
@@ -4340,7 +4432,7 @@ class _TagListFieldWidget extends StatelessWidget {
 
     if (readOnly && tags.isEmpty) return const SizedBox.shrink();
 
-    return _LabeledFieldRow(
+    return LabeledFieldRow(
       label: schema.label,
       alignment: CrossAxisAlignment.start,
       child: Wrap(
@@ -4437,7 +4529,7 @@ class _DateFieldWidget extends StatelessWidget {
 
     if (readOnly && !hasValue) return const SizedBox.shrink();
 
-    return _LabeledFieldRow(
+    return LabeledFieldRow(
       label: schema.label,
       child: Row(
         children: [

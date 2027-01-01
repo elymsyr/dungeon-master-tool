@@ -29,7 +29,7 @@ class DiceSeal extends StatelessWidget {
     final bg = p.isBook
         ? p.readable(p.srdHeadingRed, on: p.bindingBg, ratio: 2.2)
         : p.tabActiveText;
-    final ink = bg.computeLuminance() < 0.4 ? Colors.white : Colors.black;
+    final ink = inkOn(bg);
     return DiceFab(
       builder: (open) => Tooltip(
         message: L10n.of(context)!.diceRollerTooltip,

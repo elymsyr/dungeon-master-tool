@@ -420,7 +420,7 @@ class _StyledChaptersState extends State<StyledChapters> {
     final fill = p.isBook
         ? p.readable(p.srdHeadingRed, on: bg, ratio: 2.2)
         : p.tabActiveText;
-    final onFill = fill.computeLuminance() < 0.4 ? Colors.white : Colors.black;
+    final onFill = inkOn(fill);
     return Material(
       color: bg,
       child: SafeArea(

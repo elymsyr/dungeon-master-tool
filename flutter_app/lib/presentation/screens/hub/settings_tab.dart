@@ -19,6 +19,8 @@ import '../../../core/utils/screen_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../theme/palettes.dart';
+import '../../widgets/styled/kit.dart';
+import '../../widgets/styled/option_row.dart';
 import '../../widgets/theme_pickers.dart';
 import '../../widgets/dice/dice_roll_view.dart';
 
@@ -61,22 +63,31 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     final phone = isPhone(context);
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.fromLTRB(
+        palette.isStyled ? pageMargin(context) : 24,
+        24,
+        palette.isStyled ? pageMargin(context) : 24,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: BoxConstraints(maxWidth: palette.isStyled ? 720 : 600),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (palette.isStyled) ...[
+                StyledTitle(l10n.tabSettings),
+                const SizedBox(height: 20),
+              ],
               // --- STYLE, COLOURS, CORNERS ---
               const ThemePickers(),
 
               const SizedBox(height: 32),
 
               // --- DICE THEME ---
-              Text(l10n.lblDiceTheme, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: palette.tabActiveText)),
+              SettingsHeading(l10n.lblDiceTheme),
               const SizedBox(height: 12),
               Builder(builder: (context) {
                 final diceTheme = ref.watch(uiStateProvider.select((s) => s.diceTheme));
@@ -93,8 +104,20 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               const SizedBox(height: 32),
 
               // --- LANGUAGE ---
-              Text(l10n.lblLanguage, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: palette.tabActiveText)),
+              SettingsHeading(l10n.lblLanguage),
               const SizedBox(height: 12),
+              if (palette.isStyled)
+                _pills(
+                  const {
+                    'en': 'English',
+                    'tr': 'Türkçe',
+                    'de': 'Deutsch',
+                    'fr': 'Français',
+                  },
+                  currentLocale.languageCode,
+                  ref.read(localeProvider.notifier).setLocale,
+                )
+              else
               RadioGroup<String>(
                 groupValue: currentLocale.languageCode,
                 onChanged: (v) {
@@ -129,11 +152,18 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               const SizedBox(height: 32),
 
               // --- SRD LANGUAGE --- (arayüz dilinden bağımsız; tablosu olan diller)
-              Text(l10n.lblSrdLanguage, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: palette.tabActiveText)),
+              SettingsHeading(l10n.lblSrdLanguage),
               const SizedBox(height: 12),
               Builder(builder: (context) {
                 final srdLang = ref.watch(contentLanguageProvider);
                 void set(String code) => ref.read(uiStateProvider.notifier).update((s) => s.copyWith(srdLanguage: code));
+                if (palette.isStyled) {
+                  return _pills(
+                    const {'en': 'English', 'tr': 'Türkçe'},
+                    srdLang,
+                    set,
+                  );
+                }
                 return RadioGroup<String>(
                   groupValue: srdLang,
                   onChanged: (v) {
@@ -161,7 +191,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               // Uygulama ayarları penceresi yalnız tema/zar/dil gösterir.
               if (!widget.appearanceOnly) ...[
               // --- VOLUME ---
-              Text(l10n.settingsVolume, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: palette.tabActiveText)),
+              SettingsHeading(l10n.settingsVolume),
               const SizedBox(height: 12),
               Row(
                 children: [
@@ -187,7 +217,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               const SizedBox(height: 32),
 
               // --- DATA PATH ---
-              Text(l10n.settingsData, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: palette.tabActiveText)),
+              SettingsHeading(l10n.settingsData),
               const SizedBox(height: 12),
               _pathRow(l10n.dataPathRoot, AppPaths.dataRoot, palette),
               _pathRow(l10n.dataPathWorlds, AppPaths.worldsDir, palette),
@@ -216,7 +246,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                 data: (items) => Row(
                   children: [
                     Expanded(
-                      child: Text(l10n.settingsTrash, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: palette.tabActiveText)),
+                      child: SettingsHeading(l10n.settingsTrash),
                     ),
                     if (items.isNotEmpty)
                       TextButton.icon(
@@ -226,8 +256,8 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                       ),
                   ],
                 ),
-                loading: () => Text(l10n.settingsTrash, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: palette.tabActiveText)),
-                error: (_, _) => Text(l10n.settingsTrash, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: palette.tabActiveText)),
+                loading: () => SettingsHeading(l10n.settingsTrash),
+                error: (_, _) => SettingsHeading(l10n.settingsTrash),
               ),
               const SizedBox(height: 12),
               ref.watch(trashListProvider).when(
@@ -301,6 +331,23 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       ),
     );
   }
+
+  Widget _pills(
+    Map<String, String> options,
+    String current,
+    ValueChanged<String> onPick,
+  ) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final e in options.entries)
+        StyledPill(
+          e.value,
+          selected: e.key == current,
+          onTap: () => onPick(e.key),
+        ),
+    ],
+  );
 
   void _restoreTrashItem(BuildContext context, WidgetRef ref, TrashItem item, DmToolColors palette) {
     final l10n = L10n.of(context)!;
@@ -439,22 +486,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   }
 
   Widget _diceLookList(String title, List<String> names, String selected, String appTheme, DmToolColors palette, L10n l10n, bool phone) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: palette.sidebarLabelSecondary)),
-        const SizedBox(height: 8),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: phone ? 3 : 6,
-            childAspectRatio: 1.5,
-            crossAxisSpacing: 8,
-            mainAxisSpacing: 8,
-          ),
-          itemCount: names.length,
-          itemBuilder: (context, i) {
+    Widget card(BuildContext context, int i) {
             // Each card in its own dice look: the body colour, the ink and font for a "20".
             final name = names[i];
             final look = diceLooks[resolveDiceLook(name, appTheme)]!;
@@ -490,7 +522,37 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                 ),
               ),
             );
-          },
+          }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: palette.sidebarLabelSecondary)),
+        const SizedBox(height: 8),
+        // Thirty looks: one strip to push through instead of ten rows.
+        if (palette.isStyled)
+          SizedBox(
+            height: 76,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: names.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (context, i) =>
+                  SizedBox(width: 108, child: card(context, i)),
+            ),
+          )
+        else
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: phone ? 3 : 6,
+            childAspectRatio: 1.5,
+            crossAxisSpacing: 8,
+            mainAxisSpacing: 8,
+          ),
+          itemCount: names.length,
+          itemBuilder: card,
         ),
       ],
     );
@@ -564,6 +626,26 @@ class _DataPathActions extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Heading of a settings group.
+class SettingsHeading extends StatelessWidget {
+  const SettingsHeading(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Theme.of(context).extension<DmToolColors>()!;
+    if (p.isStyled) return StyledSection(text);
+    return Text(
+      text,
+      style: TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.bold,
+        color: p.tabActiveText,
+      ),
     );
   }
 }

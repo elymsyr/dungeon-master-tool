@@ -19,6 +19,10 @@ enum LayoutStyle {
 
 enum CornerStyle { none, small, large }
 
+/// Black or white, whichever reads better on a filled [bg].
+Color inkOn(Color bg) =>
+    bg.computeLuminance() > 0.18 ? Colors.black : Colors.white;
+
 extension DmStyle on DmToolColors {
   /// A corner of [x] pixels, as the user's corner setting draws it.
   double rad(double x) => switch (corner) {
@@ -43,7 +47,7 @@ extension DmStyle on DmToolColors {
       return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05);
     }
 
-    final target = bg.computeLuminance() < 0.4 ? Colors.white : Colors.black;
+    final target = inkOn(bg);
     var out = c;
     for (var t = 0.1; contrast(out) < ratio && t <= 1; t += 0.1) {
       out = Color.lerp(c, target, t)!;

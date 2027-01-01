@@ -484,54 +484,11 @@ class _StyledCardPageState extends State<StyledCardPage> {
         for (final b in s.blocks)
           if (!b.reading)
             Padding(padding: const EdgeInsets.only(bottom: 10), child: b.child),
-        if (s.facts.isNotEmpty)
-          p.isBook
-              ? Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Wrap(
-                    spacing: 20,
-                    runSpacing: 5,
-                    children: [for (final f in s.facts) FactLine(f)],
-                  ),
-                )
-              : _factPanel(p, s),
+        if (s.facts.isNotEmpty) FactGroup(s.facts, title: s.title),
       ],
     if (p.isBook && w.sections.any((s) => s.facts.isNotEmpty))
       const SizedBox(height: 6),
   ];
-
-  Widget _factPanel(DmToolColors p, CardSection s) => Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
-    decoration: BoxDecoration(color: p.featureCardBg, borderRadius: p.r(12)),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (s.title.isNotEmpty) ...[
-          StyledCaption(s.title, strong: true, size: 12.5, color: p.accentInk),
-          const SizedBox(height: 9),
-        ],
-        LayoutBuilder(
-          builder: (context, box) {
-            final half = (box.maxWidth - 14) / 2;
-            return Wrap(
-              spacing: 14,
-              runSpacing: 11,
-              children: [
-                for (final f in s.facts)
-                  SizedBox(
-                    width: f.text.length > 22 || f.values.length > 2
-                        ? box.maxWidth
-                        : half,
-                    child: FactLine(f),
-                  ),
-              ],
-            );
-          },
-        ),
-      ],
-    ),
-  );
 
   Widget _jumpLine(DmToolColors p) => Padding(
     padding: const EdgeInsets.only(bottom: 14),
@@ -636,6 +593,61 @@ class _StyledCardPageState extends State<StyledCardPage> {
           padding: const EdgeInsets.only(top: 18),
           child: StyledCaption(w.colophon, maxLines: 4, size: 13),
         );
+}
+
+/// Short facts of one group: running lines (Rulebook) or a soft panel, two to
+/// a row, headed by the group (Gallery).
+class FactGroup extends StatelessWidget {
+  const FactGroup(this.facts, {super.key, this.title = ''});
+  final List<CardFact> facts;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = paletteOf(context);
+    if (p.isBook) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Wrap(
+          spacing: 20,
+          runSpacing: 5,
+          children: [for (final f in facts) FactLine(f)],
+        ),
+      );
+    }
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
+      decoration: BoxDecoration(color: p.featureCardBg, borderRadius: p.r(12)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title.isNotEmpty) ...[
+            StyledCaption(title, strong: true, size: 12.5, color: p.accentInk),
+            const SizedBox(height: 9),
+          ],
+          LayoutBuilder(
+            builder: (context, box) {
+              final half = (box.maxWidth - 14) / 2;
+              return Wrap(
+                spacing: 14,
+                runSpacing: 11,
+                children: [
+                  for (final f in facts)
+                    SizedBox(
+                      width: f.text.length > 22 || f.values.length > 2
+                          ? box.maxWidth
+                          : half,
+                      child: FactLine(f),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// "AC 17" on a line (Rulebook) or a caption over its value (Gallery). Values

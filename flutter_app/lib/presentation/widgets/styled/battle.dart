@@ -880,9 +880,7 @@ class _HpPadState extends State<_HpPad> {
                   Icon(
                     icon,
                     size: 20,
-                    color: bg.computeLuminance() < 0.4
-                        ? Colors.white
-                        : Colors.black,
+                    color: inkOn(bg),
                   ),
                   const SizedBox(width: 8),
                   Text(
@@ -891,9 +889,7 @@ class _HpPadState extends State<_HpPad> {
                       fontFamily: p.headingFont,
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
-                      color: bg.computeLuminance() < 0.4
-                          ? Colors.white
-                          : Colors.black,
+                      color: inkOn(bg),
                     ),
                   ),
                 ],

@@ -38,7 +38,7 @@ import 'pending_choice_resolver_dialog.dart';
 import '../../../core/services/perf_probe.dart';
 import '../../../domain/entities/character.dart';
 import '../../../domain/entities/character/effective_character.dart';
-import '../../../domain/entities/schema/builtin/groups.dart' show grpFeatures;
+import '../../../domain/entities/schema/builtin/groups.dart';
 import '../../../domain/entities/schema/rule_config.dart';
 import '../../../domain/entities/character_ext.dart';
 import '../../../domain/entities/entity.dart';
@@ -70,7 +70,13 @@ import '../../widgets/save_info_section.dart';
 import '../../widgets/save_sync_indicator.dart' show CharacterOnlineRow;
 import '../../widgets/section_jump_pad.dart';
 
+import '../../widgets/styled/battle.dart';
+import '../../widgets/styled/card_page.dart';
+import '../../widgets/styled/field_facts.dart';
+import '../../widgets/styled/kit.dart';
+import '../../widgets/styled/option_row.dart' show headStyle;
 import '../database/entity_card.dart';
+import 'styled_sheet.dart';
 import '../../widgets/srd_text.dart';
 import '../../../domain/services/content_translator.dart';
 import '../../../application/providers/content_translator_provider.dart';
@@ -103,6 +109,9 @@ class _CharacterEditorScreenState
   Character? _working;
   bool _saving = false;
   bool _readOnly = true;
+
+  /// Open page of the styled sheet.
+  int _page = 0;
   bool _grantsBackfilled = false;
 
   // ── Build-pass caches (reset every _buildCardBody call) ──────────
@@ -463,6 +472,15 @@ class _CharacterEditorScreenState
     final character = _working!;
     final l10n = L10n.of(context)!;
     final embedded = widget.onClose != null;
+    if (palette.isStyled) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _saveAndClose(context);
+        },
+        child: _styledSheet(context, palette, character, playerCat, template),
+      );
+    }
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -633,19 +651,397 @@ class _CharacterEditorScreenState
     );
   }
 
+  /// The sheet in the Rulebook and the Gallery: the same fields, sorted onto
+  /// pages by their group. [StyledSheet] lays them out.
+  Widget _styledSheet(
+    BuildContext context,
+    DmToolColors palette,
+    Character c,
+    EntityCategorySchema cat,
+    WorldSchema template,
+  ) {
+    final l10n = L10n.of(context)!;
+    final resolved = _prepareBuild(c);
+    final entities = _readEntitiesFor(c);
+    final tx = ref.read(contentTranslatorProvider);
+    final fields = c.entity.fields;
+
+    CardValue link(String id) => CardValue(
+      srdName(context, entities[id]!),
+      onTap: () => navigateToEntity(ref, id, context: context),
+      onLongPress: entityPreviewHandler(context, ref, id, entities),
+    );
+
+    SheetSection section(String title, List<FieldSchema> list) {
+      final facts = <CardFact>[];
+      final body = <Widget>[];
+      for (final f in list) {
+        final raw = fields[f.fieldKey];
+        final pending = _pendingChoicesForField(c, f.fieldKey).isNotEmpty;
+        if (_readOnly && !pending) {
+          // Hit points, armour and speed stand at the head of the sheet.
+          if (f.fieldType == FieldType.combatStats) continue;
+          final counter = isPipCounterKey(f.fieldKey);
+          if (!counter && !isFieldFilled(f, raw)) continue;
+          // A zero says no more than nothing at all.
+          if (!counter && raw == 0) continue;
+          final fact = counter
+              ? null
+              : fieldFact(
+                  context,
+                  ref,
+                  f,
+                  raw,
+                  slug: cat.slug,
+                  tx: tx,
+                  entities: entities,
+                  free: false,
+                  link: link,
+                );
+          if (fact != null) {
+            facts.add(fact);
+            continue;
+          }
+          if (isReadingField(f, raw, entities)) {
+            body.add(
+              Padding(
+                padding: const EdgeInsets.only(top: 8, bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      tx.field(f).label,
+                      style: headStyle(palette, 14),
+                    ),
+                    const SizedBox(height: 4),
+                    _fieldTile(
+                      f.copyWith(label: ''),
+                      c,
+                      resolved.armorClass,
+                      resolved.armorNotes,
+                    ),
+                  ],
+                ),
+              ),
+            );
+            continue;
+          }
+        }
+        // A field named like its group needs no heading of its own.
+        body.add(
+          _fieldTile(
+            tx.field(f).label == title ? f.copyWith(label: '') : f,
+            c,
+            resolved.armorClass,
+            resolved.armorNotes,
+          ),
+        );
+        if (!_readOnly && f.fieldKey == 'species_ref') {
+          body.add(_subspeciesPickerTile(c));
+        }
+      }
+      return SheetSection(title, facts: facts, body: body);
+    }
+
+    final byGroup = <String?, List<FieldSchema>>{};
+    for (final f in cat.fields) {
+      if (_hiddenCharacterFieldKeys.contains(f.fieldKey)) continue;
+      byGroup.putIfAbsent(f.groupId, () => []).add(f);
+    }
+    for (final list in byGroup.values) {
+      list.sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
+    }
+    final groups = [...cat.fieldGroups]
+      ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
+    // Groups of the built-in template go to the page they are used on; any
+    // other group lands under the character's own details.
+    const play = {grpAbilityScores, grpCombat, grpFeatures};
+    const traits = {grpTraitsActions, grpResistances, grpSensesLanguages};
+    const gear = {grpProperties, grpCostWeight};
+    List<SheetSection> of(bool Function(String id) on) => [
+      for (final g in groups)
+        if (on(g.groupId))
+          g.groupId == grpFeatures
+              ? SheetSection(
+                  ClassResourcesTracker(
+                    effective: resolved,
+                    entities: entities,
+                    palette: palette,
+                  ).entries.isEmpty
+                      ? ''
+                      : srdText(
+                          context, ContentTranslator.schemaScope, g.name),
+                  body: [
+                    _classResourcesTracker(palette, c),
+                    for (final f in byGroup[g.groupId] ?? const <FieldSchema>[])
+                      _fieldTile(
+                        f,
+                        c,
+                        resolved.armorClass,
+                        resolved.armorNotes,
+                      ),
+                  ],
+                )
+              : section(
+                  srdText(context, ContentTranslator.schemaScope, g.name),
+                  byGroup[g.groupId] ?? const [],
+                ),
+    ];
+    final grants = _renderResolvedGrants(palette, c);
+    final table = _renderLevelUpTable(palette, c);
+    final spells = of((id) => id == grpSpells);
+    final pages = [
+      SheetPage(Icons.shield_outlined, l10n.sheetPlay, of(play.contains)),
+      SheetPage(Icons.auto_awesome_outlined, l10n.sheetTraits, [
+        ...of(traits.contains),
+        if (grants.isNotEmpty) SheetSection(l10n.grantsResolved, body: grants),
+      ]),
+      // No empty spell page for those who cast none.
+      if (!_readOnly || spells.any((s) => !s.isEmpty))
+        SheetPage(Icons.auto_stories_outlined, l10n.sheetSpells, spells),
+      SheetPage(Icons.backpack_outlined, l10n.sheetGear, of(gear.contains)),
+      SheetPage(Icons.person_outline, l10n.sheetStory, [
+        if (!_readOnly || c.entity.description.isNotEmpty)
+          SheetSection('', body: [_descArea(palette)]),
+        section('', byGroup[null] ?? const []),
+        ...of(
+          (id) =>
+              !play.contains(id) &&
+              !traits.contains(id) &&
+              !gear.contains(id) &&
+              id != grpSpells,
+        ),
+        // The table's own spacing and heading are already in the list.
+        if (table.length > 3)
+          SheetSection(l10n.levelUpTableTitle, body: [table.last]),
+        if (!_readOnly || c.entity.dmNotes.isNotEmpty)
+          SheetSection(l10n.dmNotesTitle, body: [_dmNotesArea(palette)]),
+      ]),
+    ];
+
+    final ids = characterRaceClassIds(c, entities);
+    String? named(String? id, String? fallback, String slug) => id != null &&
+            entities.containsKey(id)
+        ? srdName(context, entities[id]!)
+        : fallback == null
+        ? null
+        : tx.tr(slug, fallback);
+    final sub = fields['subspecies_id'];
+    final combat = fields['combat_stats'];
+    final (hp, maxHp) = _readHp(fields);
+    var level = _asInt(fields['level']);
+    if (level == 0 && combat is Map) level = _asInt(combat['level'], 1);
+    final initiative = combat is Map ? '${combat['initiative'] ?? ''}' : '';
+    final speed = combat is Map ? '${combat['speed'] ?? ''}' : '';
+    final art = ArtSource(path: c.entity.imagePath, icon: Icons.person);
+    final world = c.worldId == null ? null : _displayWorldLabelFor(c, l10n);
+    final pending = _buildPendingChoices.where((p) => !p.dismissed).toList();
+
+    return StyledSheet(
+      name: c.entity.name.isEmpty ? l10n.itemTypeCharacter : c.entity.name,
+      line: [
+        named(sub is String ? sub : null, null, 'subspecies') ??
+            named(ids.raceId, ids.raceName, 'species'),
+        named(ids.classId, ids.className, 'class'),
+        if (level > 0) l10n.sheetLevel('$level'),
+      ].nonNulls.join(' · '),
+      world: world,
+      onWorld: world == null ? null : () => _openWorld(c),
+      art: art,
+      onArt: _readOnly ? null : _pickPortrait,
+      nameField: _readOnly ? null : _styledNameField(palette, c),
+      hp: hp,
+      maxHp: maxHp,
+      onHp: !_canEdit ? null : () => _openHpPad(c, hp, maxHp, art),
+      stats: [
+        (l10n.sheetAc, '${resolved.armorClass}'),
+        if (initiative.isNotEmpty) (l10n.battleInitiative, initiative),
+        if (speed.isNotEmpty) (l10n.sheetSpeed, speed),
+        if (fields['proficiency_bonus'] != null)
+          (l10n.sheetProf, '+${_asInt(fields['proficiency_bonus'])}'),
+      ],
+      actions: [
+        StyledAction(Icons.arrow_upward, l10n.charLevelUp, () => _levelUp(c)),
+        StyledAction(
+          Icons.bedtime_outlined,
+          l10n.charShortRest,
+          () => _shortRest(c),
+        ),
+        StyledAction(
+          Icons.nightlight_round,
+          l10n.charLongRest,
+          () => _longRest(c),
+        ),
+      ],
+      pending: pending.length,
+      onPending: () => _openPending(c, pending),
+      pages: pages,
+      page: _page,
+      onPage: (i) => setState(() => _page = i),
+      onBack: () => _saveAndClose(context),
+      embedded: widget.onClose != null,
+      tools: [
+        if (_canUndo)
+          IconButton(
+            icon: const Icon(Icons.undo, size: 20),
+            tooltip: l10n.mainUndoShort,
+            onPressed: _undo,
+          ),
+        if (_canRedo)
+          IconButton(
+            icon: const Icon(Icons.redo, size: 20),
+            tooltip: l10n.mainRedoShort,
+            onPressed: _redo,
+          ),
+        IconButton(
+          icon: Icon(_readOnly ? Icons.edit_outlined : Icons.check, size: 21),
+          tooltip: _canEdit
+              ? (_readOnly ? l10n.btnEdit : l10n.btnDone)
+              : l10n.charReadOnlyNotOwner,
+          onPressed: !_canEdit
+              ? null
+              : () => setState(() => _readOnly = !_readOnly),
+        ),
+      ],
+      more: () => [
+        StyledAction(
+          _saving ? Icons.cloud_upload : Icons.cloud_done_outlined,
+          _saving ? l10n.savingEllipsis : l10n.saveAndSync,
+          () => showDialog<void>(
+            context: context,
+            builder: (ctx) => CharacterSaveSyncDialog(
+              character: c,
+              flushLocal: () => _save(silent: true),
+            ),
+          ),
+        ),
+        if (widget.onClose == null) ...[
+          StyledAction(
+            Icons.inventory_2_outlined,
+            l10n.importPackage,
+            () => ImportPackageDialog.show(context),
+          ),
+          StyledAction(
+            Icons.info_outline,
+            l10n.sheetCharacterSettings,
+            () => showCharacterSettingsDialog(context, ref, c.id),
+          ),
+          StyledAction(
+            Icons.settings_outlined,
+            l10n.appSettings,
+            () => SettingsTab.show(context),
+          ),
+          StyledAction(
+            Icons.bug_report_outlined,
+            l10n.menuReportBug,
+            () => BugReportDialog.show(context),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _styledNameField(DmToolColors palette, Character c) => TextFormField(
+    key: ValueKey('hdr_name_${c.id}'),
+    initialValue: c.entity.name,
+    style: TextStyle(
+      fontFamily: palette.headingFont,
+      fontSize: palette.isBook ? 30 : 26,
+      fontWeight: FontWeight.bold,
+      color: palette.isBook ? palette.headInk : palette.tabActiveText,
+    ),
+    decoration: InputDecoration(hintText: L10n.of(context)!.charNameHint),
+    onChanged: (v) {
+      final cur = _working ?? c;
+      _mutate(cur.copyWith(entity: cur.entity.copyWith(name: v)),
+          deferRebuild: true);
+    },
+  );
+
+  Future<void> _openHpPad(
+    Character c,
+    int hp,
+    int maxHp,
+    ArtSource art,
+  ) async {
+    final change = await showHpPad(
+      context,
+      fighter: BattleFighter(
+        id: c.id,
+        name: c.entity.name,
+        art: art,
+        init: null,
+        hp: hp,
+        maxHp: maxHp,
+        stats: const [],
+        conditionNames: const [],
+        conditions: const [],
+        actions: const [],
+        onHp: () {},
+        onInit: () {},
+      ),
+    );
+    final cur = _working;
+    if (change == null || cur == null || !mounted) return;
+    final next = (hp + change).clamp(0, maxHp > 0 ? maxHp : 9999);
+    _mutate(
+      cur.copyWith(
+        entity: cur.entity.copyWith(
+          fields: _writeHp(cur.entity.fields, hp: next),
+        ),
+      ),
+    );
+  }
+
+  /// The choices a level left open, in one list.
+  Future<void> _openPending(Character c, List<PendingChoice> pending) async {
+    final palette = Theme.of(context).extension<DmToolColors>()!;
+    final picked = await showModalBottomSheet<PendingChoice>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              StyledSection(L10n.of(ctx)!.sheetPending('${pending.length}')),
+              for (final p in pending)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    pendingChoiceLabel(ctx, p),
+                    style: TextStyle(
+                      fontFamily: palette.headingFont,
+                      fontSize: palette.isBook ? 18 : 15.5,
+                      fontWeight: FontWeight.w600,
+                      color: palette.tabActiveText,
+                    ),
+                  ),
+                  trailing: Icon(Icons.chevron_right, color: palette.accentInk),
+                  onTap: () => Navigator.pop(ctx, p),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
+      await _resolvePendingChoice(_working ?? c, picked);
+    }
+  }
+
   /// Verilen satırı sayfanın üstüne hizalar; tüm satırlar mount'lu.
   Future<void> _jumpToRow(int index) async {
     final ctx = index < _rowKeys.length ? _rowKeys[index].currentContext : null;
     if (ctx != null) await Scrollable.ensureVisible(ctx, alignment: 0.02);
   }
 
-  Widget _buildCardBody(
-    BuildContext context,
-    DmToolColors palette,
-    Character character,
-    EntityCategorySchema playerCat,
-    WorldSchema template,
-  ) {
+  /// Controllers, build-pass caches and the one resolve of this build.
+  EffectiveCharacter _prepareBuild(Character character) {
     _primeControllers(character);
     _syncIfNotFocused(
         _descController, _descFocus, character.entity.description);
@@ -666,7 +1062,17 @@ class _CharacterEditorScreenState
     // (entities via _readEntitiesFor) so unsaved equip toggles stay fresh —
     // effectiveCharacterProvider only sees the persisted copy and lags behind
     // (see the in-tile notes at ~2037 and the header notes at ~3680).
-    final resolved = _resolveMemo(character);
+    return _resolveMemo(character);
+  }
+
+  Widget _buildCardBody(
+    BuildContext context,
+    DmToolColors palette,
+    Character character,
+    EntityCategorySchema playerCat,
+    WorldSchema template,
+  ) {
+    final resolved = _prepareBuild(character);
     final effectiveAc = resolved.armorClass;
     final armorNotes = resolved.armorNotes;
 
@@ -706,31 +1112,7 @@ class _CharacterEditorScreenState
       leadingIcon: Icons.lock,
     ),
     const SizedBox(height: 6),
-    MarkdownTextArea(
-      controller: _dmNotesController,
-      focusNode: _dmNotesFocus,
-      readOnly: _readOnly,
-      minLines: _readOnly ? null : 3,
-      textStyle: TextStyle(
-          fontSize: 13,
-          color: palette.srdInk,
-          height: 1.4),
-      decoration: InputDecoration(
-        hintText: L10n.of(context)!.dmNotesPrivateHint,
-        border: InputBorder.none,
-        isDense: true,
-        contentPadding: EdgeInsets.zero,
-        filled: false,
-        hintStyle:
-            TextStyle(color: palette.sidebarLabelSecondary),
-      ),
-      onChanged: (v) {
-        final c = _working;
-        if (c == null) return;
-        _mutate(c.copyWith(
-            entity: c.entity.copyWith(dmNotes: v)), deferRebuild: true);
-      },
-    ),
+    _dmNotesArea(palette),
     ];
 
     while (_rowKeys.length < rows.length) {
@@ -785,6 +1167,60 @@ class _CharacterEditorScreenState
       ),
     );
   }
+
+  Widget _descArea(DmToolColors palette) =>
+              MarkdownTextArea(
+                controller: _descController,
+                focusNode: _descFocus,
+                readOnly: _readOnly,
+                minLines: _readOnly ? null : 3,
+                textStyle: TextStyle(
+                    fontSize: 16, color: palette.srdInk, height: 1.45),
+                decoration: InputDecoration(
+                  hintText: L10n.of(context)!.markdownMentionHint,
+                  border: InputBorder.none,
+                  isDense: true,
+                  filled: false,
+                  contentPadding: EdgeInsets.zero,
+                  hintStyle: TextStyle(
+                      color: palette.srdSubtitle,
+                      fontStyle: FontStyle.italic),
+                ),
+                onChanged: (v) {
+                  final cur = _working;
+                  if (cur == null) return;
+                  _mutate(cur.copyWith(
+                      entity: cur.entity.copyWith(description: v)),
+                      deferRebuild: true);
+                },
+              );
+
+  Widget _dmNotesArea(DmToolColors palette) =>
+    MarkdownTextArea(
+      controller: _dmNotesController,
+      focusNode: _dmNotesFocus,
+      readOnly: _readOnly,
+      minLines: _readOnly ? null : 3,
+      textStyle: TextStyle(
+          fontSize: palette.isBook ? 17 : (palette.isGallery ? 15 : 13),
+          color: palette.srdInk,
+          height: 1.4),
+      decoration: InputDecoration(
+        hintText: L10n.of(context)!.dmNotesPrivateHint,
+        border: InputBorder.none,
+        isDense: true,
+        contentPadding: EdgeInsets.zero,
+        filled: false,
+        hintStyle:
+            TextStyle(color: palette.sidebarLabelSecondary),
+      ),
+      onChanged: (v) {
+        final c = _working;
+        if (c == null) return;
+        _mutate(c.copyWith(
+            entity: c.entity.copyWith(dmNotes: v)), deferRebuild: true);
+      },
+    );
 
   /// Resolves the world label shown in headers/settings. Display canonical
   /// olarak `worldId` üzerinden `campaignInfoListProvider`'den ad çözer.
@@ -931,31 +1367,7 @@ class _CharacterEditorScreenState
               if (palette.cardShowRule)
                 Container(height: 1, color: palette.srdRule),
               const SizedBox(height: 10),
-              MarkdownTextArea(
-                controller: _descController,
-                focusNode: _descFocus,
-                readOnly: _readOnly,
-                minLines: _readOnly ? null : 3,
-                textStyle: TextStyle(
-                    fontSize: 16, color: palette.srdInk, height: 1.45),
-                decoration: InputDecoration(
-                  hintText: L10n.of(context)!.markdownMentionHint,
-                  border: InputBorder.none,
-                  isDense: true,
-                  filled: false,
-                  contentPadding: EdgeInsets.zero,
-                  hintStyle: TextStyle(
-                      color: palette.srdSubtitle,
-                      fontStyle: FontStyle.italic),
-                ),
-                onChanged: (v) {
-                  final cur = _working;
-                  if (cur == null) return;
-                  _mutate(cur.copyWith(
-                      entity: cur.entity.copyWith(description: v)),
-                      deferRebuild: true);
-                },
-              ),
+              _descArea(palette),
               const SizedBox(height: 10),
               // E5/E6: avoid watching the full entity map for the header.
               // Resolve race/class names via `.select` so the strip only
@@ -2140,28 +2552,7 @@ class _CharacterEditorScreenState
         ? currentStr
         : null;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 140,
-            child: Padding(
-              padding: const EdgeInsets.only(right: 8, top: 1),
-              child: Text(
-                L10n.of(context)!.charAncestryLabel,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: palette?.srdInk ??
-                      Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: _readOnly
+    final value = _readOnly
                 ? EntityLink(
                     targetId: linkId,
                     ref: ref,
@@ -2216,8 +2607,34 @@ class _CharacterEditorScreenState
                       );
                       _mutate(next);
                     },
-                  ),
+                  );
+    if (palette != null && palette.isStyled) {
+      return LabeledFieldRow(
+        label: L10n.of(context)!.charAncestryLabel,
+        child: value,
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 140,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 8, top: 1),
+              child: Text(
+                L10n.of(context)!.charAncestryLabel,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: palette?.srdInk ??
+                      Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+            ),
           ),
+          Expanded(child: value),
           if (!_readOnly && linkId != null)
             IconButton(
               icon: const Icon(Icons.open_in_new, size: 16),
@@ -3354,6 +3771,35 @@ class _PendingChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = Theme.of(context).extension<DmToolColors>();
+    if (p != null && p.isStyled) {
+      return InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.auto_awesome, size: 17, color: p.accentInk),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: p.uiFont,
+                    fontSize: p.isBook ? 16.5 : 14,
+                    fontWeight: FontWeight.bold,
+                    color: p.accentInk,
+                    decoration: p.isBook ? TextDecoration.underline : null,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -3376,12 +3822,14 @@ class _PendingChip extends StatelessWidget {
                 const Icon(Icons.priority_high,
                     size: 14, color: Colors.orange),
                 const SizedBox(width: 4),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.orange,
+                Flexible(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.orange,
+                    ),
                   ),
                 ),
               ],

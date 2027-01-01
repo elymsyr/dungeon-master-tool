@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,8 +8,10 @@ import '../../application/providers/ui_state_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import '../theme/palettes.dart';
+import 'styled/kit.dart';
 
-/// The three independent appearance choices: style, colours, corners.
+/// The three independent appearance choices: style, colours, corners. Any one
+/// goes with any other, so each choice is drawn with the other two as set.
 class ThemePickers extends ConsumerWidget {
   const ThemePickers({super.key});
 
@@ -19,18 +23,26 @@ class ThemePickers extends ConsumerWidget {
     final layout = ref.watch(layoutStyleProvider);
     final corner = ref.watch(cornerStyleProvider);
     final ui = ref.read(uiStateProvider.notifier);
+    DmToolColors drawn({String? c, LayoutStyle? l, CornerStyle? r}) =>
+        buildThemeData(
+          c ?? colors,
+          layout: l ?? layout,
+          corner: r ?? corner,
+        ).extension<DmToolColors>()!;
 
-    Widget title(String text) => Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.bold,
-          color: palette.tabActiveText,
-        ),
-      ),
-    );
+    Widget title(String text) => palette.isStyled
+        ? StyledSection(text)
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: palette.tabActiveText,
+              ),
+            ),
+          );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -41,7 +53,7 @@ class ThemePickers extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final style in LayoutStyle.values) ...[
-              if (style.index > 0) const SizedBox(width: 8),
+              if (style.index > 0) const SizedBox(width: 10),
               Expanded(
                 child: _Choice(
                   key: ValueKey('layout-${style.name}'),
@@ -53,55 +65,95 @@ class ThemePickers extends ConsumerWidget {
                   selected: style == layout,
                   onTap: () =>
                       ui.update((s) => s.copyWith(layoutStyle: style.name)),
-                  child: _StylePreview(
-                    theme: buildThemeData(
-                      colors,
-                      layout: style,
-                      corner: corner,
-                    ),
-                  ),
+                  child: _MiniScreen(drawn(l: style)),
                 ),
               ),
             ],
           ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 26),
         title(l10n.lblPalette),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        LayoutBuilder(
+          builder: (context, box) {
+            final columns = box.maxWidth >= 560 ? 8 : 4;
+            final w = (box.maxWidth - (columns - 1) * 8) / columns - 0.01;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 10,
+              children: [
+                for (final name in themeNames)
+                  SizedBox(
+                    width: w,
+                    child: _Choice(
+                      key: ValueKey('palette-$name'),
+                      label: _paletteName(l10n, name),
+                      selected: name == colors,
+                      onTap: () =>
+                          ref.read(themeProvider.notifier).setTheme(name),
+                      child: _Swatch(drawn(c: name)),
+                    ),
+                  ),
+                // The goblin picks: all three at once.
+                SizedBox(
+                  width: w,
+                  child: _Choice(
+                    key: const ValueKey('palette-shuffle'),
+                    label: l10n.themeShuffle,
+                    selected: false,
+                    onTap: () {
+                      final r = Random();
+                      final names = [...themeNames]..remove(colors);
+                      ref
+                          .read(themeProvider.notifier)
+                          .setTheme(names[r.nextInt(names.length)]);
+                      ui.update(
+                        (s) => s.copyWith(
+                          layoutStyle: LayoutStyle
+                              .values[r.nextInt(LayoutStyle.values.length)]
+                              .name,
+                          cornerStyle: CornerStyle
+                              .values[r.nextInt(CornerStyle.values.length)]
+                              .name,
+                        ),
+                      );
+                    },
+                    child: SizedBox(
+                      height: 62,
+                      width: double.infinity,
+                      child: Icon(
+                        Icons.casino_outlined,
+                        size: 26,
+                        color: palette.tabActiveText,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 26),
+        title(l10n.lblCorners),
+        Row(
           children: [
-            for (final name in themeNames)
-              SizedBox(
-                width: 96,
+            for (final c in CornerStyle.values) ...[
+              if (c.index > 0) const SizedBox(width: 10),
+              Expanded(
                 child: _Choice(
-                  key: ValueKey('palette-$name'),
-                  label: _paletteName(l10n, name),
-                  selected: name == colors,
-                  onTap: () => ref.read(themeProvider.notifier).setTheme(name),
-                  child: _Swatch(themePalettes[name]!),
+                  key: ValueKey('corner-${c.name}'),
+                  label: switch (c) {
+                    CornerStyle.none => l10n.cornerNone,
+                    CornerStyle.small => l10n.cornerSmall,
+                    CornerStyle.large => l10n.cornerLarge,
+                  },
+                  selected: c == corner,
+                  onTap: () =>
+                      ui.update((s) => s.copyWith(cornerStyle: c.name)),
+                  child: _CornerPreview(drawn(r: c)),
                 ),
               ),
+            ],
           ],
-        ),
-        const SizedBox(height: 24),
-        title(l10n.lblCorners),
-        SegmentedButton<CornerStyle>(
-          showSelectedIcon: false,
-          segments: [
-            for (final c in CornerStyle.values)
-              ButtonSegment(
-                value: c,
-                label: Text(switch (c) {
-                  CornerStyle.none => l10n.cornerNone,
-                  CornerStyle.small => l10n.cornerSmall,
-                  CornerStyle.large => l10n.cornerLarge,
-                }),
-              ),
-          ],
-          selected: {corner},
-          onSelectionChanged: (v) =>
-              ui.update((s) => s.copyWith(cornerStyle: v.first.name)),
         ),
       ],
     );
@@ -163,7 +215,8 @@ class _Choice extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12,
+                fontFamily: palette.isStyled ? palette.uiFont : null,
+                fontSize: palette.isBook ? 14 : 12,
                 color: selected ? palette.tabActiveText : palette.tabText,
                 fontWeight: selected ? FontWeight.bold : FontWeight.normal,
               ),
@@ -175,78 +228,345 @@ class _Choice extends StatelessWidget {
   }
 }
 
-/// A heading, a list row and a button, drawn in that style's own theme.
-class _StylePreview extends StatelessWidget {
-  const _StylePreview({required this.theme});
-  final ThemeData theme;
+/// A phone screen in miniature, drawn the way that style lays a page out.
+class _MiniScreen extends StatelessWidget {
+  const _MiniScreen(this.p);
+  final DmToolColors p;
+
+  Widget _bar(double w, Color c, {double h = 4}) => Container(
+    width: w,
+    height: h,
+    decoration: BoxDecoration(
+      color: c,
+      borderRadius: BorderRadius.circular(h / 2),
+    ),
+  );
+
+  Widget _heading(double size) => Text(
+    'Aa',
+    style: TextStyle(
+      fontFamily: p.headingFont,
+      fontSize: size,
+      height: 1,
+      fontWeight: FontWeight.bold,
+      color: p.isGallery ? p.tabActiveText : p.headInk,
+    ),
+  );
+
+  LinearGradient get _art => LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color.lerp(p.featureCardAccent, p.canvasBg, 0.25)!,
+      Color.lerp(p.srdHeadingRed, p.canvasBg, 0.55)!,
+    ],
+  );
 
   @override
-  Widget build(BuildContext context) {
-    final p = theme.extension<DmToolColors>()!;
-    return Theme(
-      data: theme,
-      child: Container(
-        height: 112,
-        color: p.canvasBg,
-        padding: const EdgeInsets.all(8),
-        child: ExcludeSemantics(
-          child: IgnorePointer(
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      height: 168,
+      color: p.canvasBg,
+      child: switch (p.layout) {
+        LayoutStyle.klasik => _klasik(),
+        LayoutStyle.kitap => _kitap(),
+        LayoutStyle.vitrin => _vitrin(),
+      },
+    ),
+  );
+
+  Widget _klasik() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Container(
+        height: 20,
+        color: p.tabBg,
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: _bar(34, p.tabActiveText),
+      ),
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _heading(17),
+              const SizedBox(height: 7),
+              for (var i = 0; i < 3; i++)
+                Container(
+                  height: 24,
+                  margin: const EdgeInsets.only(bottom: 5),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  alignment: Alignment.centerLeft,
+                  decoration: p.rowDecoration(selected: i == 0),
+                  child: _bar(30.0 - i * 5, p.sidebarLabelSecondary),
+                ),
+            ],
+          ),
+        ),
+      ),
+      Container(
+        height: 20,
+        color: p.tabBg,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            for (var i = 0; i < 4; i++)
+              Container(
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(
+                  color: i == 0 ? p.featureCardAccent : p.sidebarDivider,
+                  borderRadius: p.r(2),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  Widget _kitap() {
+    final seal = p.readable(p.srdHeadingRed, on: p.bindingBg, ratio: 2.2);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(9, 12, 9, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Aa',
-                  style: TextStyle(
-                    fontFamily: p.fontFamily,
-                    fontSize: 20,
-                    height: 1,
-                    fontWeight: FontWeight.bold,
-                    color: p.srdHeadingRed,
-                  ),
-                ),
-                Container(height: 26, decoration: p.rowDecoration()),
-                SizedBox(
-                  height: 28,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: FilledButton(
-                      onPressed: () {},
-                      child: const Text('OK'),
+                _heading(30),
+                const SizedBox(height: 7),
+                Container(height: 2, color: p.headInk),
+                for (var i = 0; i < 3; i++)
+                  Container(
+                    height: 23,
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(color: p.sidebarDivider),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        _bar(32.0 - i * 6, p.tabActiveText, h: 3),
+                        const Spacer(),
+                        _bar(8, p.sidebarLabelSecondary, h: 3),
+                      ],
                     ),
                   ),
-                ),
               ],
             ),
           ),
         ),
-      ),
+        Container(
+          height: 26,
+          color: p.bindingBg,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            children: [
+              Align(
+                alignment: Alignment.topCenter,
+                child: Container(width: 8, height: 12, color: seal),
+              ),
+              const SizedBox(width: 9),
+              _bar(12, p.onBinding.withValues(alpha: 0.6), h: 3),
+              const SizedBox(width: 7),
+              _bar(12, p.onBinding.withValues(alpha: 0.6), h: 3),
+              const Spacer(),
+              Container(
+                width: 16,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: seal,
+                  shape: p.corner == CornerStyle.none
+                      ? BoxShape.rectangle
+                      : BoxShape.circle,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
+
+  Widget _vitrin() => Stack(
+    children: [
+      Positioned(
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 84,
+        child: DecoratedBox(
+          decoration: BoxDecoration(gradient: _art),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: const [0.35, 1],
+                colors: [p.canvasBg.withValues(alpha: 0), p.canvasBg],
+              ),
+            ),
+          ),
+        ),
+      ),
+      Positioned(left: 9, top: 56, child: _heading(22)),
+      Positioned(
+        left: 8,
+        right: 8,
+        top: 88,
+        child: Row(
+          children: [
+            for (var i = 0; i < 2; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Expanded(
+                child: Container(
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: p.featureCardBg,
+                    borderRadius: p.r(7),
+                  ),
+                  padding: const EdgeInsets.all(7),
+                  alignment: Alignment.bottomLeft,
+                  child: _bar(18, p.sidebarLabelSecondary, h: 3),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      Positioned(
+        left: 7,
+        right: 7,
+        bottom: 7,
+        child: Row(
+          children: [
+            Expanded(
+              child: Container(
+                height: 20,
+                decoration: BoxDecoration(
+                  color: Color.alphaBlend(
+                    p.tabActiveText.withValues(alpha: 0.1),
+                    p.featureCardBg,
+                  ),
+                  borderRadius: p.r(10),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    for (var i = 0; i < 3; i++)
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: i == 0
+                              ? p.accentInk
+                              : p.sidebarLabelSecondary,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 5),
+            Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                color: p.tabActiveText,
+                borderRadius: p.corner == CornerStyle.none
+                    ? null
+                    : BorderRadius.circular(10),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
+/// The page, a panel on it, and the three inks of a palette.
 class _Swatch extends StatelessWidget {
   const _Swatch(this.p);
   final DmToolColors p;
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 44,
+    height: 62,
     color: p.canvasBg,
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (final c in [p.featureCardAccent, p.srdHeadingRed, p.tabActiveText])
-          Container(
-            width: 12,
-            height: 12,
-            margin: const EdgeInsets.symmetric(horizontal: 3),
-            decoration: BoxDecoration(
-              color: c,
-              borderRadius: BorderRadius.circular(p.chipBorderRadius),
+    padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+    child: ExcludeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            'Aa',
+            style: TextStyle(
+              fontFamily: p.headingFont,
+              fontSize: 20,
+              height: 1,
+              fontWeight: FontWeight.bold,
+              color: p.tabActiveText,
             ),
           ),
-      ],
+          Row(
+            children: [
+              for (final c in [p.accentInk, p.headInk, p.featureCardBg])
+                Expanded(
+                  child: Container(
+                    height: 10,
+                    margin: const EdgeInsets.only(right: 3),
+                    decoration: BoxDecoration(
+                      color: c,
+                      borderRadius: p.r(3),
+                      border: c == p.featureCardBg
+                          ? Border.all(color: p.sidebarDivider)
+                          : null,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// One corner of a box, large enough to see the curve.
+class _CornerPreview extends StatelessWidget {
+  const _CornerPreview(this.p);
+  final DmToolColors p;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 62,
+    color: p.canvasBg,
+    child: ClipRect(
+      child: Stack(
+        children: [
+          Positioned(
+            left: 18,
+            top: 16,
+            right: -30,
+            bottom: -30,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: p.featureCardBg,
+                borderRadius: p.r(14),
+                border: Border.all(color: p.accentInk, width: 2),
+              ),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

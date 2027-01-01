@@ -38,10 +38,10 @@ import '../../widgets/perf/image_cache_size.dart';
 import '../../widgets/projection/projectable.dart';
 import '../../l10n/app_localizations.dart';
 import '../../../application/providers/combat_provider.dart';
-import '../../widgets/dice/dice_fab.dart';
 import '../../widgets/field_widgets/entity_link.dart' show entityPreviewHandler;
 import '../../widgets/srd_text.dart';
 import '../../widgets/styled/card_page.dart';
+import '../../widgets/styled/field_facts.dart';
 import '../map/world_map_screen.dart' show mapIconFromName;
 
 /// Module-level cache: sorted/filtered field schema lists per category.
@@ -97,34 +97,6 @@ List<List<FieldSchema>> splitFieldRows(
 /// Read-only visibility test — empty fields are skipped so cards render
 /// only the data the entity actually has. Edit mode shows everything so
 /// users can fill blanks in.
-bool _isFieldVisibleInReadOnly(FieldSchema f, dynamic v) {
-  if (v == null) return false;
-  if (v is bool) return v;
-  if (v is num) return true;
-  if (v is String) return v.isNotEmpty;
-  if (v is List) return v.isNotEmpty;
-  if (v is Map) {
-    if (v.isEmpty) return false;
-    if (v.containsKey('count')) {
-      final c = v['count'];
-      return c is num && c > 0;
-    }
-    if (v.containsKey('rows')) {
-      final r = v['rows'];
-      return r is List && r.isNotEmpty;
-    }
-    return v.values.any((vv) {
-      if (vv == null) return false;
-      if (vv is String) return vv.isNotEmpty;
-      if (vv is List) return vv.isNotEmpty;
-      if (vv is Map) return vv.isNotEmpty;
-      if (vv is bool) return vv;
-      return true;
-    });
-  }
-  return true;
-}
-
 _SchemaFieldCache _getSchemaCache(EntityCategorySchema cat) {
   final cached = _schemaCache[cat];
   if (cached != null) return cached;
@@ -870,7 +842,11 @@ class _EntityCardState extends ConsumerState<EntityCard> {
             facts.add(fact);
             continue;
           }
-          final reading = _isReading(f, entity);
+          final reading = isReadingField(
+            f,
+            entity.fields[f.fieldKey],
+            ref.read(entityProvider),
+          );
           blocks.add(
             CardBlock(
               tx.field(f).label,
@@ -1012,28 +988,7 @@ class _EntityCardState extends ConsumerState<EntityCard> {
     }
     // Unchecked, it is still there to tick.
     if (free && f.fieldType == FieldType.boolean_) return true;
-    return _isFieldVisibleInReadOnly(f, entity.fields[f.fieldKey]);
-  }
-
-  List<String> _refIds(dynamic v) {
-    final entities = ref.read(entityProvider);
-    return [
-      if (v is List)
-        for (final e in v)
-          e is Map && e['id'] is String
-              ? e['id'] as String
-              : resolveRelationId(e, entities),
-    ].where((id) => entities.containsKey(id)).toList();
-  }
-
-  /// Parts worth a heading: long text and linked cards that bring their text.
-  bool _isReading(FieldSchema f, Entity entity) {
-    final v = entity.fields[f.fieldKey];
-    if (f.fieldType == FieldType.markdown || f.fieldType == FieldType.textarea) {
-      return true;
-    }
-    return f.isList && f.fieldType == FieldType.relation && !f.hasEquip &&
-        _refIds(v).isNotEmpty;
+    return isFieldFilled(f, entity.fields[f.fieldKey]);
   }
 
   /// [f] as a short fact, or null when it has to draw itself.
@@ -1043,96 +998,27 @@ class _EntityCardState extends ConsumerState<EntityCard> {
     ContentTranslator tx,
     bool free,
   ) {
-    final raw = entity.fields[f.fieldKey];
-    final value = tx.value(entity.categorySlug, f, raw);
-    final label = tx.field(f).label;
     final entities = ref.read(entityProvider);
-    CardValue link(String id) => CardValue(
-      srdName(context, entities[id]!),
-      onTap: () => navigateToEntity(
-        ref,
-        id,
-        sourcePanel: widget.panelId,
-        context: context,
+    return fieldFact(
+      context,
+      ref,
+      f,
+      entity.fields[f.fieldKey],
+      slug: entity.categorySlug,
+      tx: tx,
+      entities: entities,
+      free: free,
+      link: (id) => CardValue(
+        srdName(context, entities[id]!),
+        onTap: () => navigateToEntity(
+          ref,
+          id,
+          sourcePanel: widget.panelId,
+          context: context,
+        ),
+        onLongPress: entityPreviewHandler(context, ref, id, entities),
       ),
-      onLongPress: entityPreviewHandler(context, ref, id, entities),
     );
-
-    if (f.isList) {
-      if (f.fieldType == FieldType.relation && !f.hasEquip) {
-        final ids = _refIds(raw);
-        // Linked cards with text of their own are read, not listed. Classes
-        // and the like carry a whole chapter: their name is enough.
-        if (ids.isEmpty ||
-            ids.any(
-              (id) =>
-                  entities[id]!.description.isNotEmpty &&
-                  (free ||
-                      !noInlineDescCats.contains(entities[id]!.categorySlug)),
-            )) {
-          return null;
-        }
-        return CardFact(label, [for (final id in ids.toSet()) link(id)]);
-      }
-      if (f.fieldType == FieldType.enum_ && value is List) {
-        return CardFact(label, [for (final v in value) CardValue('$v')]);
-      }
-      return null;
-    }
-    switch (f.fieldType) {
-      case FieldType.integer:
-      case FieldType.float_:
-      case FieldType.characterLevel:
-        return CardFact(label, [CardValue('$value')], numeric: true);
-      case FieldType.text:
-      case FieldType.enum_:
-      case FieldType.date:
-        final t = '$value';
-        if (t.length > 80) return null;
-        return CardFact(label, [
-          CardValue(t),
-        ], numeric: num.tryParse(t) != null);
-      case FieldType.dice:
-        final t = '$value';
-        return CardFact(label, [
-          CardValue(
-            t,
-            onTap: parseDiceNotation(t) == null
-                ? null
-                : () => rollDiceNotation(context, ref, t, label: label),
-          ),
-        ]);
-      case FieldType.boolean_:
-        // In a free world the box stays live outside edit mode.
-        return free ? null : CardFact(label, const []);
-      case FieldType.tagList:
-        if (value is! List) return null;
-        return CardFact(label, [for (final v in value) CardValue('$v')]);
-      case FieldType.relation:
-        final id = resolveRelationId(raw, entities);
-        return entities.containsKey(id) ? CardFact(label, [link(id)]) : null;
-      case FieldType.rangedSenseList:
-        if (value is! List || value.isEmpty) return null;
-        final out = <CardValue>[];
-        for (final row in value) {
-          if (row is! Map) return null;
-          final id = resolveRelationId(row['sense_ref'], entities);
-          if (!entities.containsKey(id)) return null;
-          final sense = link(id);
-          out.add(
-            CardValue(
-              row['range_ft'] == null
-                  ? sense.text
-                  : '${sense.text} ${row['range_ft']} ft',
-              onTap: sense.onTap,
-              onLongPress: sense.onLongPress,
-            ),
-          );
-        }
-        return CardFact(label, out);
-      default:
-        return null;
-    }
   }
 
   /// Build the SRD-style italic subtitle line for known categories.
@@ -1385,7 +1271,7 @@ class _EntityCardState extends ConsumerState<EntityCard> {
         }
         // Unchecked, it is still there to tick.
         if (free && f.fieldType == FieldType.boolean_) return true;
-        return _isFieldVisibleInReadOnly(
+        return isFieldFilled(
           f,
           entity.fields[f.fieldKey],
         );

@@ -6,6 +6,7 @@ import '../theme/dm_tool_colors.dart';
 import '../screens/database/entity_card.dart';
 import '../l10n/app_localizations.dart';
 import 'srd_text.dart';
+import 'styled/card_page.dart';
 
 /// Read-only summary of grants computed by [CharacterResolver] but not always
 /// mirrored on the PC entity's raw ref fields — senses, damage resistances /
@@ -68,6 +69,14 @@ class ResolvedGrantsCard extends StatelessWidget {
     return id;
   }
 
+  /// One line of the styled sheet: no chips, the label and its values.
+  Widget _factRow(String label, List<String> values) => Padding(
+        padding: const EdgeInsets.only(bottom: 7),
+        child: FactLine(
+          CardFact(label, [for (final v in values) CardValue(v)]),
+        ),
+      );
+
   /// Optional range suffix for sense chips (`Darkvision 120 ft`). Returns the
   /// raw name when no override is present so other chip kinds stay untouched.
   String _nameWithRange(BuildContext context, String id) {
@@ -93,6 +102,13 @@ class ResolvedGrantsCard extends StatelessWidget {
     bool withRange = false,
   }) {
     if (ids.isEmpty) return const SizedBox.shrink();
+    if (palette.isStyled) {
+      return Builder(
+        builder: (context) => _factRow(label, [
+          for (final id in ids) _chipLabel(context, id, withRange: withRange),
+        ]),
+      );
+    }
     chipColor = _tone(chipColor);
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
@@ -147,6 +163,11 @@ class ResolvedGrantsCard extends StatelessWidget {
     final entries = speeds.entries.where((e) => e.value > 0).toList()
       ..sort((a, b) => a.key.compareTo(b.key));
     if (entries.isEmpty) return const SizedBox.shrink();
+    if (palette.isStyled) {
+      return _factRow(L10n.of(context)!.grantsExtraSpeeds, [
+        for (final e in entries) '${e.key} ${e.value} ft',
+      ]);
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Wrap(
@@ -194,6 +215,7 @@ class ResolvedGrantsCard extends StatelessWidget {
   /// the HP / initiative bonus notes. Hidden when [chips] is empty.
   Widget _textChipRow(String label, List<String> chips, Color chipColor) {
     if (chips.isEmpty) return const SizedBox.shrink();
+    if (palette.isStyled) return _factRow(label, chips);
     chipColor = _tone(chipColor);
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
@@ -277,7 +299,10 @@ class ResolvedGrantsCard extends StatelessWidget {
               padding: const EdgeInsets.only(left: 4, bottom: 2),
               child: Text(
                 '• $note',
-                style: TextStyle(fontSize: 12, color: palette.srdInk),
+                style: TextStyle(
+                  fontSize: palette.isBook ? 16 : (palette.isGallery ? 14 : 12),
+                  color: palette.srdInk,
+                ),
               ),
             ),
         ],
@@ -306,6 +331,12 @@ class ResolvedGrantsCard extends StatelessWidget {
       }
       final formula = parts.join(' + ');
       return shield ? '$formula (+shield)' : formula;
+    }
+    if (palette.isStyled) {
+      return _factRow(
+        L10n.of(context)!.grantsUnarmoredAc,
+        [for (final f in formulas) describe(f)],
+      );
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
@@ -361,11 +392,12 @@ class ResolvedGrantsCard extends StatelessWidget {
       'damage_vulnerability': Colors.deepOrange,
       'condition_immunity_grant': Colors.purple,
     };
-    const labelForKind = <String, String>{
-      'damage_resistance': 'Resistances',
-      'damage_immunity': 'Immunities',
-      'damage_vulnerability': 'Vulnerabilities',
-      'condition_immunity_grant': 'Condition Imm.',
+    final l10n = L10n.of(context)!;
+    final labelForKind = <String, String>{
+      'damage_resistance': l10n.grantsResistances,
+      'damage_immunity': l10n.grantsImmunities,
+      'damage_vulnerability': l10n.grantsVulnerabilities,
+      'condition_immunity_grant': l10n.grantsConditionImm,
     };
     // Bucket by (kind, state) → ordered id list.
     final buckets = <String, List<String>>{};
@@ -509,49 +541,64 @@ class ResolvedGrantsCard extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
+    final l10n = L10n.of(context)!;
+    // The styled sheet heads and frames the group itself.
+    final styled = palette.isStyled;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.only(bottom: styled ? 0 : 12),
       child: Container(
-        decoration: BoxDecoration(
-          color: palette.featureCardBg,
-          borderRadius: BorderRadius.circular(palette.cardBorderRadius),
-          border: Border.all(color: palette.featureCardBorder, width: 0.5),
-        ),
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+        decoration: palette.isBook
+            ? null
+            : BoxDecoration(
+                color: palette.featureCardBg,
+                borderRadius: palette.isGallery
+                    ? palette.r(12)
+                    : BorderRadius.circular(palette.cardBorderRadius),
+                border: palette.isGallery
+                    ? null
+                    : Border.all(color: palette.featureCardBorder, width: 0.5),
+              ),
+        padding: palette.isBook
+            ? EdgeInsets.zero
+            : styled
+            ? const EdgeInsets.fromLTRB(16, 13, 16, 8)
+            : const EdgeInsets.fromLTRB(12, 10, 12, 6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (!styled) ...[
             EntityCardSectionHeading(
               title: L10n.of(context)!.grantsResolved,
               palette: palette,
               leadingIcon: Icons.shield_outlined,
             ),
             const SizedBox(height: 8),
-            _chipRow('Senses', senses, Colors.indigo, withRange: true),
+            ],
+            _chipRow(l10n.grantsSenses, senses, Colors.indigo, withRange: true),
             _extraSpeedsRow(context, extraSpeeds, Colors.lightBlue),
-            _textChipRow('HP Bonus', hpChips, Colors.pink),
-            _textChipRow('Initiative', initChips, Colors.lightGreen),
-            _chipRow('Skill Prof.', extraSkillProfIds, Colors.lime),
-            _chipRow('Tool Prof.', extraToolProfIds, Colors.brown),
-            _chipRow('Armor Prof.', armorProf, Colors.blueGrey),
-            _chipRow('Weapon Prof.', weaponProf, Colors.orange),
-            _chipRow('Resistances', res, Colors.green),
-            _chipRow('Immunities', imm, Colors.blue),
-            _chipRow('Vulnerabilities', vuln, Colors.deepOrange),
-            _chipRow('Condition Imm.', cimm, Colors.purple),
+            _textChipRow(l10n.grantsHpBonus, hpChips, Colors.pink),
+            _textChipRow(l10n.battleInitiative, initChips, Colors.lightGreen),
+            _chipRow(l10n.grantsSkillProf, extraSkillProfIds, Colors.lime),
+            _chipRow(l10n.grantsToolProf, extraToolProfIds, Colors.brown),
+            _chipRow(l10n.grantsArmorProf, armorProf, Colors.blueGrey),
+            _chipRow(l10n.grantsWeaponProf, weaponProf, Colors.orange),
+            _chipRow(l10n.grantsResistances, res, Colors.green),
+            _chipRow(l10n.grantsImmunities, imm, Colors.blue),
+            _chipRow(l10n.grantsVulnerabilities, vuln, Colors.deepOrange),
+            _chipRow(l10n.grantsConditionImm, cimm, Colors.purple),
             _conditionalGrantsBlock(context, conditional),
-            _chipRow('Traits', traits, Colors.teal),
-            _chipRow('Actions', actions, Colors.red),
-            _chipRow('Bonus Actions', bonusActions, Colors.amber),
-            _chipRow('Reactions', reactions, Colors.cyan),
+            _chipRow(l10n.slTraits, traits, Colors.teal),
+            _chipRow(l10n.grantsActions, actions, Colors.red),
+            _chipRow(l10n.grantsBonusActions, bonusActions, Colors.amber),
+            _chipRow(l10n.grantsReactions, reactions, Colors.cyan),
             _mechanicalNotesBlock(context, mechanicalNotes),
             _unarmoredFormulasBlock(context, unarmoredFormulas),
-            _chipRow('Cantrips', grantedCantrips, Colors.lightGreen),
-            _chipRow('Always Prepared', alwaysPrepared, Colors.indigoAccent),
-            _chipRow('Granted Spells', grantedSpells, Colors.purple),
-            _chipRow('Free Casts', freeCast, Colors.deepPurple),
-            _chipRow('Ritual Book', ritualBook, Colors.brown),
-            _chipRow('Active Conditions', activeConditions, Colors.redAccent),
+            _chipRow(l10n.spellsCantrips, grantedCantrips, Colors.lightGreen),
+            _chipRow(l10n.grantsAlwaysPrepared, alwaysPrepared, Colors.indigoAccent),
+            _chipRow(l10n.grantsSpells, grantedSpells, Colors.purple),
+            _chipRow(l10n.grantsFreeCasts, freeCast, Colors.deepPurple),
+            _chipRow(l10n.grantsRitualBook, ritualBook, Colors.brown),
+            _chipRow(l10n.grantsActiveConditions, activeConditions, Colors.redAccent),
             if (warnings.isNotEmpty) _warningsBlock(context, warnings),
           ],
         ),
