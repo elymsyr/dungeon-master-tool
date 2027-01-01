@@ -6,6 +6,8 @@ import '../../../domain/entities/schema/field_schema.dart';
 import '../../../domain/services/template_edit.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
+import '../../widgets/styled/kit.dart';
+import '../../widgets/styled/option_row.dart';
 import 'template_edit_controller.dart';
 import 'template_settings_forms.dart';
 import 'template_styles.dart';
@@ -149,11 +151,13 @@ class _Bucket extends StatelessWidget {
               child: Text(
                 g == null ? l10n.propertiesTitle : g.name,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: palette.tabActiveText,
-                ),
+                style: palette.isStyled
+                    ? headStyle(palette, 13)
+                    : TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: palette.tabActiveText,
+                      ),
               ),
             ),
             if (g != null) ...[
@@ -235,10 +239,15 @@ class _Bucket extends StatelessWidget {
       onAcceptWithDetails: (d) =>
           canvas._drop(context, d.data, cat, g?.groupId, null),
       builder: (context, candidates, _) => Container(
+        padding: palette.isStyled
+            ? EdgeInsets.symmetric(vertical: palette.isBook ? 2 : 8)
+            : EdgeInsets.zero,
         decoration: BoxDecoration(
-          color: palette.featureCardBg,
-          borderRadius: palette.br,
-          border: Border.all(
+          color: palette.isBook ? null : palette.featureCardBg,
+          borderRadius: palette.isStyled ? palette.cbr : palette.br,
+          border: palette.isStyled && !selected && candidates.isEmpty
+              ? null
+              : Border.all(
             width: selected || candidates.isNotEmpty ? 2 : 1,
             color: selected || candidates.isNotEmpty
                 ? palette.featureCardAccent
@@ -247,7 +256,17 @@ class _Bucket extends StatelessWidget {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [header, body],
+          children: [
+            header,
+            if (palette.isBook)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(8, 2, 8, 0),
+                child: BookRule(heavy: true),
+              )
+            else if (palette.isGallery)
+              const SizedBox(height: 4),
+            body,
+          ],
         ),
       ),
     );
@@ -297,20 +316,27 @@ class _FieldTile extends StatelessWidget {
     final selected = c.panel == TemplatePanel.field && c.fieldId == f.fieldId;
     final legacy = isLegacyFieldType(f.fieldType);
 
+    final framed = !palette.isStyled;
     Widget tile({required bool highlight, Widget? handle}) => Material(
       // The page colour inside the group box, so a tile reads as one.
       color: selected
           ? palette.featureCardAccent.withValues(alpha: 0.12)
+          : palette.isBook
+          ? Colors.transparent
           : palette.canvasBg,
-      shape: RoundedRectangleBorder(
-        borderRadius: palette.br,
-        side: BorderSide(
-          color: highlight || selected
-              ? palette.featureCardAccent
-              : palette.featureCardBorder,
-          width: highlight ? 2 : 1,
-        ),
-      ),
+      shape: palette.isBook && !highlight && !selected
+          ? Border(bottom: BorderSide(color: palette.sidebarDivider))
+          : RoundedRectangleBorder(
+              borderRadius: palette.br,
+              side: framed || highlight || selected
+                  ? BorderSide(
+                      color: highlight || selected
+                          ? palette.featureCardAccent
+                          : palette.featureCardBorder,
+                      width: highlight ? 2 : 1,
+                    )
+                  : BorderSide.none,
+            ),
       child: InkWell(
         borderRadius: palette.br,
         onTap: () {

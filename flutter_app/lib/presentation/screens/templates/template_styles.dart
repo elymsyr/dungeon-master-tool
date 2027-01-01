@@ -265,6 +265,12 @@ class TemplatePills<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
+    final on = !palette.isStyled
+        ? palette.featureCardAccent
+        : palette.isBook
+        ? palette.headInk
+        : palette.tabActiveText;
+    final onInk = palette.isStyled ? palette.canvasBg : Colors.white;
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
@@ -290,7 +296,7 @@ class TemplatePills<T> extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: v == value
-                        ? palette.featureCardAccent
+                        ? on
                         : Colors.transparent,
                     borderRadius: palette.br,
                   ),
@@ -303,7 +309,7 @@ class TemplatePills<T> extends StatelessWidget {
                           icon,
                           size: 15,
                           color: v == value
-                              ? Colors.white
+                              ? onInk
                               : palette.sidebarLabelSecondary,
                         ),
                         if (label.isNotEmpty) const SizedBox(width: 6),
@@ -316,7 +322,7 @@ class TemplatePills<T> extends StatelessWidget {
                             fontWeight: v == value
                                 ? FontWeight.w600
                                 : FontWeight.w500,
-                            color: v == value ? Colors.white : palette.tabText,
+                            color: v == value ? onInk : palette.tabText,
                           ),
                         ),
                     ],

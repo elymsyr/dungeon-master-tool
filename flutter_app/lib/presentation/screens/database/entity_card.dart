@@ -5,6 +5,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../widgets/styled/kit.dart';
+import '../../widgets/styled/option_row.dart';
 import '../../widgets/styled_layouts.dart';
 import '../../../core/utils/screen_type.dart';
 import '../../../application/providers/builtin_package_provider.dart';
@@ -1362,7 +1364,7 @@ class EntityCardSectionHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final upper = palette.cardHeadingUppercase;
+    final upper = palette.cardHeadingUppercase && !palette.isStyled;
     final display = upper ? _headingUpper(context, title) : title;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1376,13 +1378,15 @@ class EntityCardSectionHeading extends StatelessWidget {
             Expanded(
               child: Text(
                 display,
-                style: TextStyle(
-                  fontFamily: palette.headingFont,
-                  fontSize: upper ? 13 : 16,
-                  fontWeight: FontWeight.w700,
-                  color: palette.srdHeadingRed,
-                  letterSpacing: upper ? 1.5 : 0.3,
-                ),
+                style: palette.isStyled
+                    ? headStyle(palette, 16)
+                    : TextStyle(
+                        fontFamily: palette.headingFont,
+                        fontSize: upper ? 13 : 16,
+                        fontWeight: FontWeight.w700,
+                        color: palette.srdHeadingRed,
+                        letterSpacing: upper ? 1.5 : 0.3,
+                      ),
               ),
             ),
           ],
@@ -1848,10 +1852,32 @@ class EntityCardCollapsibleGroupCardState
     if (_collapsed) setState(() => _collapsed = false);
   }
 
+  /// The heading is the button; the arrow sits at the end of its rule.
+  Widget _styled(DmToolColors p) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (widget.group.name.isNotEmpty)
+        InkWell(
+          onTap: () => setState(() => _collapsed = !_collapsed),
+          child: StyledSection(
+            widget.group.name,
+            trailing: Icon(
+              _collapsed ? Icons.expand_more : Icons.expand_less,
+              size: 22,
+              color: p.sidebarLabelSecondary,
+            ),
+          ),
+        ),
+      if (!_collapsed)
+        widget.centered ? Center(child: widget.child) : widget.child,
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final hasName = widget.group.name.isNotEmpty;
     final palette = widget.palette;
+    if (palette.isStyled) return _styled(palette);
     final upper = palette.cardHeadingUppercase;
     final display =
         upper ? _headingUpper(context, widget.group.name) : widget.group.name;

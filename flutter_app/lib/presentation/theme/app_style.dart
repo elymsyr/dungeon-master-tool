@@ -78,6 +78,10 @@ extension DmStyle on DmToolColors {
   /// for what is read and sets buttons, captions and labels in the sans.
   String? get uiFont => isBook ? 'StyleAlegreyaSans' : fontFamily;
 
+  /// For text styles that start from nothing (a dropdown's value), which
+  /// would otherwise fall back to the platform face.
+  String? get bodyFont => isStyled ? fontFamily : null;
+
   /// The face of card headings.
   String? get headingFont => fontFamily ?? (useSerif ? 'Georgia' : null);
 

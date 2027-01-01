@@ -764,6 +764,8 @@ class _Dropdown extends StatelessWidget {
       isExpanded: true,
       isDense: true,
       style: TextStyle(
+        fontFamily:
+            Theme.of(context).extension<DmToolColors>()?.bodyFont,
         fontSize: 12,
         color: Theme.of(context).colorScheme.onSurface,
       ),

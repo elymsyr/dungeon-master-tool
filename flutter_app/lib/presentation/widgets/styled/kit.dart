@@ -729,7 +729,7 @@ class StyledEmpty extends StatelessWidget {
 
 /// Words that switch what a page shows: underlined in both layouts, across
 /// the width when they fit and scrolling when they do not.
-class StyledTabs<T> extends StatelessWidget {
+class StyledTabs<T> extends StatefulWidget {
   const StyledTabs({
     super.key,
     required this.tabs,
@@ -743,7 +743,40 @@ class StyledTabs<T> extends StatelessWidget {
   final Set<T> badges;
 
   @override
+  State<StyledTabs<T>> createState() => _StyledTabsState<T>();
+}
+
+class _StyledTabsState<T> extends State<StyledTabs<T>> {
+  final _current = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal(Duration.zero);
+  }
+
+  @override
+  void didUpdateWidget(StyledTabs<T> old) {
+    super.didUpdateWidget(old);
+    if (old.current != widget.current) {
+      _reveal(const Duration(milliseconds: 200));
+    }
+  }
+
+  /// Brings the chosen word into view when the row is wider than the page.
+  void _reveal(Duration duration) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _current.currentContext;
+        final row = ctx == null ? null : Scrollable.maybeOf(ctx);
+        final box = ctx?.findRenderObject();
+        if (row == null || box == null) return;
+        // Only this row: ensureVisible would also scroll the page around it.
+        row.position.ensureVisible(box, alignment: 0.3, duration: duration);
+      });
+
+  @override
   Widget build(BuildContext context) {
+    final StyledTabs(:tabs, :current, :onSelect, :badges) = widget;
     final p = paletteOf(context);
     final line = p.isBook ? p.tabActiveText : p.sidebarDivider;
     return DecoratedBox(
@@ -758,6 +791,7 @@ class StyledTabs<T> extends StatelessWidget {
           children: [
             for (final (id, label) in tabs)
               InkWell(
+                key: id == current ? _current : null,
                 onTap: () => onSelect(id),
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 44),

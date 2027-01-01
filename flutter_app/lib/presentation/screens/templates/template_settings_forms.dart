@@ -489,7 +489,7 @@ class _GuideStepTile extends StatelessWidget {
                     key: ValueKey('guide_field_$index'),
                     value: step.field,
                     isExpanded: true,
-                    style: TextStyle(fontSize: 13, color: palette.tabActiveText),
+                    style: TextStyle(fontFamily: palette.bodyFont, fontSize: 13, color: palette.tabActiveText),
                     items: items,
                     onChanged: (v) =>
                         onChanged((id: step.id, field: v, text: step.text)),
@@ -2220,7 +2220,7 @@ class _TemplateRows extends StatelessWidget {
             isExpanded: true,
             isDense: true,
             dropdownColor: palette.uiPopupBg,
-            style: TextStyle(fontSize: 12, color: palette.tabActiveText),
+            style: TextStyle(fontFamily: palette.bodyFont, fontSize: 12, color: palette.tabActiveText),
             items: [
               for (final o in c.options)
                 DropdownMenuItem(
@@ -3099,7 +3099,7 @@ class _Dropdown<T> extends StatelessWidget {
             isDense: true,
             dropdownColor: palette.uiPopupBg,
             borderRadius: palette.br,
-            style: TextStyle(fontSize: 13, color: palette.tabActiveText),
+            style: TextStyle(fontFamily: palette.bodyFont, fontSize: 13, color: palette.tabActiveText),
             items: [
               for (final e in items.entries)
                 DropdownMenuItem(

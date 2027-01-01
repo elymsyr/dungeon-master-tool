@@ -2988,5 +2988,6 @@
   "timeMinutesAgo": "{n} dk önce",
   "timeHoursAgo": "{n} sa önce",
   "seatsFree": "{n} yer boş",
-  "seatsFull": "Masa dolu"
+  "seatsFull": "Masa dolu",
+  "freeSheetTop": "Karakter"
 }

@@ -2988,5 +2988,6 @@
   "timeMinutesAgo": "il y a {n} min",
   "timeHoursAgo": "il y a {n} h",
   "seatsFree": "{n} places libres",
-  "seatsFull": "Table complète"
+  "seatsFull": "Table complète",
+  "freeSheetTop": "Personnage"
 }

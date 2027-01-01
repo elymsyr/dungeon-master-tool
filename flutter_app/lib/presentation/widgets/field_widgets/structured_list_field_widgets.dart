@@ -304,6 +304,8 @@ Widget _miniEnum({
       isDense: true,
       isExpanded: true,
       style: TextStyle(
+        fontFamily:
+            Theme.of(context).extension<DmToolColors>()?.bodyFont,
           fontSize: 12,
           color: Theme.of(context).colorScheme.onSurface),
       decoration: InputDecoration(

@@ -517,7 +517,7 @@ class ReportContentButton extends ConsumerWidget {
         side: BorderSide(color: palette.featureCardBorder),
         shape: RoundedRectangleBorder(borderRadius: palette.chr),
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        textStyle: const TextStyle(fontSize: 12),
+        textStyle: TextStyle(fontFamily: palette.bodyFont, fontSize: 12),
       ),
       icon: const Icon(Icons.flag_outlined, size: 16),
       label: Text(l10n.modReport),

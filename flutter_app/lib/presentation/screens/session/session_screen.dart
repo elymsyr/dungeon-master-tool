@@ -189,7 +189,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                     value: enc?.id,
                     isDense: true,
                     isExpanded: true,
-                    style: TextStyle(fontSize: 13, color: palette.tabActiveText, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontFamily: palette.bodyFont, fontSize: 13, color: palette.tabActiveText, fontWeight: FontWeight.w600),
                     dropdownColor: palette.uiPopupBg,
                     items: encounters.map((e) =>
                       DropdownMenuItem(value: e.id, child: Text(e.name, style: const TextStyle(fontSize: 13)))

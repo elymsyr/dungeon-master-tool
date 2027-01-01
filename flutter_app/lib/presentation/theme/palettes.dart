@@ -541,9 +541,17 @@ ThemeData buildThemeData(
 
     // FAB — oluştur butonu ile aynı renk, kart köşesi
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: palette.primaryBtnBg,
-      foregroundColor: palette.primaryBtnText,
-      shape: RoundedRectangleBorder(borderRadius: cr),
+      backgroundColor: classic ? palette.primaryBtnBg : palette.tabActiveText,
+      foregroundColor: classic ? palette.primaryBtnText : palette.canvasBg,
+      elevation: classic ? null : 2,
+      shape: RoundedRectangleBorder(borderRadius: classic ? cr : buttonR),
+      extendedTextStyle: classic
+          ? null
+          : TextStyle(
+              fontFamily: palette.headingFont,
+              fontSize: palette.isBook ? 18 : 15,
+              fontWeight: FontWeight.bold,
+            ),
     ),
 
     // IconButton
@@ -712,9 +720,17 @@ ThemeData buildThemeData(
 
     // BottomSheet (mobile battlemap toolbar vs.)
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: palette.tabBg,
+      backgroundColor: classic
+          ? palette.tabBg
+          : palette.isBook
+          ? palette.canvasBg
+          : palette.featureCardBg,
       surfaceTintColor: Colors.transparent,
-      modalBackgroundColor: palette.tabBg,
+      modalBackgroundColor: classic
+          ? palette.tabBg
+          : palette.isBook
+          ? palette.canvasBg
+          : palette.featureCardBg,
       modalBarrierColor: Colors.black.withValues(alpha: 0.4),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: cr.topLeft),

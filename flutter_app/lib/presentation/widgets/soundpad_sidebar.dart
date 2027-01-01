@@ -231,7 +231,7 @@ class _ThemeSelector extends StatelessWidget {
         ),
       ),
       dropdownColor: palette.canvasBg,
-      style: TextStyle(fontSize: 13, color: palette.tabActiveText),
+      style: TextStyle(fontFamily: palette.bodyFont, fontSize: 13, color: palette.tabActiveText),
       items: [
         DropdownMenuItem<String?>(
           value: null,

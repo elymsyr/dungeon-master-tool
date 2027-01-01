@@ -10,6 +10,8 @@ import '../../../domain/services/template_edit.dart'
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../database/database_screen.dart' show parseHexColor;
+import '../../widgets/styled/kit.dart';
+import '../../widgets/styled/reading_text.dart';
 import 'template_card_preview.dart';
 import 'template_edit_controller.dart';
 import 'template_layout_canvas.dart';
@@ -72,7 +74,8 @@ class _FreeTemplateEditorScreenState
     final wide = MediaQuery.sizeOf(context).width >= _threePanelMinWidth;
     return ListenableBuilder(
       listenable: _c,
-      builder: (context, _) => wide ? _desktop(context) : _phoneHome(context),
+      builder: (context, _) =>
+          ReadingText(child: wide ? _desktop(context) : _phoneHome(context)),
     );
   }
 
@@ -274,7 +277,7 @@ class _LiveState extends State<_Live> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.controller,
     builder: (context, _) {
-      if (widget.alive()) return widget.builder(context);
+      if (widget.alive()) return ReadingText(child: Builder(builder: widget.builder));
       if (!_closing) {
         _closing = true;
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -504,7 +507,9 @@ class _TemplateNav extends StatelessWidget {
 
     return ReorderableListView.builder(
       buildDefaultDragHandles: false,
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+      padding: palette.isStyled && compact
+          ? const EdgeInsets.fromLTRB(20, 0, 20, 28)
+          : const EdgeInsets.fromLTRB(8, 0, 8, 16),
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -710,10 +715,67 @@ class _NavRow extends StatelessWidget {
   final String? count;
   final String? countTooltip;
 
+  /// A line of the contents page (Rulebook) or a soft row (Gallery).
+  Widget _styled(DmToolColors p) => Material(
+    color: selected
+        ? p.accentInk.withValues(alpha: 0.14)
+        : Colors.transparent,
+    borderRadius: p.r(10),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Container(
+        constraints: BoxConstraints(minHeight: nav.compact ? 50 : 42),
+        padding: EdgeInsets.symmetric(horizontal: nav.compact ? 2 : 8),
+        decoration: BoxDecoration(
+          border: p.isBook && nav.compact
+              ? Border(bottom: BorderSide(color: p.sidebarDivider))
+              : null,
+        ),
+        child: Row(
+          children: [
+            SizedBox(width: 24, child: Center(child: leading)),
+            SizedBox(width: nav.compact ? 12 : 8),
+            if (dot != null) ...[
+              TemplateColorDot(color: dot!),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: Text(
+                title,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: p.headingFont,
+                  fontSize: (p.isBook ? 18 : 15.5) - (nav.compact ? 0 : 1),
+                  color: p.tabActiveText,
+                  fontWeight: selected ? FontWeight.bold : null,
+                ),
+              ),
+            ),
+            if (count != null)
+              Tooltip(
+                message: countTooltip ?? '',
+                child: StyledCaption(count!),
+              ),
+            if (nav.compact) ...[
+              const SizedBox(width: 4),
+              Icon(
+                Icons.chevron_right,
+                size: 20,
+                color: p.sidebarLabelSecondary,
+              ),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final accent = dot ?? palette.featureCardAccent;
+    if (palette.isStyled) return _styled(palette);
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: InkWell(
@@ -788,6 +850,12 @@ class _NavLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
+    if (palette.isStyled) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 22),
+        child: StyledSection(text, trailing: action),
+      );
+    }
     return Padding(
       padding: EdgeInsets.fromLTRB(8, 16, action == null ? 8 : 0, 4),
       child: Row(

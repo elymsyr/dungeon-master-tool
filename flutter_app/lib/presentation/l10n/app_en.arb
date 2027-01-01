@@ -4503,5 +4503,6 @@
   "@timeHoursAgo": {"placeholders": {"n": {"type": "String"}}},
   "seatsFree": "{n} seats free",
   "@seatsFree": {"placeholders": {"n": {"type": "String"}}},
-  "seatsFull": "Table is full"
+  "seatsFull": "Table is full",
+  "freeSheetTop": "Character"
 }

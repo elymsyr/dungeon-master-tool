@@ -47,6 +47,8 @@ import '../../widgets/markdown_text_area.dart';
 import '../../widgets/perf/image_cache_size.dart';
 import '../../widgets/section_jump_pad.dart';
 import '../../widgets/srd_text.dart';
+import '../../widgets/styled/detail.dart';
+import '../../widgets/styled/kit.dart';
 import '../database/entity_card.dart'
     show
         EntityCardCollapsibleGroupCard,
@@ -150,6 +152,7 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
     _dmNotesController.dispose();
     _dmNotesFocus.dispose();
     _sheetScroll.dispose();
+    _section.dispose();
     super.dispose();
   }
 
@@ -626,8 +629,8 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
                 visualDensity: VisualDensity.compact,
               ),
               const SizedBox(width: 4),
-              if (!embedded) const AppIconImage(size: 30),
-              if (!embedded) const SizedBox(width: 8),
+              if (!embedded && !palette.isStyled) const AppIconImage(size: 30),
+              if (!embedded && !palette.isStyled) const SizedBox(width: 8),
               Expanded(
                 child: Row(
                   children: [
@@ -636,15 +639,16 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
                         character.entity.name.isEmpty
                             ? 'Character'
                             : character.entity.name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 15,
+                          fontSize: palette.isStyled ? null : 15,
                         ),
                         softWrap: false,
                         overflow: TextOverflow.fade,
                       ),
                     ),
                     const SizedBox(width: 8),
+                    if (!palette.isStyled)
                     Flexible(
                       child: Text(
                         widget.schema.name,
@@ -772,11 +776,15 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
     return Material(
       key: const ValueKey('free_guide_panel'),
       color: palette.featureCardBg,
-      elevation: 6,
+      elevation: palette.isStyled ? 0 : 6,
       shape: side
           ? RoundedRectangleBorder(
-              borderRadius: palette.br,
-              side: BorderSide(color: palette.featureCardBorder),
+              borderRadius: palette.isStyled ? palette.cbr : palette.br,
+              side: BorderSide(
+                color: palette.isStyled
+                    ? palette.sidebarDivider
+                    : palette.featureCardBorder,
+              ),
             )
           : Border(top: BorderSide(color: palette.featureCardAccent, width: 2)),
       child: SafeArea(
@@ -998,7 +1006,15 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
         focusNode: _dmNotesFocus,
         readOnly: _readOnly,
         minLines: _readOnly ? null : 3,
-        textStyle: TextStyle(fontSize: 13, color: palette.srdInk, height: 1.4),
+        textStyle: TextStyle(
+          fontSize: palette.isBook
+              ? 17
+              : palette.isStyled
+              ? 15
+              : 13,
+          color: palette.isStyled ? palette.tabActiveText : palette.srdInk,
+          height: 1.4,
+        ),
         decoration: InputDecoration(
           hintText: l10n.dmNotesPrivateHint,
           border: InputBorder.none,
@@ -1031,6 +1047,57 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
         else if (rows[i] case EntityCardCollapsibleGroupCard(:final group))
           (label: group.name, row: i),
     ];
+
+    if (palette.isStyled) {
+      final pad = pageMargin(context);
+      return ColoredBox(
+        color: palette.canvasBg,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 860),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: pad),
+                  child: ValueListenableBuilder(
+                    valueListenable: _section,
+                    builder: (context, at, _) => StyledTabs<int>(
+                      tabs: [
+                        (-1, l10n.freeSheetTop),
+                        for (final (i, t) in _navTargets.indexed) (i, t.label),
+                      ],
+                      current: at,
+                      onSelect: (i) =>
+                          _jumpToRow(i < 0 ? 0 : _navTargets[i].row),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: NotificationListener<ScrollUpdateNotification>(
+                    onNotification: (n) {
+                      if (n.depth == 0) _trackSection();
+                      return false;
+                    },
+                    child: SingleChildScrollView(
+                      controller: _sheetScroll,
+                      padding: EdgeInsets.fromLTRB(pad, 20, pad, 110),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var i = 0; i < rows.length; i++)
+                            RepaintBoundary(key: _rowKeys[i], child: rows[i]),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Theme(
       data: cardTheme,
@@ -1096,6 +1163,18 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
       letterSpacing: palette.cardHeadingUppercase ? 1.2 : 0,
       height: 1.1,
     );
+
+    final chips = freeChipLines(
+      card,
+      c.entity.fields,
+      entities,
+      l10n: l10n,
+      tx: ref.watch(contentTranslatorProvider),
+      ownerLabel: resolveCharacterOwnerLabel(ref, c),
+    );
+    if (palette.isStyled) {
+      return _styledHeader(palette, c, subtitle, chips);
+    }
 
     Widget placeholder() => Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -1211,14 +1290,7 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
               ),
               const SizedBox(height: 10),
               CharacterStatChips(
-                lines: freeChipLines(
-                  card,
-                  c.entity.fields,
-                  entities,
-                  l10n: l10n,
-                  tx: ref.watch(contentTranslatorProvider),
-                  ownerLabel: resolveCharacterOwnerLabel(ref, c),
-                ),
+                lines: chips,
                 palette: palette,
                 compact: phone,
                 scrollHorizontally: phone,
@@ -1230,13 +1302,135 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
     );
   }
 
+  Widget _styledHeader(
+    DmToolColors p,
+    Character c,
+    String subtitle,
+    List<CharacterStatLine> chips,
+  ) {
+    final l10n = L10n.of(context)!;
+    final entity = c.entity;
+    final style = TextStyle(
+      fontFamily: p.headingFont,
+      fontSize: p.isBook ? 36 : 30,
+      height: 1.05,
+      fontWeight: FontWeight.bold,
+      color: p.tabActiveText,
+    );
+    final text = TextStyle(
+      fontSize: p.isBook ? 17.5 : 15.5,
+      height: 1.45,
+      color: p.tabActiveText,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (_readOnly)
+                    Text(
+                      entity.name.isEmpty ? l10n.charNameHint : entity.name,
+                      style: style,
+                    )
+                  else
+                    TextFormField(
+                      key: const ValueKey('free_sheet_name'),
+                      initialValue: entity.name,
+                      style: style,
+                      maxLines: null,
+                      decoration: InputDecoration(hintText: l10n.charNameHint),
+                      onChanged: (v) => _edit(
+                        (c) => c.copyWith(entity: c.entity.copyWith(name: v)),
+                        rebuild: false,
+                      ),
+                    ),
+                  const SizedBox(height: 6),
+                  InkWell(
+                    onTap: c.worldId == null ? null : () => _openWorld(c),
+                    child: StyledCaption(
+                      subtitle,
+                      maxLines: 2,
+                      color: c.worldId == null ? null : p.accentInk,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (entity.imagePath.isNotEmpty || !_readOnly) ...[
+              const SizedBox(width: 16),
+              InkWell(
+                borderRadius: p.r(10),
+                onTap: _readOnly ? null : _pickPortrait,
+                child: StyledPlate(
+                  ArtSource(
+                    path: entity.imagePath,
+                    icon: _readOnly
+                        ? Icons.person
+                        : Icons.add_a_photo_outlined,
+                  ),
+                  width: 104,
+                  height: 128,
+                  radius: 10,
+                ),
+              ),
+            ],
+          ],
+        ),
+        if (chips.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final l in chips)
+                  Tooltip(
+                    message: l.label,
+                    child: DetailFact(l.value, icon: l.icon),
+                  ),
+              ],
+            ),
+          ),
+        if (!_readOnly || entity.description.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: MarkdownTextArea(
+              controller: _descController,
+              focusNode: _descFocus,
+              readOnly: _readOnly,
+              minLines: _readOnly ? null : 3,
+              textStyle: text,
+              decoration: InputDecoration(hintText: l10n.markdownMentionHint),
+              onChanged: (v) => _edit(
+                (c) => c.copyWith(entity: c.entity.copyWith(description: v)),
+                rebuild: false,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   /// The player's verbs, in view mode too: Level up (with a Level field)
   /// and the rests.
   Widget _actions(EntityCategorySchema card, bool hasLevel, _Grants g) {
     final l10n = L10n.of(context)!;
     Widget button(Key key, IconData icon, String label, VoidCallback? on) =>
         Expanded(
-          child: OutlinedButton.icon(
+          child: paletteOf(context).isStyled
+              ? StyledSoftButton(
+                  key: key,
+                  icon: icon,
+                  label: label,
+                  height: 48,
+                  onTap: on,
+                )
+              : OutlinedButton.icon(
             key: key,
             onPressed: on,
             icon: Icon(icon, size: 16),
@@ -1362,6 +1556,25 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
         child: w,
       ),
     );
+  }
+
+  /// The section at the top of the page, for the words above it; -1 is the
+  /// character's own head.
+  final _section = ValueNotifier(-1);
+
+  void _trackSection() {
+    final list = _sheetScroll.hasClients
+        ? _sheetScroll.position.context.storageContext.findRenderObject()
+        : null;
+    if (list is! RenderBox) return;
+    var at = -1;
+    for (final (i, t) in _navTargets.indexed) {
+      final box = _rowKeys[t.row].currentContext?.findRenderObject();
+      if (box is! RenderBox) continue;
+      if (box.localToGlobal(Offset.zero, ancestor: list).dy > 60) break;
+      at = i;
+    }
+    _section.value = at;
   }
 
   /// Scrolls row [index] to the top of the sheet; every row is mounted.
