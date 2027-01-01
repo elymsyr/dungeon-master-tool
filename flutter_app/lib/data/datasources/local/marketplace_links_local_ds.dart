@@ -127,6 +127,20 @@ class MarketplaceLinksLocalDataSource {
     await _save();
   }
 
+  /// Yerel öğe yeniden adlandırıldı (paketlerin kimliği ada bağlı): kayıt
+  /// yeni anahtara taşınır, "kimden indirildi" bilgisi kaybolmaz.
+  Future<void> move({
+    required String itemType,
+    required String from,
+    required String to,
+  }) async {
+    await _load();
+    final link = _cache!.remove(_key(itemType, from));
+    if (link == null) return;
+    _cache![_key(itemType, to)] = link;
+    await _save();
+  }
+
   /// Drop the entire link record for an item (used when the local item is
   /// deleted).
   Future<void> clear({

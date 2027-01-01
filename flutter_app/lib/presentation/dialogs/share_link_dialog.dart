@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../widgets/moderation_menu.dart';
 import '../../application/providers/account_gate.dart';
 import '../../application/providers/online_worlds_provider.dart';
 import '../../application/providers/marketplace_listing_provider.dart';
 import '../../core/config/share_link.dart';
-import '../../core/utils/error_format.dart';
 import '../../domain/entities/marketplace_listing.dart';
 import '../l10n/app_localizations.dart';
 
@@ -58,7 +58,7 @@ Future<void> shareItemLink(
     await showShareLinkDialog(context, shareLinkUrl(code));
   } catch (e) {
     messenger.showSnackBar(
-      SnackBar(content: Text(l10n.marketplaceErrorPrefix(formatError(e)))),
+      SnackBar(content: Text(l10n.marketplaceErrorPrefix(moderationErrorText(l10n, e)))),
     );
   }
 }

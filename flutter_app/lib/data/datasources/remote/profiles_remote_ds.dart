@@ -129,6 +129,15 @@ class ProfilesRemoteDataSource {
   }
 
   /// Username prefix araması (Players tab discover).
+  Future<String?> idByUsername(String username) async {
+    final row = await _client
+        .from(_table)
+        .select('user_id')
+        .eq('username', username)
+        .maybeSingle();
+    return row?['user_id'] as String?;
+  }
+
   Future<List<UserProfile>> search(String query, {int limit = 20}) async {
     if (query.trim().isEmpty) return const [];
     final rows = await _client.rpc('search_profiles', params: {

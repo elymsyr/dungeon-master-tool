@@ -98,7 +98,10 @@ class _ProfileEditDialogState extends ConsumerState<ProfileEditDialog> {
     final l10n = L10n.of(context)!;
     final editState = ref.watch(profileEditProvider);
     final isBusy = editState.isBusy;
-    final remoteError = editState.errorMessage;
+    final remoteError =
+        editState.errorMessage?.contains('objectionable_content') ?? false
+            ? L10n.of(context)!.modRejected
+            : editState.errorMessage;
 
     return AlertDialog(
       title: Text(_isCreate ? 'Choose your username' : 'Edit Profile'),

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../widgets/moderation_menu.dart';
+import '../../data/datasources/remote/moderation_remote_ds.dart';
 import '../../application/providers/account_gate.dart';
 import '../../application/providers/marketplace_listing_provider.dart';
 import '../../application/providers/social_providers.dart';
@@ -64,13 +66,30 @@ class MarketplacePreviewDialog extends ConsumerWidget {
                   listing.title,
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
-                BadgedName(
-                  '$typeLabel · @${listing.ownerUsername ?? '?'}',
-                  userId: listing.ownerId,
-                  style: TextStyle(fontSize: 11, color: palette.sidebarLabelSecondary),
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 6,
+                  children: [
+                    Text(
+                      '$typeLabel ·',
+                      style: TextStyle(fontSize: 11, color: palette.sidebarLabelSecondary),
+                    ),
+                    OwnerLink(
+                      userId: listing.ownerId,
+                      label: '@${listing.ownerUsername ?? '?'}',
+                    ),
+                    SupporterBadge(userId: listing.ownerId, padding: EdgeInsets.zero),
+                  ],
                 ),
               ],
             ),
+          ),
+          ModerationMenuButton(
+            target: ReportTarget.listing,
+            targetId: listing.id,
+            ownerId: listing.ownerId,
+            ownerName: listing.ownerUsername,
+            title: listing.title,
           ),
         ],
       ),

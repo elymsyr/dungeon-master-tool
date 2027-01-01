@@ -22,6 +22,7 @@ import '../services/listing_content_summary.dart';
 import '../services/marketplace_cover_encoder.dart';
 import '../services/publish_media_pinner.dart';
 import 'auth_provider.dart';
+import 'social_providers.dart' show profilesRemoteDsProvider;
 import 'campaign_provider.dart';
 import 'character_provider.dart';
 import 'connectivity_provider.dart';
@@ -104,6 +105,35 @@ final marketplaceSourceProvider =
   return ref
       .read(marketplaceLinksLocalDsProvider)
       .getSource(key.itemType, key.localId);
+});
+
+/// [marketplaceSourceProvider] + yayıncının kimliği. `owner_id` taşımayan eski
+/// indirmelerde listing'den, o silinmişse kullanıcı adından bulunur.
+final contentOwnerProvider = FutureProvider.family<MarketplaceSource?,
+    ({String itemType, String localId})>((ref, key) async {
+  final source = await ref.watch(marketplaceSourceProvider(key).future);
+  if (source == null || source.ownerId != null || !SupabaseConfig.isConfigured) {
+    return source;
+  }
+  try {
+    final listing = await ref
+        .read(marketplaceListingsRemoteDsProvider)
+        .fetchListing(source.listingId);
+    if (listing != null) {
+      return source.copyWith(
+        ownerId: listing.ownerId,
+        ownerUsername: listing.ownerUsername,
+        title: listing.title,
+      );
+    }
+    final name = source.ownerUsername;
+    if (name == null) return source;
+    return source.copyWith(
+      ownerId: await ref.read(profilesRemoteDsProvider).idByUsername(name),
+    );
+  } catch (_) {
+    return source;
+  }
 });
 
 class MarketplaceListingNotifier extends StateNotifier<AsyncValue<void>> {
@@ -347,6 +377,8 @@ class MarketplaceListingNotifier extends StateNotifier<AsyncValue<void>> {
               syncedHash: listing.contentHash,
               syncedAt: DateTime.now().toUtc(),
               ownerUsername: listing.ownerUsername,
+              ownerId: listing.ownerId,
+              title: listing.title,
             ),
           );
       _ref.invalidate(marketplaceSourceProvider(

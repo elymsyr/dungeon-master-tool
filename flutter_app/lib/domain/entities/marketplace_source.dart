@@ -14,6 +14,8 @@ class MarketplaceSource {
     required this.syncedHash,
     required this.syncedAt,
     this.ownerUsername,
+    this.ownerId,
+    this.title,
   });
 
   final String listingId;
@@ -21,17 +23,26 @@ class MarketplaceSource {
   final DateTime syncedAt;
   final String? ownerUsername;
 
+  /// Yayıncı ve listing başlığı: listing mağazadan silinse de profil
+  /// açılabilsin, şikâyet edilebilsin. Eski indirmelerde null.
+  final String? ownerId;
+  final String? title;
+
   MarketplaceSource copyWith({
     String? listingId,
     String? syncedHash,
     DateTime? syncedAt,
     String? ownerUsername,
+    String? ownerId,
+    String? title,
   }) {
     return MarketplaceSource(
       listingId: listingId ?? this.listingId,
       syncedHash: syncedHash ?? this.syncedHash,
       syncedAt: syncedAt ?? this.syncedAt,
       ownerUsername: ownerUsername ?? this.ownerUsername,
+      ownerId: ownerId ?? this.ownerId,
+      title: title ?? this.title,
     );
   }
 
@@ -40,6 +51,8 @@ class MarketplaceSource {
         'synced_hash': syncedHash,
         'synced_at': syncedAt.toUtc().toIso8601String(),
         if (ownerUsername != null) 'owner_username': ownerUsername,
+        if (ownerId != null) 'owner_id': ownerId,
+        if (title != null) 'title': title,
       };
 
   static MarketplaceSource? fromJson(Object? raw) {
@@ -57,6 +70,8 @@ class MarketplaceSource {
           ? DateTime.tryParse(syncedAt)?.toUtc() ?? DateTime.now().toUtc()
           : DateTime.now().toUtc(),
       ownerUsername: raw['owner_username'] as String?,
+      ownerId: raw['owner_id'] as String?,
+      title: raw['title'] as String?,
     );
   }
 }

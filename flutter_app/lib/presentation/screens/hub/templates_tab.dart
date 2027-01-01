@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../widgets/content_source_row.dart';
 import '../../../application/providers/template_provider.dart';
 import '../../../application/services/content_transfer/content_item.dart';
 import '../../../application/services/local_media_localizer.dart';
@@ -630,6 +631,10 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                     ),
                   ),
                 ],
+              ),
+              ContentSourceRow(
+                itemType: 'template',
+                localId: schema.schemaId,
               ),
               const SizedBox(height: 12),
               Divider(height: 1, color: palette.featureCardBorder),

@@ -11,12 +11,9 @@ import '../theme/dm_tool_colors.dart';
 import 'account_gated_surface.dart';
 import 'my_snapshots_panel.dart';
 
-/// Marketplace controls for a single local item:
-///
-/// - **Owner controls** ("Share to Marketplace" / manage published snapshots)
-///   when the user can publish the item.
-/// - **Reader badge** ("Imported from @owner") when the local copy was
-///   downloaded from the marketplace.
+/// Marketplace owner controls for a single local item ("Share to Marketplace",
+/// manage published snapshots). "Kimden indirildi" satırı ayrı:
+/// [ContentSourceRow].
 class MarketplacePanel extends ConsumerStatefulWidget {
   final String itemType;
   final String localId;
@@ -73,11 +70,7 @@ class _MarketplacePanelState extends ConsumerState<MarketplacePanel> {
   Widget _buildPanel(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final ownedAsync = ref.watch(ownedSnapshotsProvider(_key));
-    final sourceAsync = ref.watch(marketplaceSourceProvider(_key));
 
-    // İki provider paralel: nested .when bir tanesi tamamlanırken ötekinin
-    // loading state'ini gizliyordu (waterfall stutter). Hata varsa biri
-    // yeterli; ikisi de hazır olana kadar progress.
     final ownedErr = ownedAsync.error;
     if (ownedErr != null) {
       return Text(
@@ -87,23 +80,13 @@ class _MarketplacePanelState extends ConsumerState<MarketplacePanel> {
         style: TextStyle(fontSize: 11, color: palette.dangerBtnBg),
       );
     }
-    final sourceErr = sourceAsync.error;
-    if (sourceErr != null) {
-      return Text(
-        isOfflineError(sourceErr)
-            ? "You're offline — check your internet connection."
-            : L10n.of(context)!.marketplaceErrorPrefix('$sourceErr'),
-        style: TextStyle(fontSize: 11, color: palette.dangerBtnBg),
-      );
-    }
-    if (!ownedAsync.hasValue || !sourceAsync.hasValue) {
+    if (!ownedAsync.hasValue) {
       return const SizedBox(
         height: 36,
         child: Center(child: LinearProgressIndicator()),
       );
     }
     final owned = ownedAsync.value!;
-    final source = sourceAsync.value;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -132,15 +115,6 @@ class _MarketplacePanelState extends ConsumerState<MarketplacePanel> {
             MySnapshotsPanel(
               itemType: widget.itemType,
               localId: widget.localId,
-            ),
-          ],
-          if (source != null) ...[
-            const SizedBox(height: 10),
-            Divider(height: 1, color: palette.featureCardBorder),
-            const SizedBox(height: 10),
-            _ReaderBadge(
-              ownerUsername: source.ownerUsername,
-              palette: palette,
             ),
           ],
         ],
@@ -234,39 +208,6 @@ class _OwnerSection extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ],
-    );
-  }
-}
-
-class _ReaderBadge extends StatelessWidget {
-  final String? ownerUsername;
-  final DmToolColors palette;
-
-  const _ReaderBadge({
-    required this.ownerUsername,
-    required this.palette,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = L10n.of(context)!;
-    return Row(
-      children: [
-        Icon(Icons.cloud_download_outlined,
-            size: 16, color: palette.sidebarLabelSecondary),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            ownerUsername != null
-                ? l10n.marketplaceImportedFromBy(ownerUsername!)
-                : l10n.marketplaceImportedFromGeneric,
-            style: TextStyle(
-              fontSize: 12,
-              color: palette.sidebarLabelSecondary,
-            ),
-          ),
         ),
       ],
     );

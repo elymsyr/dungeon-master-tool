@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/utils/world_languages.dart';
@@ -8,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import 'listing_banner_card.dart' show iconForListingType, labelForListingType;
 import 'metadata_list_tile.dart';
+import 'moderation_menu.dart';
 import 'supporter_badge.dart';
 
 /// Renders a marketplace [MarketplaceListing] using the SAME widget the item
@@ -58,15 +58,39 @@ class MarketplaceListingTile extends StatelessWidget {
   }
 }
 
-/// Template (when present) / owner / date / download line shared by both
-/// layouts. Mirrors how the native Worlds/Packages tabs surface the template
-/// in the subtitle, with the marketplace owner/date/downloads appended.
+/// Template (when present) / date / download line; the owner is drawn next to
+/// it as a link ([_Owner]).
 String _metaLine(MarketplaceListing listing) {
-  final owner = listing.ownerUsername ?? 'unknown';
   final date = DateFormat.yMMMd().format(listing.createdAt.toLocal());
   final template = listing.templateName;
   final prefix = (template != null && template.isNotEmpty) ? '$template · ' : '';
-  return '$prefix@$owner · $date · ↓${listing.downloadCount}';
+  return '· $prefix$date · ↓${listing.downloadCount}';
+}
+
+/// Rozet + tıklanınca profili açan yayıncı adı.
+class _Owner extends StatelessWidget {
+  final MarketplaceListing listing;
+  const _Owner(this.listing);
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SupporterBadge(
+          userId: listing.ownerId,
+          padding: const EdgeInsets.only(right: 4),
+        ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 140),
+          child: OwnerLink(
+            userId: listing.ownerId,
+            label: '@${listing.ownerUsername ?? 'unknown'}',
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 List<String> _tagList(MarketplaceListing listing) {
@@ -79,7 +103,7 @@ List<String> _tagList(MarketplaceListing listing) {
 bool _isMature(MarketplaceListing listing) =>
     listing.contentRating == 'mature';
 
-class _BannerTile extends ConsumerWidget {
+class _BannerTile extends StatelessWidget {
   final MarketplaceListing listing;
   final DmToolColors palette;
   final VoidCallback? onTap;
@@ -93,10 +117,8 @@ class _BannerTile extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = L10n.of(context)!;
-    // Null (not a shrunk badge) so non-supporters don't get the leading gap.
-    final hasBadge = watchSupporterTiers(ref, listing.ownerId).isNotEmpty;
     return InkWell(
       borderRadius: palette.br,
       onTap: onTap,
@@ -111,12 +133,7 @@ class _BannerTile extends ConsumerWidget {
           icon: iconForListingType(listing.itemType),
           name: listing.title,
           subtitle: _metaLine(listing),
-          subtitleLeading: hasBadge
-              ? SupporterBadge(
-                  userId: listing.ownerId,
-                  padding: EdgeInsets.zero,
-                )
-              : null,
+          subtitleLeading: _Owner(listing),
           description: listing.description ?? '',
           tags: _tagList(listing),
           coverImagePath: '',
@@ -195,10 +212,8 @@ class _TemplateRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Row(
                     children: [
-                      SupporterBadge(
-                        userId: listing.ownerId,
-                        padding: const EdgeInsets.only(right: 4),
-                      ),
+                      _Owner(listing),
+                      const SizedBox(width: 6),
                       Flexible(
                         child: Text(
                           _metaLine(listing),

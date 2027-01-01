@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../application/providers/moderation_provider.dart';
+import '../../widgets/moderation_menu.dart';
+import '../../../data/datasources/remote/moderation_remote_ds.dart';
 import '../../../application/providers/auth_provider.dart';
 import '../../../application/providers/follows_provider.dart';
 import '../../../application/providers/marketplace_listing_provider.dart';
@@ -71,6 +74,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(L10n.of(context)!.profileMenuTooltip),
+        actions: [
+          if (!isMe && uid.isNotEmpty)
+            ModerationMenuButton(
+              target: ReportTarget.profile,
+              targetId: uid,
+              ownerId: uid,
+              ownerName: profileAsync.valueOrNull?.username,
+              iconSize: 22,
+            ),
+        ],
       ),
       body: OfflineGuard(
         child: profileAsync.when(
@@ -278,6 +291,17 @@ class _FollowButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Engellenen kullanıcıda "takip et" yerine engeli kaldırma durur.
+    final blockedName = ref.watch(blockedUsersProvider
+        .select((a) => a.valueOrNull?[targetUserId]));
+    if (blockedName != null) {
+      return OutlinedButton.icon(
+        icon: const Icon(Icons.block, size: 18),
+        label: Text(L10n.of(context)!.modUnblock),
+        onPressed: () => toggleUserBlock(context, ref,
+            userId: targetUserId, username: blockedName),
+      );
+    }
     final l10n = L10n.of(context)!;
     final following = ref.watch(isFollowingProvider(targetUserId));
     final override = ref.watch(followOverrideProvider(targetUserId));
