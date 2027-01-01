@@ -272,6 +272,7 @@ MeshGeometry _roundedDie(DieShape s, bool inside) {
 /// by theme name), then the named styles.
 const diceLooks = <String, DiceLook>{
   'turquoise': DiceLook(Color(0xFF0E7C70), Color(0xFFF4FFFD)),
+  'moss': DiceLook(Color(0xFF2F5A3C), Color(0xFFF3EFE0)),
   'night': DiceLook(Color(0xFF1E2330), Color(0xFFE3B261)),
   'indigo': DiceLook(Color(0xFF2F4FA8), Color(0xFFFFFFFF)),
   'dark': DiceLook(Color(0xFF1F4E79), Color(0xFFF0F4F8)),
