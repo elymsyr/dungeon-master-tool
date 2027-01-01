@@ -144,6 +144,7 @@ void main() {
       final map = c.read(battleMapProvider(
           c.read(combatProvider).activeEncounter!.id));
       expect(map.backgroundImage?.width, 2048);
+      expect(map.gridVisible, isTrue);
       expect(c.read(combatProvider).activeEncounter!.mapPath, contains('free_map_'));
       expect(find.text('No map yet'), findsNothing);
 

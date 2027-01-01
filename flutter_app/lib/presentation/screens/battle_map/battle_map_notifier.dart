@@ -1374,7 +1374,10 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     await tmp.writeAsBytes(png.buffer.asUint8List());
     if (!context.mounted) return;
     await applyMapImage(context, tmp.path);
-    if (mounted && state.mapPath != tmp.path) {
+    if (!mounted) return;
+    // An empty area has nothing to measure by without the squares.
+    setGridVisible(true);
+    if (state.mapPath != tmp.path) {
       unawaited(dir.delete(recursive: true));
     }
   }
