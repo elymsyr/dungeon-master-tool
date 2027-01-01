@@ -286,6 +286,8 @@ class SoundpadLoader {
           found.add(file.path);
         }
       }
+      // Sabit sıra: DM "kaçıncı dosya" diye gönderiyor.
+      found.sort((a, b) => p.basename(a).compareTo(p.basename(b)));
       return found;
     }
 

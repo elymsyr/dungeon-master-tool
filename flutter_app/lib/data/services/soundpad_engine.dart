@@ -323,8 +323,9 @@ class SoundpadEngine {
     String? ambienceId,
     double volumePercent,
     SoundpadLibrary library,
-    String soundpadRoot,
-  ) async {
+    String soundpadRoot, {
+    int? fileIndex,
+  }) async {
     if (slotIndex < 0 || slotIndex >= ambienceSlotCount) return;
 
     final slot = _ambienceSlots[slotIndex];
@@ -341,7 +342,8 @@ class SoundpadEngine {
       return;
     }
 
-    final chosenFile = entry.files[_rng.nextInt(entry.files.length)];
+    final chosenFile = entry.files[
+        (fileIndex ?? _rng.nextInt(entry.files.length)) % entry.files.length];
     await slot.play(chosenFile, slot.slotVolume);
     slot.activeId = ambienceId;
   }
@@ -376,12 +378,14 @@ class SoundpadEngine {
   Future<void> playSfx(
     String sfxId,
     SoundpadLibrary library,
-    String soundpadRoot,
-  ) async {
+    String soundpadRoot, {
+    int? fileIndex,
+  }) async {
     final entry = library.sfx.where((s) => s.id == sfxId).firstOrNull;
     if (entry == null || entry.files.isEmpty) return;
 
-    final chosenFile = entry.files[_rng.nextInt(entry.files.length)];
+    final chosenFile = entry.files[
+        (fileIndex ?? _rng.nextInt(entry.files.length)) % entry.files.length];
 
     try {
       // Cache'den al veya yükle

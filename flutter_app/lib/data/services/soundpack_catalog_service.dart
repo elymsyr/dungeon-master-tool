@@ -10,6 +10,7 @@ import '../../core/constants.dart';
 import '../../core/utils/error_format.dart';
 import '../../domain/entities/audio/soundpack_catalog.dart';
 import 'soundpad_loader.dart';
+import 'soundpad_sources.dart';
 
 final _log = Logger(printer: PrettyPrinter(methodCount: 0));
 
@@ -116,6 +117,8 @@ class SoundpackCatalogService {
         );
         if (!ok) return (false, msg);
       }
+      await SoundpadSources.record(
+          soundpadRoot, InstalledPack.fromCatalog(entry));
       return (true, entry.id);
     } on OfflineException {
       await _cleanup(entry, soundpadRoot, newFiles);

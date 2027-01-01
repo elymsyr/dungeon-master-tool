@@ -303,7 +303,7 @@ class _ThemeBuilderDialogState extends State<ThemeBuilderDialog> {
   Future<void> _pickFile(String trackKey) async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
-      allowedExtensions: ['wav', 'mp3', 'ogg', 'flac', 'm4a'],
+      allowedExtensions: ['wav', 'mp3', 'ogg', 'flac'],
     );
     if (result == null || result.files.isEmpty || result.files.first.path == null) return;
 

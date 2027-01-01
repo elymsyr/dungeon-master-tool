@@ -12,6 +12,7 @@ import '../dialogs/confirm_sign_out_dialog.dart';
 import '../dialogs/support_dialog.dart';
 import '../l10n/app_localizations.dart';
 import '../screens/profile/profile_settings_screen.dart';
+import '../screens/soundpad/soundpad_library_screen.dart';
 import '../theme/dm_tool_colors.dart';
 import 'profile_avatar.dart';
 
@@ -77,6 +78,8 @@ class ProfileMenuButton extends ConsumerWidget {
             context.push('/profile/me');
           case 'profile_settings':
             ProfileSettingsScreen.open(context);
+          case 'soundpad':
+            SoundpadLibraryScreen.open(context);
           case 'settings':
             ref.read(hubTabIndexProvider.notifier).state = settingsTabIndex;
           case 'support':
@@ -96,6 +99,7 @@ class ProfileMenuButton extends ConsumerWidget {
           item('view', Icons.person_outline, l10n.profileMenuViewProfile),
           item('profile_settings', Icons.manage_accounts_outlined, l10n.profileMenuProfileSettings),
         ],
+        item('soundpad', Icons.headphones_outlined, l10n.soundpadMineTitle),
         item('settings', Icons.settings_outlined, l10n.profileMenuSettings),
         item('support', Icons.favorite_outline, l10n.profileMenuSupport),
         if (isAdmin)

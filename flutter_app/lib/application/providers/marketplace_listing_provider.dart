@@ -9,6 +9,7 @@ import '../../core/utils/id_gen.dart';
 import '../../data/datasources/local/marketplace_links_local_ds.dart';
 import '../../data/datasources/remote/marketplace_listings_remote_ds.dart';
 import '../../data/network/network_providers.dart';
+import '../../domain/entities/audio/world_soundpad.dart';
 import '../../domain/entities/character.dart';
 import '../../domain/entities/marketplace_listing.dart';
 import '../../domain/entities/marketplace_source.dart';
@@ -133,6 +134,9 @@ class MarketplaceListingNotifier extends StateNotifier<AsyncValue<void>> {
     final listingId = newId();
     try {
       var payload = await _loadPayload(itemType, localId);
+      // Dünyanın ortak ses listesi yayına girmez: yayınlayanın kendi sesleri
+      // başkasına dağıtılmaz (mağazaya ses yükleme henüz yok).
+      if (itemType == 'world') payload.remove(kWorldSoundpadKey);
 
       // Tüm medyayı `pub/{sha}` pinned sınıfına taşı (media-storage-redesign
       // → "Marketplace"). Hash bundan SONRA hesaplanır — yayınlanan ref'ler
