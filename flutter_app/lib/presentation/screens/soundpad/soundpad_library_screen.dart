@@ -5,12 +5,16 @@ import 'package:flutter_soloud/flutter_soloud.dart';
 
 import '../../../application/providers/soundpad_provider.dart';
 import '../../../application/providers/world_soundpad_provider.dart';
+import '../../../core/utils/screen_type.dart';
 import '../../../application/services/world_soundpad_service.dart';
 import '../../../domain/entities/audio/world_soundpad.dart';
 import '../../../domain/value_objects/media_kind.dart';
 import '../../dialogs/theme_builder_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
+import '../../widgets/banner_metrics.dart';
+import '../../widgets/pill_tab_bar.dart';
+import '../../widgets/soundpack_catalog_view.dart';
 
 /// Kullanıcının bütün sesleri: mağazadan indirdikleri ve kendi ekledikleri.
 /// Kaynak burada görünür, dinlenir, eklenir ve silinir.
@@ -77,158 +81,174 @@ class _SoundpadLibraryScreenState extends ConsumerState<SoundpadLibraryScreen> {
   /// Arama metni; üç sekmede de geçerli.
   String _query = '';
 
+  WorldSoundKind _tab = WorldSoundKind.theme;
+
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context)!;
     final palette = Theme.of(context).extension<DmToolColors>()!;
+    final phone = isPhone(context);
     final sounds = ref.watch(localSoundsProvider);
     final loading = ref.watch(soundpadThemesProvider).isLoading ||
         ref.watch(soundpadLibraryProvider).isLoading;
     final totalSize = ref.watch(soundpadTotalSizeProvider).valueOrNull;
-    final tabs = [
-      (
-        kind: WorldSoundKind.theme,
-        label: l10n.soundpadTabMusic,
-        empty: l10n.soundpadNoThemes,
-        add: l10n.soundpadCreateTheme,
-        onAdd: _createTheme,
-      ),
-      (
-        kind: WorldSoundKind.ambience,
-        label: l10n.soundpadTabAmbience,
-        empty: l10n.soundpadNoAmbience,
-        add: l10n.soundpadAddAmbience,
-        onAdd: () => _addSound('ambience'),
-      ),
-      (
-        kind: WorldSoundKind.sfx,
-        label: l10n.soundpadTabSfx,
-        empty: l10n.soundpadNoSfx,
-        add: l10n.soundpadAddSfx,
-        onAdd: () => _addSound('sfx'),
-      ),
-    ];
-    final query = _query.trim().toLowerCase();
-
-    Widget page(WorldSoundKind kind, String empty) {
-      final all = [for (final s in sounds) if (s.kind == kind) s];
-      final items = [
-        for (final s in all)
-          if (s.name.toLowerCase().contains(query)) s,
-      ];
-      if (items.isEmpty) {
-        return Center(
-          child: Text(all.isEmpty ? empty : l10n.soundpadNoMatch,
-              style: TextStyle(
-                  fontSize: 13, color: palette.sidebarLabelSecondary)),
-        );
-      }
-      return ListView(
-        // Alt boşluk: ekle düğmesi son satırı örtmesin.
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
-        children: [
-          for (final s in items)
-            _SoundTile(
-              key: ValueKey(s.key),
-              sound: s,
-              playing: _playing == s.key,
-              palette: palette,
-              onListen: () => _toggleListen(s),
-              onDelete: () => _delete(s),
-            ),
-        ],
-      );
-    }
-
-    return DefaultTabController(
-      length: tabs.length,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(l10n.soundpadMineTitle),
-          actions: [
-            if (totalSize != null)
-              Padding(
-                padding: const EdgeInsets.only(right: 16),
-                child: Center(
-                  child: Text(
-                    l10n.soundpadTotalSize(
-                        (totalSize / (1024 * 1024)).toStringAsFixed(1)),
-                    style: TextStyle(
-                        fontSize: 11, color: palette.sidebarLabelSecondary),
-                  ),
-                ),
-              ),
-          ],
-          // Geniş ekranda sekmeler listeyle aynı sütunda kalır.
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(kTextTabBarHeight),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: TabBar(
-                labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-                tabs: [
-                  for (final t in tabs)
-                    // Dar ekranda uzun etiket kırpılmasın, küçülsün.
-                    Tab(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text('${t.label} '
-                            '(${sounds.where((s) => s.kind == t.kind).length})'),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
+    final (label, empty, add, onAdd) = switch (_tab) {
+      WorldSoundKind.theme => (
+          l10n.soundpadTabMusic,
+          l10n.soundpadNoThemes,
+          l10n.soundpadCreateTheme,
+          _createTheme
         ),
-        floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-        floatingActionButton: Builder(builder: (context) {
-          final controller = DefaultTabController.of(context);
-          return ListenableBuilder(
-            listenable: controller,
-            builder: (context, _) {
-              final tab = tabs[controller.index];
-              return FloatingActionButton.extended(
-                onPressed: tab.onAdd,
-                icon: const Icon(Icons.add),
-                label: Text(tab.add),
-              );
-            },
-          );
-        }),
-        body: loading
-            ? const Center(child: CircularProgressIndicator())
-            : Center(
+      WorldSoundKind.ambience => (
+          l10n.soundpadTabAmbience,
+          l10n.soundpadNoAmbience,
+          l10n.soundpadAddAmbience,
+          () => _addSound('ambience')
+        ),
+      WorldSoundKind.sfx => (
+          l10n.soundpadTabSfx,
+          l10n.soundpadNoSfx,
+          l10n.soundpadAddSfx,
+          () => _addSound('sfx')
+        ),
+    };
+    final query = _query.trim().toLowerCase();
+    final all = [for (final s in sounds) if (s.kind == _tab) s];
+    final items = [
+      for (final s in all)
+        if (s.name.toLowerCase().contains(query)) s,
+    ];
+    // Hub listelerindeki küçük çerçeveli düğmeler.
+    final buttonStyle = OutlinedButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      minimumSize: const Size(32, 32),
+      visualDensity: VisualDensity.compact,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.soundpadMineTitle)),
+      body: Column(
+        children: [
+          PillTabBar<WorldSoundKind>(
+            phone: phone,
+            showLabels: true,
+            currentTab: _tab,
+            onTabChanged: (t) => setState(() => _tab = t),
+            tabs: [
+              PillTab(
+                  id: WorldSoundKind.theme,
+                  icon: Icons.music_note,
+                  label: l10n.soundpadTabMusic),
+              PillTab(
+                  id: WorldSoundKind.ambience,
+                  icon: Icons.water,
+                  label: l10n.soundpadTabAmbience),
+              PillTab(
+                  id: WorldSoundKind.sfx,
+                  icon: Icons.volume_up,
+                  label: l10n.soundpadTabSfx),
+            ],
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(phone ? 12 : 24),
+              child: Align(
+                alignment: Alignment.topCenter,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 640),
+                  constraints: const BoxConstraints(maxWidth: kCardMaxWidth),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Az sesle arama yer kaplamasın.
-                      if (sounds.length > 6)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-                          child: TextField(
-                            onChanged: (v) => setState(() => _query = v),
-                            decoration: InputDecoration(
-                              isDense: true,
-                              prefixIcon: const Icon(Icons.search, size: 18),
-                              hintText: l10n.soundpadSearch,
-                              border: OutlineInputBorder(
-                                  borderRadius: palette.br),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text('$label (${all.length})',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    color: palette.tabActiveText)),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                    builder: (_) => const _SoundStorePage())),
+                            icon: const Icon(Icons.storefront, size: 16),
+                            label: Text(l10n.hubBtnMarketplace),
+                            style: buttonStyle,
+                          ),
+                          const SizedBox(width: 4),
+                          Tooltip(
+                            message: add,
+                            child: OutlinedButton(
+                              onPressed: onAdd,
+                              style: buttonStyle,
+                              child: const Icon(Icons.add, size: 16),
                             ),
                           ),
-                        ),
-                      Expanded(
-                        child: TabBarView(
-                          children: [
-                            for (final t in tabs) page(t.kind, t.empty),
-                          ],
-                        ),
+                        ],
                       ),
+                      if (totalSize != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.soundpadTotalSize(
+                              (totalSize / (1024 * 1024)).toStringAsFixed(1)),
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: palette.sidebarLabelSecondary),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      // Az sesle arama yer kaplamasın.
+                      if (sounds.length > 6) ...[
+                        TextField(
+                          onChanged: (v) => setState(() => _query = v),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            prefixIcon: const Icon(Icons.search, size: 18),
+                            hintText: l10n.soundpadSearch,
+                            border:
+                                OutlineInputBorder(borderRadius: palette.br),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      if (loading)
+                        const Center(child: CircularProgressIndicator())
+                      else if (items.isEmpty)
+                        Container(
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: palette.featureCardBg,
+                            borderRadius: palette.br,
+                            border:
+                                Border.all(color: palette.featureCardBorder),
+                          ),
+                          child: Text(
+                              all.isEmpty ? empty : l10n.soundpadNoMatch,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: palette.sidebarLabelSecondary)),
+                        )
+                      else
+                        for (final s in items)
+                          _SoundTile(
+                            key: ValueKey(s.key),
+                            sound: s,
+                            playing: _playing == s.key,
+                            palette: palette,
+                            onListen: () => _toggleListen(s),
+                            onDelete: () => _delete(s),
+                          ),
                     ],
                   ),
                 ),
               ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -345,6 +365,23 @@ class _SoundpadLibraryScreenState extends ConsumerState<SoundpadLibraryScreen> {
         ? (theme ? l10n.soundpadThemeDeleted : l10n.soundpadSoundRemoved)
         : result.$2);
   }
+}
+
+/// Mağazadaki ses paketleri; dünyanın içindeyken de hub'a dönmeden açılır.
+class _SoundStorePage extends StatelessWidget {
+  const _SoundStorePage();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(L10n.of(context)!.filterSoundpacks)),
+        body: const SingleChildScrollView(
+          padding: EdgeInsets.all(12),
+          child: Center(
+            child: SizedBox(
+                width: kCardMaxWidth, child: SoundpackCatalogView()),
+          ),
+        ),
+      );
 }
 
 /// Controller'ı diyalog taşır: kapanış animasyonu bitmeden atılırsa ekran

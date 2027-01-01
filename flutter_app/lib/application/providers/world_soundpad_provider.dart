@@ -135,8 +135,17 @@ class WorldSoundActions {
     }
   }
 
+  Future<void> _adding = Future.value();
+
   /// Sesi dünyaya ekler; dünya online ise dosyalarını hemen yükler.
-  Future<void> add(String worldId, LocalSound local) async {
+  /// Sırayla: iki ekleme aynı listeyi ezmesin.
+  Future<void> add(String worldId, LocalSound local) {
+    final next = _adding.then((_) => _add(worldId, local));
+    _adding = next.catchError((Object _) {});
+    return next;
+  }
+
+  Future<void> _add(String worldId, LocalSound local) async {
     final root = _ref.read(soundpadRootProvider);
     final catalog = await _catalog();
     final installed = await SoundpadSources.load(root);

@@ -1573,3 +1573,4 @@ Kullanıcı gözlemi: "elle oluşturulan karakterde Resolved Grants alanı hiç 
 - 2026-12-31 — Battle Map son test: 5 MB üstü eklenen görsel küçültülür (`fitMapImageForCloud`, `map_image_upload.dart`); `BattleMapNotifier.save()` ekrandan çıkılırsa da yazıyor; yeni UI testleri `battle_map_ui_test.dart`, `battle_map_images_test.dart`. [[grid_canvas]]
 - 2026-12-31 — Dünyayı linkle paylaşma: migration 132, `cloudflare/share` Worker, uygulamada Paylaş düğmesi ve linkten açma; Linux artık tek kopya. [[share_links]]
 - 2026-12-31 — Ortak Soundpad: migration 133 `world_soundpad`, "Soundpad'im" sayfası, dünyaya ses ekleme, oyuncuda indirme ve çalma. [[world_soundpad]]
+- 2027-01-01 — Soundpad ekranları uygulama tarzına geçti (PillTabBar, panel başlığı); + ile ses paketi alınır, online dünyada listede olmayan ses çalınca kendiliğinden eklenir. [[world_soundpad]]
