@@ -46,6 +46,7 @@ import '../../widgets/content_archive_menu.dart';
 import '../../widgets/compactable_button.dart';
 import '../../../core/config/supabase_config.dart';
 import '../../widgets/cloud_only_section.dart';
+import '../../widgets/dispose_on_unmount.dart';
 
 class WorldsTab extends ConsumerStatefulWidget {
   const WorldsTab({super.key});
@@ -774,7 +775,9 @@ class _WorldsTabState extends ConsumerState<WorldsTab> {
     });
     final newName = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => DisposeOnUnmount(
+        owned: [controller, focusNode],
+        child: AlertDialog(
         title: Text(L10n.of(context)!.copyWorldTitle),
         content: TextField(
           controller: controller,
@@ -793,9 +796,8 @@ class _WorldsTabState extends ConsumerState<WorldsTab> {
           ),
         ],
       ),
+      ),
     );
-    controller.dispose();
-    focusNode.dispose();
     if (newName == null || newName.isEmpty) return;
 
     try {

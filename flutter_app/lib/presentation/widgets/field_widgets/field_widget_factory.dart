@@ -43,6 +43,7 @@ import 'structured_list_field_widgets.dart';
 import '../../l10n/app_localizations.dart';
 import '../srd_text.dart';
 import '../../utils/external_link.dart';
+import '../dispose_on_unmount.dart';
 
 /// Resolve a relation field value to an entity UUID. Handles three formats
 /// stored in `fields`:
@@ -4308,7 +4309,9 @@ class _TagListFieldWidget extends StatelessWidget {
                 final controller = TextEditingController();
                 final result = await showDialog<String>(
                   context: context,
-                  builder: (ctx) => AlertDialog(
+                  builder: (ctx) => DisposeOnUnmount(
+                    owned: [controller],
+                    child: AlertDialog(
                     title: Text(L10n.of(context)!.addTag),
                     content: TextField(
                       controller: controller,
@@ -4329,7 +4332,8 @@ class _TagListFieldWidget extends StatelessWidget {
                       ),
                     ],
                   ),
-                ).whenComplete(controller.dispose);
+                  ),
+                );
                 if (result != null && result.trim().isNotEmpty) {
                   final newTags = result
                       .split(',')

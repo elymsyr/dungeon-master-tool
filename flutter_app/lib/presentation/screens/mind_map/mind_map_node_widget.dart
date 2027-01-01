@@ -18,6 +18,7 @@ import 'mind_map_notifier.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/srd_text.dart';
 import '../../../domain/services/content_translator.dart';
+import '../../widgets/dispose_on_unmount.dart';
 
 /// A single mind-map node widget positioned in canvas-space.
 ///
@@ -1120,7 +1121,9 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
     final contentCtrl = TextEditingController(text: widget.node.content);
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => DisposeOnUnmount(
+        owned: [titleCtrl, contentCtrl],
+        child: AlertDialog(
         backgroundColor: palette.uiFloatingBg,
         title: Text(
           L10n.of(context)!.mindMapEditNote,
@@ -1189,10 +1192,8 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
           ),
         ],
       ),
-    ).whenComplete(() {
-      titleCtrl.dispose();
-      contentCtrl.dispose();
-    });
+      ),
+    );
   }
 
   void _showRenameDialog(BuildContext context, MindMapNode n) {
@@ -1200,7 +1201,9 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
     final ctrl = TextEditingController(text: n.label);
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => DisposeOnUnmount(
+        owned: [ctrl],
+        child: AlertDialog(
         backgroundColor: palette.uiFloatingBg,
         title: Text(
           L10n.of(context)!.sessionRename,
@@ -1233,7 +1236,8 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
           ),
         ],
       ),
-    ).whenComplete(ctrl.dispose);
+      ),
+    );
   }
 
   void _showColorPickerDialog(BuildContext context, MindMapNode n) {

@@ -37,6 +37,7 @@ import '../../../application/providers/cloud_push_provider.dart';
 import '../../../application/services/cloud_pull_service.dart'
     show CloudPackage, CloudPullResult;
 import '../../../core/utils/error_format.dart';
+import '../../widgets/dispose_on_unmount.dart';
 
 class PackagesTab extends ConsumerStatefulWidget {
   const PackagesTab({super.key});
@@ -520,7 +521,9 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
     });
     final newName = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => DisposeOnUnmount(
+        owned: [controller, focusNode],
+        child: AlertDialog(
         title: Text(L10n.of(context)!.copyPackageTitle),
         content: TextField(
           controller: controller,
@@ -539,9 +542,8 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
           ),
         ],
       ),
+      ),
     );
-    controller.dispose();
-    focusNode.dispose();
     if (newName == null || newName.isEmpty) return;
     if (existingNames.contains(newName)) {
       if (mounted) {

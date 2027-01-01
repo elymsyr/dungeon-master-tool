@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../theme/dm_tool_colors.dart';
 import '../l10n/app_localizations.dart';
 import 'sound_details_fields.dart';
+import '../widgets/dispose_on_unmount.dart';
 
 /// Müzik (tema) oluşturma: ad + dosya yeter; açıklama, kapak, katmanlar ve
 /// durumlar isteğe bağlı. Ortada pencere, içerik kayar.
@@ -230,7 +231,9 @@ class _ThemeBuilderDialogState extends State<ThemeBuilderDialog> {
     final controller = TextEditingController();
     final name = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => DisposeOnUnmount(
+        owned: [controller],
+        child: AlertDialog(
         title: Text(L10n.of(context)!.themeBuilderAddState),
         content: TextField(
           controller: controller,
@@ -245,7 +248,8 @@ class _ThemeBuilderDialogState extends State<ThemeBuilderDialog> {
           ),
         ],
       ),
-    ).whenComplete(controller.dispose);
+      ),
+    );
     if (name == null || name.isEmpty) return;
     final slug = _slugify(name);
     if (slug.isEmpty || _states.contains(slug)) return;
