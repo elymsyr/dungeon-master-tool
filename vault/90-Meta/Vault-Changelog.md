@@ -1574,3 +1574,4 @@ Kullanıcı gözlemi: "elle oluşturulan karakterde Resolved Grants alanı hiç 
 - 2026-12-31 — Dünyayı linkle paylaşma: migration 132, `cloudflare/share` Worker, uygulamada Paylaş düğmesi ve linkten açma; Linux artık tek kopya. [[share_links]]
 - 2026-12-31 — Ortak Soundpad: migration 133 `world_soundpad`, "Soundpad'im" sayfası, dünyaya ses ekleme, oyuncuda indirme ve çalma. [[world_soundpad]]
 - 2027-01-01 — Soundpad ekranları uygulama tarzına geçti (PillTabBar, panel başlığı); + ile ses paketi alınır, online dünyada listede olmayan ses çalınca kendiliğinden eklenir. [[world_soundpad]]
+- 2027-01-01 — Soundpad kontrolü: oyuncu kopan kanala geri bağlanır, silinen ortam sesi DM'de durur, telefon/tablette oyuncu Soundpad düğmesi. [[world_soundpad]]

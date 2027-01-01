@@ -389,6 +389,13 @@ class _PlayerMainScreenState extends ConsumerState<PlayerMainScreen> {
                     ),
                     const SizedBox(height: kFabGap),
                   ],
+                  // Telefon/tablette sağ panel yok; Soundpad alttan açılır.
+                  StackFab(
+                    heroTag: 'player_main_screen_soundpad_fab',
+                    onPressed: () => _showMobileSoundpad(palette),
+                    child: const Icon(Icons.music_note),
+                  ),
+                  const SizedBox(height: kFabGap),
                   const DiceFab(),
                 ],
               )
@@ -676,6 +683,23 @@ class _PlayerMainScreenState extends ConsumerState<PlayerMainScreen> {
               ),
             ],
           );
+  }
+
+  void _showMobileSoundpad(DmToolColors palette) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+            top: Radius.circular(palette.cardBorderRadius)),
+      ),
+      builder: (_) => FractionallySizedBox(
+        heightFactor: 0.6,
+        child: SoundpadPlayerSidebar(palette: palette),
+      ),
+    );
   }
 
   void _showMobileSidebar() {

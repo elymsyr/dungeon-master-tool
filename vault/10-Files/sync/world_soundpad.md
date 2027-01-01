@@ -5,7 +5,7 @@ path: flutter_app/lib/application/providers/world_soundpad_provider.dart
 layer: application
 language: dart
 status: active
-updated: 2026-12-31
+updated: 2027-01-01
 tags: [file]
 ---
 
@@ -29,6 +29,8 @@ Birlikte çalışanlar: `domain/entities/audio/world_soundpad.dart` (model), `ap
 - Liste dünya ayarında durur; `mirrorTables.mediaCols` sayesinde `dmt-content://` dosyaları buluta çıkar ve `prune` silmez. Listeyi yazan, `activeCampaignProvider` `data` haritasını da günceller (yoksa eski hali geri yazılır).
 - Mağaza sesi yüklenmez, oyuncu katalogdan indirir. DM'in kendi sesi yüklenir (dosya başı 10 MB; kota dolarsa listeden çıkar).
 - DM oturumu: liste/çalan durumu yayınlar, 20 sn'de bir heartbeat, çıkarken sessiz durum. Oyuncu: 60 sn haber yoksa susar.
+- Kanal hata/zaman aşımında geri çekilmeli yeniden kurulur (1–30 sn).
+- Oyuncu paneli: masaüstünde sağ panel, telefon/tablette nota düğmesiyle alttan açılır (`player_main_screen.dart`).
 - Kanal ayrı: migration uygulanmamışsa diğer senkron bozulmaz.
 - Sonradan giren oyuncuda loop baştan başlar; saniye eşitlemesi yok.
 - Yayınlanan (mağaza) dünya kopyasından `soundpad` anahtarı çıkarılır.
