@@ -50,8 +50,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   bool? _encounterOpen;
   // Desktop/tablet: width of the encounter panel, dragged from its right edge.
   double _panelWidth = 400;
-  // The event log can be hidden from the combat bar (phone and desktop).
-  bool _logVisible = true;
+  // Shown / hidden from the combat bar; null = default: shown on
+  // desktop/tablet, hidden on a phone, where it takes map room.
+  bool? _logVisible;
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +61,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final phone = getScreenType(context) == ScreenType.phone;
     final open = _encounterOpen ?? !phone;
+    final logVisible = _logVisible ?? !phone;
 
     // İlk encounter yoksa oluştur
     final isEmpty = ref.watch(combatProvider.select((s) => s.encounters.isEmpty));
@@ -77,7 +79,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       // Buttons sit straight on the map, clear of the phone map bar and the
       // dice button; the log sits above them and the dice button on the right.
       final barBottom = (phone ? kBattleMapMobileToolbarHeight : 0.0) + 8;
-      final barHeight = phone ? 36.0 : 40.0;
+      final barHeight = phone ? kPhoneCombatBarHeight : 40.0;
       final chatWidth = min(constraints.maxWidth - 24, 320.0);
       return Stack(
         children: [
@@ -116,7 +118,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               ),
             ),
           // Event log, over everything.
-          if (phone ? (!open && _logVisible) : _logVisible)
+          if (logVisible && !(phone && open))
             Positioned(
               right: 12,
               bottom: max(barBottom + barHeight + 4, kAboveDiceFab),
@@ -127,14 +129,18 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
             left: mapLeft + 8,
             bottom: barBottom,
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: max(0.0, constraints.maxWidth - mapLeft - 8 - kDiceFabLane)),
+              // The phone's dice button sits down in the map bar, so the
+              // combat bar has the whole width there.
+              constraints: BoxConstraints(maxWidth: max(0.0, constraints.maxWidth - mapLeft - 8 - (phone ? 8 : kDiceFabLane))),
               child: Consumer(builder: (context, ref, _) {
                 final round = ref.watch(combatProvider.select((s) => s.activeEncounter?.round ?? 1));
                 // Its own backdrop: the buttons stay readable over a bright map.
-                return BattleMapFloating(
+                final bar = BattleMapFloating(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: _buildCombatBar(palette, round, open: open, phone: phone),
                 );
+                // A fixed height, so what sits above the bar can clear it.
+                return phone ? SizedBox(height: barHeight, child: bar) : bar;
               }),
             ),
           ),
@@ -238,7 +244,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           IconButton(
             icon: Icon(open ? Icons.menu_open : Icons.menu, size: 18),
             tooltip: l10n.sessionCombat,
-            visualDensity: VisualDensity.compact,
+            style: phone ? battleMapPhoneIconStyle : null,
+            visualDensity: phone ? null : VisualDensity.compact,
             onPressed: () => setState(() => _encounterOpen = !open),
           ),
           Padding(
@@ -248,7 +255,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               style: TextStyle(fontSize: phone ? 11 : 12, fontWeight: FontWeight.bold, color: palette.uiFloatingText),
             ),
           ),
-          const SizedBox(width: 6),
+          SizedBox(width: phone ? 2 : 6),
           ..._combatButtons(palette, compact: phone),
           // The phone has no top bar: showing the map to players sits here.
           if (phone)
@@ -275,9 +282,10 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   /// [compact] (phone) drops the labels except on Next.
   List<Widget> _combatButtons(DmToolColors palette, {required bool compact}) {
     final l10n = L10n.of(context)!;
-    final height = compact ? 28.0 : 36.0;
+    final height = compact ? 32.0 : 36.0;
     final text = TextStyle(fontSize: compact ? 11 : 12);
-    final compactIcon = IconButton.styleFrom(visualDensity: VisualDensity.compact);
+    final compactIcon = battleMapPhoneIconStyle;
+    final logVisible = _logVisible ?? !compact;
     // A free template without anything to roll has no roll button (V18).
     final canRoll = canRollEncounter(ref.watch(worldSchemaProvider));
     return [
@@ -290,6 +298,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           foregroundColor: palette.actionBtnText,
           minimumSize: Size(0, height),
           padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
+          tapTargetSize: compact ? MaterialTapTargetSize.shrinkWrap : null,
         ),
       ),
       SizedBox(width: compact ? 2 : 6),
@@ -341,8 +350,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               ),
       ),
       IconButton(
-        onPressed: () => setState(() => _logVisible = !_logVisible),
-        icon: Icon(_logVisible ? Icons.speaker_notes : Icons.speaker_notes_off, size: 18),
+        onPressed: () => setState(() => _logVisible = !logVisible),
+        icon: Icon(logVisible ? Icons.speaker_notes : Icons.speaker_notes_off, size: 18),
         tooltip: l10n.sessionEventLog,
         style: compact ? compactIcon : null,
       ),

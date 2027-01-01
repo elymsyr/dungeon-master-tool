@@ -1894,6 +1894,8 @@
   "bmCoordinates": "Koordinaten",
   "bmTabView": "Ansicht",
   "bmOpenMapImage": "Kartenbild öffnen",
+  "bmNoMapTitle": "Noch keine Karte",
+  "bmImageFormats": "PNG, JPG, WEBP",
   "bmAddMap": "Karte hinzufügen",
   "bmAddMapTooltip": "Weitere Karte hinzufügen und mit der aktuellen kombinieren",
   "bmComposeTitle": "Karte platzieren",
