@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
@@ -5,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as hash;
 import 'package:cryptography/cryptography.dart';
+import 'package:cryptography/dart.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
@@ -18,13 +20,18 @@ import '../../core/config/app_paths.dart';
 /// Dosya: `DMTSEAL1` + anahtar kimliği (4) + nonce (12) + şifreli veri +
 /// MAC (16), ChaCha20-Poly1305. Dosya adı yine düz baytların sha'sı.
 class MediaSeal {
-  MediaSeal(Uint8List key)
+  MediaSeal(Uint8List key, {this.durable = true})
       : _key = key,
         _keyId = Uint8List.fromList(
             hash.sha256.convert(key).bytes.sublist(0, 4));
 
   final Uint8List _key;
   final Uint8List _keyId;
+
+  /// Anahtar kalıcı yerinden mi geldi? Anahtar kasası o an okunamadığı için
+  /// yeni üretildiyse false: o durumda açılamayan veri **silinmez**, kasa
+  /// sonraki açılışta geri gelebilir.
+  final bool durable;
 
   static const _magic = [0x44, 0x4d, 0x54, 0x53, 0x45, 0x41, 0x4c, 0x31];
   static const _nonceLength = 12;
@@ -35,11 +42,18 @@ class MediaSeal {
   static Future<MediaSeal>? _instance;
 
   /// Cihazın mührü; anahtar ilk istekte okunur, yoksa üretilir.
-  static Future<MediaSeal> instance() => _instance ??= _load();
+  static Future<MediaSeal> instance() =>
+      _instance ??= _load().then((seal) => _loaded = seal);
+
+  /// Yüklenmişse mühür. Veritabanı satırları senkron açıldığı için, katılınan
+  /// dünyası olan veritabanı açılırken [instance] beklenir.
+  static MediaSeal? _loaded;
 
   @visibleForTesting
-  static set testInstance(MediaSeal? seal) =>
-      _instance = seal == null ? null : Future.value(seal);
+  static set testInstance(MediaSeal? seal) {
+    _loaded = seal;
+    _instance = seal == null ? null : Future.value(seal);
+  }
 
   static Future<MediaSeal> _load() async {
     const storage = FlutterSecureStorage(
@@ -63,14 +77,17 @@ class MediaSeal {
       }
       final key = _newKey();
       await file.writeAsString(_toHex(key), flush: true);
-      return MediaSeal(key);
+      return MediaSeal(key, durable: false);
     }
   }
 
-  static Uint8List _newKey() {
+  static Uint8List _randomBytes(int length) {
     final random = Random.secure();
-    return Uint8List.fromList(List.generate(32, (_) => random.nextInt(256)));
+    return Uint8List.fromList(
+        List.generate(length, (_) => random.nextInt(256)));
   }
+
+  static Uint8List _newKey() => _randomBytes(32);
 
   static String _toHex(List<int> bytes) =>
       bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -128,6 +145,54 @@ class MediaSeal {
     if (!isSealedBytes(bytes)) return bytes;
     return (await instance()).open(bytes);
   }
+
+  // ── Veritabanı metinleri ────────────────────────────────────────────────
+
+  /// Mühürlü metnin başı; SQL'de dönüştürülmemiş satırları ayıklamak için de.
+  static const textPrefix = 'dmts1:';
+
+  /// [plain]'in mühürlü hali. Zaten mühürlüyse aynen döner.
+  String sealText(String plain) {
+    if (plain.startsWith(textPrefix)) return plain;
+    final box = const DartChacha20.poly1305Aead().encryptSync(
+      utf8.encode(plain),
+      secretKey: SecretKeyData(_key),
+      nonce: _randomBytes(_nonceLength),
+    );
+    return '$textPrefix'
+        '${base64Encode([..._keyId, ...box.concatenation()])}';
+  }
+
+  /// Mühürlü değilse aynen; açılamıyorsa boş.
+  static String openText(String stored) {
+    if (!stored.startsWith(textPrefix)) return stored;
+    final seal = _loaded;
+    if (seal == null) return '';
+    try {
+      final bytes = base64Decode(stored.substring(textPrefix.length));
+      final box = SecretBox.fromConcatenation(bytes.sublist(4),
+          nonceLength: _nonceLength, macLength: _macLength);
+      return utf8.decode(const DartChacha20.poly1305Aead()
+          .decryptSync(box, secretKey: SecretKeyData(seal._key)));
+    } catch (e) {
+      debugPrint('MediaSeal: satır açılamadı: $e');
+      return '';
+    }
+  }
+
+  /// Satırın bu anahtarla açılamayacağı kesin mi?
+  bool isForeignText(String stored) {
+    if (!stored.startsWith(textPrefix)) return false;
+    try {
+      final head = base64Decode(
+          stored.substring(textPrefix.length, textPrefix.length + 8));
+      return !listEquals(head.sublist(0, 4), _keyId);
+    } catch (_) {
+      return true;
+    }
+  }
+
+  // ── Dosyalar ────────────────────────────────────────────────────────────
 
   Future<Uint8List> seal(Uint8List plain) {
     final key = _key;

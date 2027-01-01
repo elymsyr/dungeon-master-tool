@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../app_database.dart';
+import '../joined_seal.dart';
 import '../tables/world_packages_table.dart';
 
 part 'world_packages_dao.g.dart';
@@ -26,12 +27,19 @@ class WorldPackagesDao extends DatabaseAccessor<AppDatabase>
           .watch()
           .distinct();
 
-  Future<void> upsert(WorldPackagesCompanion row) =>
-      into(worldPackages).insertOnConflictUpdate(row);
+  Future<void> upsert(WorldPackagesCompanion row) async =>
+      into(worldPackages).insertOnConflictUpdate(await _sealed(row));
+
+  Future<WorldPackagesCompanion> _sealed(WorldPackagesCompanion row) async {
+    if (!row.worldId.present) return row;
+    final seal = await db.worldSeal(row.worldId.value);
+    return seal == null ? row : sealWorldPackage(seal, row);
+  }
 
   Future<void> upsertAll(List<WorldPackagesCompanion> rows) async {
+    final sealed = [for (final r in rows) await _sealed(r)];
     await batch((b) {
-      b.insertAllOnConflictUpdate(worldPackages, rows);
+      b.insertAllOnConflictUpdate(worldPackages, sealed);
     });
   }
 

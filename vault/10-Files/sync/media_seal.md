@@ -18,6 +18,7 @@ Katılınan dünyadan inen medya diskte mühürlü (ChaCha20-Poly1305) durur.
 - `ContentStore.read` başka anahtarla mühürlenmiş dosyayı siler, yeniden indirilir.
 - Mühürlü kopya buluta yüklenmez (`WorldMediaSync.plan`) ve `.dmtz`'ye girmez (`content_codec`).
 - Ekran: `AssetRefImage` → `SealedFileImage`; projeksiyon / harita bayt okurken `readBytes`.
-- Henüz yok: önceden inmiş dosyaların dönüştürülmesi, kart/paket satırları.
+- Satırlar: `world_entities`, `package_entities`, `packages.state_json`, `world_packages.state_json` — `SealedText` converter okurken açar, DAO'lar yazarken yalnız katılınan dünyanın / oradan gelen paketin satırlarını mühürler (`data/database/joined_seal.dart`). Bu kolonlarda SQL ile içerik arayan kod yazma.
+- `sealJoinedContent` (açılışta, `StartupSyncGate`): güncellemeden önce inmiş içeriği yerinde mühürler, sonra VACUUM. Silmez; tek istisna anahtarı kaybolmuş satırlar (yalnız anahtar kalıcı yerinden geldiyse). Kendi kartlarımın kullandığı görsel açık kalır.
 
 Up: [[Sync-and-Realtime]]
