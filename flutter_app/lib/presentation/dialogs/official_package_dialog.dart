@@ -6,6 +6,11 @@ import '../../application/providers/first_party_catalog_provider.dart';
 import '../../domain/entities/catalog/catalog_entry.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
+import '../../data/services/first_party_catalog_service.dart'
+    show officialCoverUrl;
+import '../widgets/official_packages_catalog_view.dart' show licenseLabel;
+import '../widgets/styled/detail.dart';
+import '../widgets/styled/kit.dart';
 import '../widgets/listing_banner_card.dart'
     show iconForListingType, labelForListingType;
 
@@ -50,6 +55,154 @@ class OfficialPackageDialog extends ConsumerWidget {
     ];
 
     final counts = entry.counts.entries.where((e) => e.value > 0).toList();
+
+    if (palette.isStyled) {
+      final done = status.phase == CatalogInstallPhase.done;
+      final busy = status.phase == CatalogInstallPhase.installing;
+      final failed = status.phase == CatalogInstallPhase.error;
+      return StyledDetail(
+        art: ArtSource(
+          url: officialCoverUrl(entry),
+          icon: iconForListingType(entry.itemType),
+        ),
+        title: entry.title.isEmpty ? entry.slug : entry.title,
+        subtitle: Row(
+          children: [
+            StyledCaption('${labelForListingType(l10n, entry.itemType)} · '),
+            Icon(Icons.verified, size: 16, color: palette.accentInk),
+            const SizedBox(width: 4),
+            StyledCaption(
+              l10n.filterOfficial,
+              color: palette.accentInk,
+              strong: true,
+            ),
+          ],
+        ),
+        action: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (done)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.check_circle,
+                      size: 18,
+                      color: palette.accentInk,
+                    ),
+                    const SizedBox(width: 6),
+                    StyledCaption(
+                      l10n.soundpackInstalled,
+                      color: palette.accentInk,
+                      strong: true,
+                    ),
+                  ],
+                ),
+              ),
+            // Installing again makes a copy, so the button stays.
+            StyledBigButton(
+              icon: busy
+                  ? Icons.hourglass_empty
+                  : failed
+                  ? Icons.refresh
+                  : Icons.download,
+              label: busy
+                  ? l10n.marketplaceDownloading
+                  : failed
+                  ? l10n.soundpackRetry
+                  : l10n.marketplaceGet,
+              onTap: busy
+                  ? null
+                  : () => ref
+                        .read(firstPartyInstallProvider.notifier)
+                        .install(entry),
+            ),
+          ],
+        ),
+        children: [
+          if (entry.description.isNotEmpty) ...[
+            DetailText(entry.description),
+            const SizedBox(height: 14),
+          ],
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (entry.gameSystem.isNotEmpty)
+                DetailFact(
+                  entry.gameSystem,
+                  icon: Icons.dashboard_customize_outlined,
+                ),
+              if (entry.license.isNotEmpty)
+                DetailFact(licenseLabel(entry.license), icon: Icons.balance),
+              if (entry.version.isNotEmpty) DetailFact('v${entry.version}'),
+              DetailFact(
+                _formatBytes(entry.downloadBytes),
+                icon: Icons.sd_storage_outlined,
+              ),
+              if (entry.artCount > 0)
+                DetailFact(
+                  l10n.catalogArtImages(entry.artCount),
+                  icon: Icons.image_outlined,
+                ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          if (counts.isNotEmpty) ...[
+            StyledSection(l10n.marketplaceContentsLabel),
+            for (final c in counts)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    Expanded(child: DetailText(_countLabel(c.key))),
+                    StyledCaption('${c.value}', strong: true),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 16),
+          ],
+          if (entry.author.isNotEmpty) DetailText(entry.author, quiet: true),
+          if (entry.attribution.isNotEmpty)
+            DetailText(entry.attribution, quiet: true),
+          if (entry.artCount > 0)
+            DetailText(l10n.catalogArtAiNotice, quiet: true),
+          for (final f in entry.externalFiles)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: _ExternalFileLink(
+                label: l10n.catalogExternalPdfLink,
+                url: f.url,
+                palette: palette,
+              ),
+            ),
+          if (entry.sourceUrl.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: _SourceLink(url: entry.sourceUrl, palette: palette),
+            ),
+          if (entry.bannerCreditLink?.isNotEmpty ?? false)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: _BannerCredit(
+                creator: entry.bannerCreditCreator,
+                link: entry.bannerCreditLink!,
+                palette: palette,
+              ),
+            ),
+          if (failed && (status.message ?? '').isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: SelectableText(
+                status.message!,
+                style: TextStyle(fontSize: 14, color: palette.dangerInk),
+              ),
+            ),
+        ],
+      );
+    }
 
     return AlertDialog(
       titlePadding: const EdgeInsets.fromLTRB(24, 20, 16, 0),
@@ -272,6 +425,12 @@ class OfficialPackageDialog extends ConsumerWidget {
   }
 }
 
+/// `magic-item` as `Magic item`.
+String _countLabel(String key) {
+  final words = key.replaceAll(RegExp('[-_]'), ' ').trim();
+  return words.isEmpty ? key : words[0].toUpperCase() + words.substring(1);
+}
+
 class _Pill extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -330,10 +489,10 @@ class _BannerCredit extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 12,
-                color: palette.featureCardAccent,
+                fontSize: palette.isStyled ? 14 : 12,
+                color: palette.accentInk,
                 decoration: TextDecoration.underline,
-                decorationColor: palette.featureCardAccent,
+                decorationColor: palette.accentInk,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -341,7 +500,7 @@ class _BannerCredit extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Icon(Icons.open_in_new,
-              size: 12, color: palette.featureCardAccent),
+              size: 12, color: palette.accentInk),
         ],
       ),
     );
@@ -360,7 +519,7 @@ class _Row extends StatelessWidget {
       children: [
         Icon(icon, size: 14, color: palette.sidebarLabelSecondary),
         const SizedBox(width: 6),
-        Text(label, style: TextStyle(fontSize: 12, color: palette.tabText)),
+        Text(label, style: TextStyle(fontSize: palette.isStyled ? 14 : 12, color: palette.tabText)),
       ],
     );
   }
@@ -401,17 +560,17 @@ class _ExternalFileLink extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 12,
-                color: palette.featureCardAccent,
+                fontSize: palette.isStyled ? 14 : 12,
+                color: palette.accentInk,
                 decoration: TextDecoration.underline,
-                decorationColor: palette.featureCardAccent,
+                decorationColor: palette.accentInk,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           ),
           const SizedBox(width: 4),
-          Icon(Icons.open_in_new, size: 12, color: palette.featureCardAccent),
+          Icon(Icons.open_in_new, size: 12, color: palette.accentInk),
         ],
       ),
     );
@@ -436,10 +595,10 @@ class _SourceLink extends StatelessWidget {
             child: Text(
               url,
               style: TextStyle(
-                fontSize: 12,
-                color: palette.featureCardAccent,
+                fontSize: palette.isStyled ? 14 : 12,
+                color: palette.accentInk,
                 decoration: TextDecoration.underline,
-                decorationColor: palette.featureCardAccent,
+                decorationColor: palette.accentInk,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

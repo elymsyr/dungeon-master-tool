@@ -11,6 +11,9 @@ import '../../core/utils/world_languages.dart';
 import '../../domain/entities/marketplace_listing.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
+import '../widgets/marketplace_listing_tile.dart';
+import '../widgets/styled/detail.dart';
+import '../widgets/styled/kit.dart';
 import '../widgets/supporter_badge.dart';
 
 /// Marketplace'te bir snapshot'a tıklanınca açılan önizleme + indirme dialog'u.
@@ -50,6 +53,121 @@ class MarketplacePreviewDialog extends ConsumerWidget {
       'character' => Icons.person,
       _ => Icons.folder_outlined,
     };
+
+    final download = downloading
+        ? null
+        : () async {
+                  // Kullanıcı içeriği indirmek hesap ister; resmi katalog
+                  // (OfficialPackagesCatalogView) bu yoldan geçmez, o açık.
+                  if (!ref.read(hasAccountProvider)) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(l10n.accountRequiredMarketplace),
+                      ),
+                    );
+                    return;
+                  }
+                  try {
+                    final newId = await ref
+                        .read(marketplaceListingNotifierProvider.notifier)
+                        .downloadAsNewCopy(listing);
+                    if (!context.mounted) return;
+                    ref.invalidate(marketplaceProvider);
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l10n.marketplaceDownloadSuccess(newId))),
+                    );
+                  } catch (e) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l10n.marketplaceDownloadError('$e'))),
+                    );
+                  }
+                };
+    final downloadLabel = !downloading
+        ? l10n.marketplaceDownload
+        : mediaProgress == null
+        ? l10n.marketplaceDownloading
+        : '${l10n.marketplaceDownloading} '
+              '${mediaProgress.done}/${mediaProgress.total}';
+    if (palette.isStyled) {
+      return StyledDetail(
+        art: listingItem(context, listing).art,
+        title: listing.title,
+        subtitle: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 6,
+          children: [
+            StyledCaption('$typeLabel ·'),
+            OwnerLink(
+              userId: listing.ownerId,
+              label: '@${listing.ownerUsername ?? '?'}',
+              fontSize: palette.isBook ? 15 : 13,
+            ),
+            SupporterBadge(userId: listing.ownerId, padding: EdgeInsets.zero),
+          ],
+        ),
+        trailing: ModerationMenuButton(
+          target: ReportTarget.listing,
+          targetId: listing.id,
+          ownerId: listing.ownerId,
+          ownerName: listing.ownerUsername,
+          title: listing.title,
+          iconSize: 22,
+        ),
+        action: StyledBigButton(
+          icon: downloading ? Icons.hourglass_empty : Icons.download,
+          label: downloadLabel,
+          onTap: download,
+        ),
+        children: [
+          if (listing.description?.isNotEmpty ?? false) ...[
+            DetailText(listing.description!),
+            const SizedBox(height: 16),
+          ],
+          if (listing.changelog?.isNotEmpty ?? false) ...[
+            StyledSection(l10n.marketplaceWhatsNew),
+            DetailText(listing.changelog!),
+            const SizedBox(height: 16),
+          ],
+          _ContentsSection(listing: listing, palette: palette),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (listing.contentRating == 'mature')
+                const DetailFact(
+                  '18+',
+                  icon: Icons.warning_amber_outlined,
+                  color: Colors.orange,
+                ),
+              if (listing.templateName?.isNotEmpty ?? false)
+                DetailFact(
+                  listing.templateName!,
+                  icon: Icons.dashboard_customize_outlined,
+                ),
+              if (listing.language != null)
+                DetailFact(
+                  worldLanguageNative(listing.language!),
+                  icon: Icons.language,
+                ),
+              for (final tag in listing.tags) DetailFact('#$tag'),
+            ],
+          ),
+          const SizedBox(height: 14),
+          StyledCaption(
+            [
+              l10n.marketplaceDownloadCount(listing.downloadCount),
+              if (listing.sizeBytes > 0)
+                '${(listing.sizeBytes / 1024).toStringAsFixed(1)} KB',
+              DateFormat.yMMMd(l10n.localeName)
+                  .format(listing.createdAt.toLocal()),
+            ].join(' · '),
+            maxLines: 2,
+          ),
+        ],
+      );
+    }
 
     return AlertDialog(
       titlePadding: const EdgeInsets.fromLTRB(24, 20, 16, 0),
@@ -188,36 +306,7 @@ class MarketplacePreviewDialog extends ConsumerWidget {
           child: Text(l10n.btnCancel),
         ),
         FilledButton.icon(
-          onPressed: downloading
-              ? null
-              : () async {
-                  // Kullanıcı içeriği indirmek hesap ister; resmi katalog
-                  // (OfficialPackagesCatalogView) bu yoldan geçmez, o açık.
-                  if (!ref.read(hasAccountProvider)) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(l10n.accountRequiredMarketplace),
-                      ),
-                    );
-                    return;
-                  }
-                  try {
-                    final newId = await ref
-                        .read(marketplaceListingNotifierProvider.notifier)
-                        .downloadAsNewCopy(listing);
-                    if (!context.mounted) return;
-                    ref.invalidate(marketplaceProvider);
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(l10n.marketplaceDownloadSuccess(newId))),
-                    );
-                  } catch (e) {
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(l10n.marketplaceDownloadError('$e'))),
-                    );
-                  }
-                },
+          onPressed: download,
           icon: downloading
               ? const SizedBox(
                   width: 14,
@@ -225,14 +314,7 @@ class MarketplacePreviewDialog extends ConsumerWidget {
                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                 )
               : const Icon(Icons.download),
-          label: Text(
-            !downloading
-                ? l10n.marketplaceDownload
-                : mediaProgress == null
-                    ? l10n.marketplaceDownloading
-                    : '${l10n.marketplaceDownloading} '
-                        '${mediaProgress.done}/${mediaProgress.total}',
-          ),
+          label: Text(downloadLabel),
         ),
       ],
     );
@@ -271,6 +353,9 @@ class _ContentsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (palette.isStyled)
+          StyledSection(l10n.marketplaceContentsLabel)
+        else
         Text(
           l10n.marketplaceContentsLabel,
           style: TextStyle(
@@ -330,6 +415,9 @@ class _PackagesSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (palette.isStyled)
+          StyledSection(l10n.marketplaceContentsLabel)
+        else
         Text(
           l10n.marketplaceContentsLabel,
           style: TextStyle(

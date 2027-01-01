@@ -89,6 +89,13 @@ class OfficialPackagesCatalogView extends ConsumerWidget {
   }
 }
 
+/// The licence ids of the catalogue as people write them.
+String licenseLabel(String id) => switch (id) {
+  'cc-by-40' => 'CC BY 4.0',
+  'ogl-10a' => 'OGL 1.0a',
+  _ => id,
+};
+
 /// Meta line mirroring the user card order — template name, then "Official"
 /// (next to the verified checkmark) replacing `@owner`, then license + entity
 /// count. Publisher/username intentionally omitted.
@@ -97,13 +104,7 @@ String officialMeta(L10n l10n, CatalogEntry entry) {
   // marks the card as official.
   final parts = <String>[];
   if (entry.gameSystem.isNotEmpty) parts.add(entry.gameSystem);
-  if (entry.license.isNotEmpty) {
-    parts.add(switch (entry.license) {
-      'cc-by-40' => 'CC BY 4.0',
-      'ogl-10a' => 'OGL 1.0a',
-      final other => other,
-    });
-  }
+  if (entry.license.isNotEmpty) parts.add(licenseLabel(entry.license));
   if (entry.totalEntities > 0) {
     parts.add(l10n.packageEntityCount(entry.totalEntities));
   }

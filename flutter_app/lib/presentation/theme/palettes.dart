@@ -298,6 +298,23 @@ DmToolColors styledPalette(String name, LayoutStyle layout, CornerStyle corner) 
     chipBorderRadius: chip,
   ) as DmToolColors;
   if (layout == LayoutStyle.klasik) return p;
+  // Earlier themes left some surfaces at the grey of the dark theme; on the
+  // new structures those fills are larger and have to share the theme's hue.
+  Color own(Color c, Color fallback, double tint) =>
+      c == fallback && name != 'dark'
+      ? Color.alphaBlend(p.tabActiveText.withValues(alpha: tint), p.featureCardBg)
+      : c;
+  p = p.copyWith(
+    sidebarFilterBg: own(p.sidebarFilterBg, _dark.sidebarFilterBg, 0.1),
+    tabBg: own(p.tabBg, _dark.tabBg, 0.04),
+    tabActiveBg: own(p.tabActiveBg, _dark.tabActiveBg, 0.03),
+    tabHoverBg: own(p.tabHoverBg, _dark.tabHoverBg, 0.1),
+    sidebarDivider: own(p.sidebarDivider, _dark.sidebarDivider, 0.16),
+    buttonDefaultBg: own(p.buttonDefaultBg, _dark.buttonDefaultBg, 0.1),
+    uiPopupBg: own(p.uiPopupBg, _dark.uiPopupBg, 0.05),
+    uiPopupBorder: own(p.uiPopupBorder, _dark.uiPopupBorder, 0.16),
+    uiPopupText: p.uiPopupText == _dark.uiPopupText ? p.tabActiveText : null,
+  ) as DmToolColors;
   // The new structures set small print straight on the page and on panels, so
   // both have to carry it; some earlier themes never needed that.
   p = p.copyWith(
