@@ -1919,6 +1919,7 @@
   "bmPickFromDevice": "Depuis l'appareil",
   "bmPickFromLocations": "Depuis les cartes de combat des lieux",
   "bmNoLocationMaps": "Aucun lieu avec carte de combat",
+  "bmUvttInvalid": "Impossible de lire ce fichier de carte",
   "bmChooseMap": "Choisir une carte de combat",
   "bmDrawToolsTooltip": "Outils de dessin — règle / AoE / formes",
   "charAddTooltip": "Ajouter un personnage",

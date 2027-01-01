@@ -1578,4 +1578,5 @@ Kullanıcı gözlemi: "elle oluşturulan karakterde Resolved Grants alanı hiç 
 - 2027-01-01 — Soundpad geri bildirimleri: dünya sesleri sekmeli, müzik ekleme ekranı sade, mağazada indirmeden dinleme, yazar adı Behind Goblin. [[world_soundpad]]
 - 2027-01-01 — Soundpad kartları ve kapakları (10 katalog kapağı, kendi sesine kapak/açıklama); kapaksız kartlarda hub sekmesinin simgesi. [[world_soundpad]]
 - 2027-01-01: Linkle paylaşma artık otomatik yayınlamıyor; online dünyalar mağazada görünmeyen snapshot ile paylaşılıyor (migration 134).
+- 2027-01-01: Battle Map Universal VTT dosyalarını (.dd2vtt/.uvtt/.df2vtt) açıyor: harita + ızgara. [[uvtt_import]]
 - 2027-01-01 — Soundpad müzikleri (Samurai, Medieval Meditation, Salute) yeniden üretildi; `compose_music.py` artık MuseScore General soundfont kullanıyor, döngüler uzadı. [[world_soundpad]]

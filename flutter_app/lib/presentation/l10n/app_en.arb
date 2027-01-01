@@ -2632,6 +2632,7 @@
   "bmPickFromDevice": "From device",
   "bmPickFromLocations": "From location battlemaps",
   "bmNoLocationMaps": "No locations with battlemaps",
+  "bmUvttInvalid": "Could not read this map file",
   "bmChooseMap": "Choose battlemap",
   "bmDrawToolsTooltip": "Draw tools — ruler / AoE / shapes",
   "charAddTooltip": "Add character",
