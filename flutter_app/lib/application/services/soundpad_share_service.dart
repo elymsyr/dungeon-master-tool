@@ -62,33 +62,61 @@ class SoundpadShareService {
     required void Function(SoundpadShare share) onRow,
     required void Function() onSubscribed,
   }) {
-    final channel = client.channel('dmt:soundpad:$worldId');
-    channel
-        .onPostgresChanges(
-          event: PostgresChangeEvent.all,
-          schema: 'public',
-          table: _table,
-          filter: PostgresChangeFilter(
-            type: PostgresChangeFilterType.eq,
-            column: 'world_id',
-            value: worldId,
-          ),
-          callback: (payload) {
-            final row = payload.newRecord;
-            if (row.isEmpty) return;
-            onRow(SoundpadShare(
-              sounds: WorldSound.listFromJson(row['sounds']),
-              playback: SoundPlayback.fromJson(row['playback']),
-            ));
-          },
-        )
-        .subscribe((status, error) {
-      if (status == RealtimeSubscribeStatus.subscribed) {
-        onSubscribed();
-      } else if (error != null) {
-        debugPrint('SoundpadShare "$worldId" $status: $error');
-      }
-    });
-    return () => client.removeChannel(channel);
+    RealtimeChannel? channel;
+    Timer? retry;
+    var attempt = 0;
+    var closed = false;
+
+    void open() {
+      final current = client.channel('dmt:soundpad:$worldId');
+      channel = current;
+      current
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: _table,
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'world_id',
+              value: worldId,
+            ),
+            callback: (payload) {
+              final row = payload.newRecord;
+              if (row.isEmpty) return;
+              onRow(SoundpadShare(
+                sounds: WorldSound.listFromJson(row['sounds']),
+                playback: SoundPlayback.fromJson(row['playback']),
+              ));
+            },
+          )
+          .subscribe((status, error) {
+        // Bırakılan eski kanalın geç gelen durumu sayılmaz.
+        if (closed || channel != current) return;
+        if (status == RealtimeSubscribeStatus.subscribed) {
+          attempt = 0;
+          onSubscribed();
+        } else if (status != RealtimeSubscribeStatus.closed) {
+          debugPrint('SoundpadShare "$worldId" $status: $error');
+          if (retry?.isActive ?? false) return;
+          // Kopan kanal kendiliğinden dönmüyor; dünya kanalındaki gibi
+          // yeniden kurulur: 1, 2, 4, 8, 16, 30 (tavan) saniye.
+          final seconds = (1 << attempt.clamp(0, 5)).clamp(1, 30);
+          attempt++;
+          retry = Timer(Duration(seconds: seconds), () async {
+            channel = null;
+            await client.removeChannel(current);
+            if (!closed) open();
+          });
+        }
+      });
+    }
+
+    open();
+    return () async {
+      closed = true;
+      retry?.cancel();
+      final last = channel;
+      if (last != null) await client.removeChannel(last);
+    };
   }
 }
