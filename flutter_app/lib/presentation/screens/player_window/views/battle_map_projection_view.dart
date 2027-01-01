@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../application/providers/turn_control_provider.dart';
 import '../../../../application/services/asset_ref_resolver.dart';
+import '../../../../application/services/media_seal.dart';
 import '../../../../domain/entities/projection/battle_map_snapshot.dart';
 import '../../battle_map/render/fog_render.dart';
 import '../../battle_map/render/map_image_render.dart';
@@ -313,7 +314,7 @@ class _BattleMapProjectionViewState
         if (mounted) setState(() => _bgImage = null);
         return;
       }
-      final bytes = await file.readAsBytes();
+      final bytes = await MediaSeal.readBytes(file);
       final codec = await ui.instantiateImageCodec(bytes);
       final frame = await codec.getNextFrame();
       if (!mounted) {
@@ -382,7 +383,7 @@ class _BattleMapProjectionViewState
         final file =
             await ref.read(assetRefResolverProvider).resolve(AssetRef(p));
         if (file == null) continue;
-        final codec = await ui.instantiateImageCodec(await file.readAsBytes());
+        final codec = await ui.instantiateImageCodec(await MediaSeal.readBytes(file));
         final frame = await codec.getNextFrame();
         if (!mounted || _mapImageCache.containsKey(p)) {
           frame.image.dispose();
@@ -416,7 +417,7 @@ class _BattleMapProjectionViewState
         final file =
             await ref.read(assetRefResolverProvider).resolve(AssetRef(p));
         if (file == null) continue;
-        final bytes = await file.readAsBytes();
+        final bytes = await MediaSeal.readBytes(file);
         final codec = await ui.instantiateImageCodec(bytes, targetWidth: 256);
         final frame = await codec.getNextFrame();
         if (!mounted) {

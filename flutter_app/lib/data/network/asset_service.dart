@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../application/services/content_store.dart';
+import '../../application/services/media_seal.dart';
 import '../../domain/value_objects/asset_ref.dart';
 import '../../domain/value_objects/media_kind.dart';
 
@@ -32,6 +33,7 @@ class AssetService {
     required ContentStore contentStore,
     HttpClient? httpClient,
     Duration stall = const Duration(seconds: 30),
+    this.sealDownloads,
   })  : _supabase = supabase,
         _workerBaseUrl = workerBaseUrl.replaceAll(RegExp(r'/$'), ''),
         _store = contentStore,
@@ -42,6 +44,9 @@ class AssetService {
   final String _workerBaseUrl;
   final ContentStore _store;
   final HttpClient _httpClient;
+
+  /// İndirilen baytlar diske mühürlü yazılacaksa mühür, değilse null.
+  final Future<MediaSeal?> Function()? sealDownloads;
 
   static const int _maxDownloadRetries = 2;
 
@@ -283,6 +288,7 @@ class AssetService {
           lastAccessAt: DateTime.now(),
           sourceUri: sourceUri,
         ),
+        seal: await sealDownloads?.call(),
       );
     } on ContentStoreException catch (e) {
       if (e.code == 'sha_mismatch') {

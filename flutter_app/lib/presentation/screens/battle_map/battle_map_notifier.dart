@@ -13,6 +13,7 @@ import '../../../application/providers/combat_provider.dart';
 import '../../../application/providers/entity_provider.dart';
 import '../../../application/providers/projection_provider.dart';
 import '../../../application/services/asset_ref_resolver.dart';
+import '../../../application/services/media_seal.dart';
 import '../../../application/services/map_image_upload.dart';
 import '../../../application/services/pending_write_buffer.dart';
 import '../../../application/services/uvtt_import.dart';
@@ -3174,7 +3175,7 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
           .read(assetRefResolverProvider)
           .resolve(AssetRef(pathOrRef));
       if (file == null) return null;
-      final bytes = await file.readAsBytes();
+      final bytes = await MediaSeal.readBytes(file);
       final completer = Completer<ui.Image>();
       ui.decodeImageFromList(bytes, completer.complete);
       return await completer.future;

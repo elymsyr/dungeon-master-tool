@@ -1589,3 +1589,4 @@ Kullanıcı gözlemi: "elle oluşturulan karakterde Resolved Grants alanı hiç 
 - 2027-01-01 — Online yayın: sisli battle map oyuncuya tek resim olarak gidiyor (`player_map.dart`, `fog_render.dart`). [[player_map]]
 - 2027-01-01 — Katılınan dünya ve oradan gelen paketler kopyalanamaz, dışa aktarılamaz, yayınlanamaz (`joined_world.dart`).
 - 2027-01-01 — migration 136 (ilan dosya yolu sahibin klasöründe), canlıya uygulandı.
+- 2027-01-01 — katılınan dünyanın inen görselleri mühürlü yazılıyor (media_seal).
