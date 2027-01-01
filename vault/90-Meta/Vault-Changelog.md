@@ -1591,3 +1591,4 @@ Kullanıcı gözlemi: "elle oluşturulan karakterde Resolved Grants alanı hiç 
 - 2027-01-01 — migration 136 (ilan dosya yolu sahibin klasöründe), canlıya uygulandı.
 - 2027-01-01 — katılınan dünyanın inen görselleri mühürlü yazılıyor (media_seal).
 - 2027-01-01 — katılınan dünyanın kartları ve paylaşılan paketler mühürlü; eski içerik yerinde dönüştürülüyor.
+- 2027-01-02 — Arayüz üç ayrı ayar oldu: yapı (Klasik / Kural Kitabı / Vitrin), palet (24), köşe. Yeni not [[Interface-Layouts]].

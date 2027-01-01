@@ -32,6 +32,7 @@ tags: [home, moc]
 ## System deep-dives
 - [[Share-Broadcast-Flow]] · [[Grant-Resolution]] · [[Ref-Resolution-Hard-vs-Soft]]
 - [[Media-Storage-Tiers]] · [[Fog-of-War-and-Visibility]] · [[Pack-Build-Two-Pass-Refgraph]]
+- [[Interface-Layouts]]
 
 ## Platform integration
 - [[Multi-Window-IPC]] · [[Screencast-Presentation-API]] · [[Platform-Targets]] · [[Audio-SoLoud]]
