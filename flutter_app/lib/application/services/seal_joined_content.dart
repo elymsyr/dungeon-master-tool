@@ -44,30 +44,18 @@ Future<void> sealJoinedContent(AppDatabase db, ContentStore store) async {
   }
 }
 
-const _cardColumns = [
-  'name',
-  'source',
-  'description',
-  'image_path',
-  'images_json',
-  'tags_json',
-  'dm_notes',
-  'pdfs_json',
-  'fields_json',
-];
-
 /// (tablo, anahtar kolonu, mühürlenen kolonlar, hangi satırlar)
 const _targets = <(String, String, List<String>, String)>[
   (
     'world_entities',
     'id',
-    _cardColumns,
+    sealedCardColumns,
     'world_id IN ($joinedWorldsSql)',
   ),
   (
     'package_entities',
     'id',
-    _cardColumns,
+    sealedCardColumns,
     'package_id IN ($sharedPackagesSql)',
   ),
   ('packages', 'id', ['state_json'], 'id IN ($sharedPackagesSql)'),

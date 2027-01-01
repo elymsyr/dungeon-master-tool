@@ -8,14 +8,12 @@ import '../../../application/providers/auth_provider.dart';
 import '../../../application/providers/campaign_provider.dart';
 import '../../../application/providers/character_provider.dart';
 import '../../../application/providers/cloud_push_provider.dart';
+import '../../../application/providers/joined_world_provider.dart';
 import '../../../application/providers/package_provider.dart';
 import '../../../application/providers/user_session_provider.dart';
 import '../../../application/providers/world_mirror_provider.dart';
-import '../../../application/services/content_store.dart';
 import '../../../application/services/pending_write_buffer.dart';
-import '../../../application/services/seal_joined_content.dart';
 import '../../../core/config/supabase_config.dart';
-import '../../../data/database/database_provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/app_icon_image.dart';
 
@@ -84,8 +82,6 @@ class _StartupSyncGateState extends ConsumerState<StartupSyncGate> {
     if (!SupabaseConfig.isConfigured || ref.read(authProvider) == null) return;
     _reconcileFired = true;
     unawaited(ref.read(cloudPushPumpProvider).reconcileAll());
-    unawaited(sealJoinedContent(
-        ref.read(appDatabaseProvider), ref.read(contentStoreProvider)));
   }
 
   void _setConnecting() {
@@ -173,6 +169,7 @@ class _StartupSyncGateState extends ConsumerState<StartupSyncGate> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(joinedContentSealProvider);
     // Auth `null → non-null` transition'unda bir kez catchup+reconcile fire et.
     // Initial `_runSequence` auth henüz null iken çıktıysa veya kullanıcı
     // landing → sign-in → hub akışında geldiyse, manuel "Refresh" gerek

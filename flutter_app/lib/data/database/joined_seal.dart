@@ -34,6 +34,26 @@ extension JoinedSeal on AppDatabase {
       name);
 }
 
+/// Ham SQL ile yazılan kart satırı için aynı kolonlar.
+const sealedCardColumns = [
+  'name',
+  'source',
+  'description',
+  'image_path',
+  'images_json',
+  'tags_json',
+  'dm_notes',
+  'pdfs_json',
+  'fields_json',
+];
+
+Map<String, Object?> sealCardRow(MediaSeal seal, Map<String, Object?> row) => {
+      for (final e in row.entries)
+        e.key: sealedCardColumns.contains(e.key) && e.value is String
+            ? seal.sealText(e.value as String)
+            : e.value,
+    };
+
 Value<String> _sealed(MediaSeal seal, Value<String> v) =>
     v.present ? Value(seal.sealText(v.value)) : v;
 

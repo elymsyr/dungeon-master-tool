@@ -3,12 +3,15 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:dungeon_master_tool/application/services/cloud_pull_service.dart';
 import 'package:dungeon_master_tool/application/services/content_store.dart';
 import 'package:dungeon_master_tool/application/services/joined_world.dart';
 import 'package:dungeon_master_tool/application/services/media_seal.dart';
 import 'package:dungeon_master_tool/application/services/seal_joined_content.dart';
 import 'package:dungeon_master_tool/data/database/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 
 import '../../support/test_database.dart';
 
@@ -165,5 +168,26 @@ void main() {
     expect((await db.packagesDao.getEntities('p1')).single.description, _secret);
     expect((await db.worldPackagesDao.getByPackage('cloud'))!.stateJson,
         contains(_secret));
+  });
+
+  test('a card downloaded from the cloud is sealed too', () async {
+    // Gerçek uygulamada yakalandı: indirme DAO'dan değil ham SQL'den yazıyor.
+    await markJoinedWorld(db, 'joined', 'me');
+    final pull = CloudPullService(
+        db: db, client: SupabaseClient('http://127.0.0.1:1', 'a'));
+    final written = await pull.applySharedEntities([
+      {
+        'id': 'a',
+        'world_id': 'joined',
+        'category_slug': 'npc',
+        'name': 'Vermithrax',
+        'description': _secret,
+        'linked': false,
+        'updated_at': '2026-01-01T00:00:00Z',
+      }
+    ]);
+    expect(written.single['description'], _secret);
+    expect(await raw('a'), isNot(contains(_secret)));
+    expect((await db.worldEntitiesDao.getById('a'))!.description, _secret);
   });
 }

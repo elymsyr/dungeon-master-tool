@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/utils/error_format.dart';
 import '../../data/database/app_database.dart';
+import '../../data/database/joined_seal.dart';
 import '../../domain/value_objects/asset_ref.dart';
 import 'cloud_mirror_tables.dart';
 import 'content_ref_index.dart';
@@ -597,6 +598,12 @@ class CloudPullService {
     ];
     final written = <Map<String, Object?>>[];
     if (prepared.isEmpty) return written;
+    // Ham SQL yazımı DAO'dan geçmiyor: mühür kararı burada da verilir. Dönen
+    // satırlar (açık dünyanın blob'u) düz kalır.
+    final seals = {
+      for (final id in {for (final r in prepared) r['world_id'] as String})
+        id: await _db.worldSeal(id),
+    };
     await _db.transaction(() async {
       for (final row in prepared) {
         // Aynı id oyuncunun başka bir dünyasında: katalog dünyasının kart
@@ -615,7 +622,9 @@ class CloudPullService {
               'atlandı');
           continue;
         }
-        if (await _write(t.local, t.key, row)) written.add(row);
+        final seal = seals[row['world_id']];
+        final stored = seal == null ? row : sealCardRow(seal, row);
+        if (await _write(t.local, t.key, stored)) written.add(row);
       }
     });
     return written;
