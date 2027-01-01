@@ -85,8 +85,7 @@ class _ShareLinkListenerState extends ConsumerState<ShareLinkListener> {
       final messenger = ScaffoldMessenger.of(context);
       try {
         final remote = ref.read(marketplaceListingsRemoteDsProvider);
-        final id = await remote.resolveShareLink(code);
-        final listing = id == null ? null : await remote.fetchListing(id);
+        final listing = await remote.fetchSharedListing(code);
         if (!context.mounted) return;
         if (listing == null) {
           messenger.showSnackBar(SnackBar(content: Text(l10n.shareLinkGone)));

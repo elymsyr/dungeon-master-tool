@@ -127,7 +127,10 @@ class _FeedTabState extends ConsumerState<FeedTab> {
       ref.read(userMarketplaceListingsProvider(uid).future),
       ref.read(myGameListingsProvider.future),
     ]);
-    final marketplaceItems = results[0] as List<MarketplaceListing>;
+    // Yalnız linkle paylaşılanları başkası göremez, posta eklenmez.
+    final marketplaceItems = (results[0] as List<MarketplaceListing>)
+        .where((l) => !l.unlisted)
+        .toList();
     final gameItems = results[1] as List<GameListing>;
 
     if (!mounted) return;

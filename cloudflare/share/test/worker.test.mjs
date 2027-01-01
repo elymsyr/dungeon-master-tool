@@ -25,12 +25,12 @@ test('page escapes user text and links into the app', async () => {
   assert.ok(html.includes('&lt;script&gt;'));
   assert.ok(html.includes(`com.elymsyr.dungeonmastertool://w/${CODE}`));
   assert.ok(html.includes(`/w/${CODE}/cover.png`));
-  assert.ok(html.includes('Open in <span lang="en">Behind Goblin</span>'));
+  assert.ok(html.includes('>Add this world</a>'));
 });
 
 test('turkish visitors get turkish', async () => {
   const html = await (await call(`/w/${CODE}`, { lang: 'tr-TR,tr;q=0.9' })).text();
-  assert.ok(html.includes(`<span lang="en">Behind Goblin</span>'de aç`));
+  assert.ok(html.includes('Bu dünyayı kendine ekle'));
 });
 
 test('cover is served as png, hidden for mature', async () => {
@@ -58,4 +58,9 @@ test('only the listed assets are proxied', async () => {
   const ok = await call('/w/_/icon.png');
   assert.equal(ok.headers.get('content-type'), 'image/png');
   assert.equal((await call('/w/_/constructor')).status, 404);
+});
+
+test('non-world links keep the open-in-app button', async () => {
+  const res = await call('/w/0123456789ab', { rows: [{ listing_id: 'l1', item_type: 'package', title: 'P' }] });
+  assert.ok((await res.text()).includes('Open in <span lang="en">Behind Goblin</span>'));
 });
