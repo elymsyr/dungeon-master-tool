@@ -11,9 +11,9 @@ class ReadingText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = Theme.of(context).extension<DmToolColors>()!;
+    final p = Theme.of(context).extension<DmToolColors>();
     final mq = MediaQuery.of(context);
-    if (!p.isStyled || mq.textScaler is _ReadingScaler) return child;
+    if (p == null || !p.isStyled || mq.textScaler is _ReadingScaler) return child;
     return MediaQuery(
       data: mq.copyWith(
         textScaler: _ReadingScaler(mq.textScaler, p.isBook ? 1.22 : 1.1),
