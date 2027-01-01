@@ -1894,6 +1894,8 @@
   "bmCoordinates": "Koordinatlar",
   "bmTabView": "Görünüm",
   "bmOpenMapImage": "Harita Görseli Aç",
+  "bmNoMapTitle": "Henüz harita yok",
+  "bmImageFormats": "PNG, JPG, WEBP",
   "bmAddMap": "Harita Ekle",
   "bmAddMapTooltip": "Başka bir harita ekle ve mevcut haritayla birleştir",
   "bmComposeTitle": "Haritayı yerleştir",

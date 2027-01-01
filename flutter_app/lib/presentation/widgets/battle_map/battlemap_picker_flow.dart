@@ -15,10 +15,15 @@ import '../../theme/dm_tool_colors.dart';
 import '../asset_ref_image.dart';
 import '../../l10n/app_localizations.dart';
 
+enum BattlemapSource { device, location }
+
 /// Opens the battle map background picker — DM chooses between a fresh
 /// device file or an already-uploaded image from a location entity's
 /// `battlemaps` field. Location refs skip re-upload because they are already
 /// `dmt-asset://` refs counted under `MediaKind.battleMap`.
+///
+/// [source] skips that choice when the caller already showed it (the phone's
+/// map sheet and the empty map's buttons).
 ///
 /// [add] combines the picked map with the current one
 /// ([BattleMapNotifier.addMapImage]) instead of replacing it.
@@ -28,6 +33,7 @@ Future<void> openBattlemapPicker(
   BattleMapNotifier notifier, {
   bool add = false,
   Offset? at,
+  BattlemapSource? source,
 }) async {
   final box = context.findRenderObject() as RenderBox?;
   final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
@@ -52,12 +58,12 @@ Future<void> openBattlemapPicker(
   } else {
     position = const RelativeRect.fromLTRB(0, 0, 0, 0);
   }
-  final source = await showMenu<_PickerSource>(
+  source ??= await showMenu<BattlemapSource>(
     context: context,
     position: position,
     items: [
       PopupMenuItem(
-        value: _PickerSource.device,
+        value: BattlemapSource.device,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -68,7 +74,7 @@ Future<void> openBattlemapPicker(
         ),
       ),
       PopupMenuItem(
-        value: _PickerSource.location,
+        value: BattlemapSource.location,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -82,7 +88,7 @@ Future<void> openBattlemapPicker(
   );
   if (source == null || !context.mounted) return;
 
-  if (source == _PickerSource.device) {
+  if (source == BattlemapSource.device) {
     // Android and iOS grey out extensions they have no MIME type for, which
     // covers every Universal VTT one.
     final mobile = Platform.isAndroid || Platform.isIOS;
@@ -121,7 +127,6 @@ Future<void> openBattlemapPicker(
   await (add ? notifier.addMapImage : notifier.applyMapImage)(context, picked);
 }
 
-enum _PickerSource { device, location }
 
 /// [e]'in battlemap alanlarındaki görseller (yerleşikte Location'ın Maps
 /// grubu: `battlemaps` + `map` + `map_per_era`; free'de template ayarı,

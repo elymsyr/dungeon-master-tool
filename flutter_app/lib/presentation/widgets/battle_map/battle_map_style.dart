@@ -111,7 +111,7 @@ class BattleMapMenuRow extends StatelessWidget {
         opacity: onTap == null ? 0.4 : 1,
         child: ConstrainedBox(
           // A finger needs more than a pointer does.
-          constraints: BoxConstraints(minHeight: isPhone(context) ? 38 : 32),
+          constraints: BoxConstraints(minHeight: isPhone(context) ? 44 : 32),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: Row(

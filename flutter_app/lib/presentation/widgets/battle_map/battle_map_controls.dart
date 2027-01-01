@@ -27,6 +27,18 @@ import 'map_image_library.dart';
 /// phone so it clears the bar.
 const kBattleMapMobileToolbarHeight = 46.0;
 
+/// Height of the session's combat bar on a phone.
+const kPhoneCombatBarHeight = 40.0;
+
+/// Buttons of that bar: narrow enough that all of them fit a 360 px phone,
+/// without Android's 48 px padding that would make the bar taller than planned.
+final battleMapPhoneIconStyle = IconButton.styleFrom(
+  minimumSize: const Size(36, 36),
+  padding: EdgeInsets.zero,
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  visualDensity: VisualDensity.standard,
+);
+
 /// Label + icon of every tool, for the bar and the options.
 (IconData, String) battleMapToolLook(BattleMapTool t, L10n l) => switch (t) {
   BattleMapTool.navigate => (Icons.pan_tool_outlined, l.bmToolMove),
@@ -167,12 +179,21 @@ class BattleMapBar extends ConsumerWidget {
         tool == BattleMapTool.fogAdd || tool == BattleMapTool.fogErase,
         () => notifier.setTool(notifier.lastFogTool),
       ),
-      group(
-        Icons.image_outlined,
-        l.bmToolImages,
-        false,
-        () => showMapImageLibrary(context, ref, notifier),
-      ),
+      // A phone has room for one button for maps and images together.
+      if (phone)
+        group(
+          Icons.map_outlined,
+          l.bmMenuMap,
+          false,
+          () => _showMapSheet(context, ref, encounterId),
+        )
+      else
+        group(
+          Icons.image_outlined,
+          l.bmToolImages,
+          false,
+          () => showMapImageLibrary(context, ref, notifier),
+        ),
       // Undo greys out when there is nothing to take back.
       ListenableBuilder(
         listenable: Listenable.merge([notifier.undoCount, notifier.tokenMoves]),
@@ -270,61 +291,163 @@ class BattleMapBar extends ConsumerWidget {
     );
   }
 
+  /// Phone: everything about the map picture, one tap from the file picker.
+  void _showMapSheet(BuildContext context, WidgetRef ref, String encounterId) {
+    final notifier = ref.read(battleMapProvider(encounterId).notifier);
+    final hasMap = notifier.current.mapPath != null;
+    _showSheet(context, (sheet, close) {
+      final l = L10n.of(sheet)!;
+      // The bar's context and ref outlive the sheet that closes first.
+      void pick(BattlemapSource source, {bool add = false}) {
+        close();
+        if (!context.mounted) return;
+        openBattlemapPicker(context, ref, notifier, add: add, source: source);
+      }
+
+      List<Widget> sources({required bool add}) => [
+        BattleMapMenuRow(
+          icon: Icons.folder_open,
+          label: l.bmPickFromDevice,
+          detail: l.bmImageFormats,
+          onTap: () => pick(BattlemapSource.device, add: add),
+        ),
+        BattleMapMenuRow(
+          icon: Icons.place_outlined,
+          label: l.bmPickFromLocations,
+          onTap: () => pick(BattlemapSource.location, add: add),
+        ),
+      ];
+
+      return [
+        _SheetCard(title: l.bmOpenMapImage, children: sources(add: false)),
+        if (hasMap)
+          _SheetCard(title: l.bmAddMap, children: sources(add: true)),
+        _SheetCard(
+          title: l.bmMenuMap,
+          children: [
+            BattleMapMenuRow(
+              icon: Icons.image_outlined,
+              label: l.bmImagesTitle,
+              onTap: () {
+                close();
+                if (context.mounted) {
+                  showMapImageLibrary(context, ref, notifier);
+                }
+              },
+            ),
+            BattleMapMenuRow(
+              icon: Icons.fit_screen,
+              label: l.bmFit,
+              onTap: () {
+                notifier.resetView();
+                close();
+              },
+            ),
+          ],
+        ),
+      ];
+    });
+  }
+
   void _showMoreSheet(BuildContext context, WidgetRef ref, String encounterId) {
+    _showSheet(context, (sheet, close) {
+      final l = L10n.of(sheet)!;
+      return [
+        _SheetCard(
+          title: l.bmMenuPlayers,
+          children: [
+            _PlayersPanel(encounterId: encounterId, withCast: true),
+          ],
+        ),
+        _SheetCard(
+          title: l.bmGrid,
+          children: [_GridPanel(encounterId: encounterId, close: close)],
+        ),
+        _SheetCard(
+          title: l.bmMenuClear,
+          children: [_ClearPanel(encounterId: encounterId, close: close)],
+        ),
+      ];
+    });
+  }
+
+  /// A bottom sheet of titled cards, in the app's colours and corners.
+  void _showSheet(
+    BuildContext context,
+    List<Widget> Function(BuildContext sheet, VoidCallback close) cards,
+  ) {
+    final palette = Theme.of(context).extension<DmToolColors>()!;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Theme.of(context).extension<DmToolColors>()!.uiPopupBg,
-      builder: (sheet) {
-        final palette = Theme.of(sheet).extension<DmToolColors>()!;
-        void close() => Navigator.of(sheet).pop();
-        final l = L10n.of(sheet)!;
-        Widget title(String text) => Padding(
-          padding: const EdgeInsets.fromLTRB(12, 14, 12, 4),
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: palette.tabIndicator,
+      backgroundColor: palette.uiPopupBg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: palette.cbr.topLeft),
+        side: BorderSide(color: palette.uiPopupBorder),
+      ),
+      builder: (sheet) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(sheet).height * 0.8,
+        ),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.paddingOf(sheet).bottom + 12,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: cards(sheet, () => Navigator.of(sheet).pop()),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetCard extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+
+  const _SheetCard({required this.title, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Theme.of(context).extension<DmToolColors>()!;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 2, bottom: 6),
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: palette.tabIndicator,
+              ),
             ),
           ),
-        );
-        Widget divider() => Divider(height: 9, color: palette.uiPopupBorder);
-        return ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(sheet).height * 0.8,
-          ),
-          child: SingleChildScrollView(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.paddingOf(sheet).bottom + 12,
+          Material(
+            color: palette.featureCardBg,
+            shape: RoundedRectangleBorder(
+              borderRadius: palette.br,
+              side: BorderSide(color: palette.featureCardBorder),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                title(l.bmMenuPlayers),
-                _PlayersPanel(encounterId: encounterId, withCast: true),
-                divider(),
-                title(l.bmGrid),
-                _GridPanel(encounterId: encounterId, close: close),
-                divider(),
-                title(l.bmMenuMap),
-                _MapPanel(
-                  encounterId: encounterId,
-                  outer: context,
-                  outerRef: ref,
-                  close: close,
-                ),
-                divider(),
-                title(l.bmMenuClear),
-                _ClearPanel(encounterId: encounterId, close: close),
-              ],
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
             ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }
@@ -375,14 +498,17 @@ class _BarButton extends StatelessWidget {
             children: [
               Icon(icon, size: expand ? 18 : 20, color: color),
               SizedBox(height: expand ? 1 : 2),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: expand ? 9.5 : 11,
-                  color: color,
-                  height: 1.1,
+              // Shrinks rather than cuts a label on a narrow phone.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: expand ? 9.5 : 11,
+                    color: color,
+                    height: 1.1,
+                  ),
                 ),
               ),
             ],
@@ -1085,7 +1211,7 @@ class BattleMapCastButton extends ConsumerWidget {
     final casting = _projectionOf(ref, encounterId) != null;
     return IconButton(
       tooltip: L10n.of(context)!.bmShowPlayers,
-      visualDensity: VisualDensity.compact,
+      style: battleMapPhoneIconStyle,
       icon: Icon(casting ? Icons.cast_connected : Icons.cast, size: 18),
       color: casting ? palette.tabIndicator : null,
       onPressed: () => _castToPlayers(context, ref, encounterId),
