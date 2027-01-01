@@ -108,7 +108,7 @@ class MarketplaceListingsRemoteDataSource {
     }
 
     final row = await _client.from(_table).select().eq('id', listingId).single();
-    return _rowToListing(row);
+    return fromRow(row);
   }
 
   /// Download a listing's gzip payload, decompress and decode JSON. Also
@@ -183,7 +183,7 @@ class MarketplaceListingsRemoteDataSource {
     if (tag != null && tag.isNotEmpty) query = query.contains('tags', [tag]);
     if (hideMature == true) query = query.eq('content_rating', 'all');
     final rows = await query.order('created_at', ascending: false).limit(limit);
-    return rows.map(_rowToListing).toList();
+    return rows.map(fromRow).toList();
   }
 
   /// Fetch a set of listings by id. Preserves the input order so the
@@ -195,7 +195,7 @@ class MarketplaceListingsRemoteDataSource {
         .select('*, profiles!marketplace_listings_owner_id_fkey(username)')
         .inFilter('id', ids);
     final byId = {
-      for (final r in rows.map(_rowToListing)) r.id: r,
+      for (final r in rows.map(fromRow)) r.id: r,
     };
     return [
       for (final id in ids)
@@ -210,7 +210,7 @@ class MarketplaceListingsRemoteDataSource {
         .select()
         .eq('owner_id', ownerId)
         .order('created_at', ascending: false);
-    return rows.map(_rowToListing).toList();
+    return rows.map(fromRow).toList();
   }
 
   /// Yerel item'ın sabit paylaşım kodunu [listingId]'ye bağlar (migration 132).
@@ -237,7 +237,7 @@ class MarketplaceListingsRemoteDataSource {
     if (rows.isEmpty) return null;
     final info =
         await _client.rpc('resolve_share_link', params: params) as List;
-    final listing = _rowToListing((rows.first as Map).cast<String, dynamic>());
+    final listing = fromRow((rows.first as Map).cast<String, dynamic>());
     return listing.copyWith(
       ownerUsername:
           info.isEmpty ? null : (info.first as Map)['owner_username'] as String?,
@@ -252,7 +252,7 @@ class MarketplaceListingsRemoteDataSource {
         .eq('owner_id', _userId)
         .eq('unlisted', true)
         .eq('content_summary->>local_id', localId);
-    return rows.map(_rowToListing).toList();
+    return rows.map(fromRow).toList();
   }
 
   /// Single listing fetch (preview dialog open from a deep link, etc).
@@ -263,10 +263,10 @@ class MarketplaceListingsRemoteDataSource {
         .eq('id', listingId)
         .maybeSingle();
     if (row == null) return null;
-    return _rowToListing(row);
+    return fromRow(row);
   }
 
-  MarketplaceListing _rowToListing(Map<String, dynamic> row) {
+  static MarketplaceListing fromRow(Map<String, dynamic> row) {
     final profile = row['profiles'] as Map<String, dynamic>?;
     return MarketplaceListing(
       id: row['id'] as String,
@@ -301,7 +301,7 @@ class MarketplaceListingsRemoteDataSource {
         m.contains('publish_listing_snapshot');
   }
 
-  List<String> _readTags(Object? raw) {
+  static List<String> _readTags(Object? raw) {
     if (raw is List) return raw.whereType<String>().toList();
     return const [];
   }

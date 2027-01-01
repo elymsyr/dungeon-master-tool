@@ -21,6 +21,7 @@ import '../../theme/dm_tool_colors.dart';
 import '../../widgets/pill_tab_bar.dart';
 import 'audit_log_tab.dart';
 import 'bug_reports_tab.dart';
+import 'complaints_tab.dart';
 import 'content_moderation_tab.dart';
 import 'newsletter_admin_tab.dart';
 import 'notifications_admin_tab.dart';
@@ -80,6 +81,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
           PillTab(id: 'promoted', icon: Icons.star_outline, label: L10n.of(context)!.supportPromoted),
           PillTab(id: 'badges', icon: Icons.workspace_premium_outlined, label: L10n.of(context)!.badgeAdminTab),
           PillTab(id: 'content', icon: Icons.forum_outlined, label: L10n.of(context)!.adminTabContent),
+          PillTab(id: 'complaints', icon: Icons.flag_outlined, label: L10n.of(context)!.modAdminTab),
           PillTab(id: 'reports', icon: Icons.bug_report_outlined, label: L10n.of(context)!.adminTabReports),
           PillTab(id: 'banned', icon: Icons.block_outlined, label: L10n.of(context)!.adminTabBanned),
           PillTab(id: 'restricted', icon: Icons.lock_outline, label: L10n.of(context)!.adminTabRestricted),
@@ -111,6 +113,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
             break;
           case 'content':
             content = const ContentModerationTab();
+            break;
+          case 'complaints':
+            content = const ComplaintsTab();
             break;
           case 'reports':
             content = const BugReportsTab();

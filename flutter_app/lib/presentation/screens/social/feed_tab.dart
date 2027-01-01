@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../widgets/moderation_menu.dart';
+import '../../../data/datasources/remote/moderation_remote_ds.dart';
 import '../../../application/providers/auth_provider.dart';
 import '../../../application/providers/follows_provider.dart';
 import '../../../application/providers/marketplace_listing_provider.dart';
@@ -112,6 +114,10 @@ class _FeedTabState extends ConsumerState<FeedTab> {
       } else if (state.error is PostRateLimitedException) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.feedPostRateLimited)),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(moderationErrorText(l10n, state.error))),
         );
       }
     }
@@ -809,6 +815,12 @@ class _PostCard extends ConsumerWidget {
                     ),
                   ],
                 ),
+              ),
+              ModerationMenuButton(
+                target: ReportTarget.post,
+                targetId: post.id,
+                ownerId: post.authorId,
+                ownerName: post.authorUsername,
               ),
             ],
           ),

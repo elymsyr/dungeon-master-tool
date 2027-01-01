@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../widgets/content_source_row.dart';
 import '../../../application/services/pending_write_buffer.dart';
 import '../../../application/providers/global_loading_provider.dart';
 import '../../../application/providers/hub_filter_provider.dart';
@@ -795,6 +796,7 @@ Future<void> showPackageSettingsDialog(
               const SizedBox(height: 12),
               PackageOnlineRow(palette: palette, packageId: packageRow.id),
             ],
+            ContentSourceRow(itemType: 'package', localId: packageName),
             // K6: a free template never goes to the marketplace.
             if (schemaMap?['freeRootId'] == null) ...[
               const SizedBox(height: 12),
@@ -830,6 +832,12 @@ Future<void> showPackageSettingsDialog(
                 }
                 return;
               }
+              await ref.read(marketplaceLinksLocalDsProvider).move(
+                    itemType: 'package',
+                    from: packageName,
+                    to: workingName,
+                  );
+              ref.invalidate(marketplaceSourceProvider);
               // Aktif paket yeniden adlandırıldıysa provider'ı güncelle.
               if (ref.read(activePackageProvider) == packageName) {
                 await ref

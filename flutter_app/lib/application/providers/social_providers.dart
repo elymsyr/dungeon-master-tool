@@ -17,6 +17,7 @@ import '../../domain/entities/marketplace_listing.dart';
 import '../../domain/entities/post.dart';
 import '../../domain/entities/user_profile.dart';
 import 'auth_provider.dart';
+import 'moderation_provider.dart';
 import 'connectivity_provider.dart';
 import 'follows_provider.dart';
 import 'marketplace_listing_provider.dart';
@@ -458,13 +459,19 @@ final myConversationsProvider = FutureProvider<List<Conversation>>((ref) async {
   if (!SupabaseConfig.isConfigured) return const [];
   final auth = ref.watch(authProvider);
   if (auth == null) return const [];
-  return cachedFetch(
+  final blocked = await ref.watch(blockedUsersProvider.future);
+  final all = await cachedFetch(
     ref: ref,
     cacheKey: 'conversations',
     ttl: const Duration(minutes: 1),
     fetch: () => guardedNetwork(
         ref, () => ref.read(messagesRemoteDsProvider).fetchMyConversations()),
   );
+  // Engellenenle birebir sohbet listeden düşer (engel kalkınca geri gelir).
+  return [
+    for (final c in all)
+      if (c.isGroup || !c.memberIds.any(blocked.containsKey)) c,
+  ];
 });
 
 /// Total unread message count across all conversations — for badges.
@@ -690,13 +697,15 @@ final suggestedUsersProvider = FutureProvider<List<UserProfile>>((ref) async {
   if (!SupabaseConfig.isConfigured) return const [];
   final auth = ref.watch(authProvider);
   if (auth == null) return const [];
-  return cachedFetch(
+  final blocked = await ref.watch(blockedUsersProvider.future);
+  final users = await cachedFetch(
     ref: ref,
     cacheKey: 'suggestedUsers',
     ttl: const Duration(minutes: 10),
     fetch: () => guardedNetwork(
         ref, () => ref.read(profilesRemoteDsProvider).suggested()),
   );
+  return [...users.where((u) => !blocked.containsKey(u.userId))];
 });
 
 /// Marketplace sağ panelinde "followed + suggested" birleşik görünümü.
@@ -710,7 +719,8 @@ final discoverPeopleProvider = FutureProvider<List<UserProfile>>((ref) async {
   final auth = ref.watch(authProvider);
   if (auth == null) return const [];
   final query = ref.watch(discoverSearchQueryProvider);
-  return cachedFetch(
+  final blocked = await ref.watch(blockedUsersProvider.future);
+  final users = await cachedFetch(
     ref: ref,
     cacheKey: 'discover:${query.trim()}',
     ttl: const Duration(minutes: 5),
@@ -721,6 +731,7 @@ final discoverPeopleProvider = FutureProvider<List<UserProfile>>((ref) async {
       return ref.read(profilesRemoteDsProvider).suggested(limit: 30);
     }),
   );
+  return [...users.where((u) => !blocked.containsKey(u.userId))];
 });
 
 final marketplacePlayersProvider = FutureProvider<List<UserProfile>>((ref) async {
@@ -728,7 +739,8 @@ final marketplacePlayersProvider = FutureProvider<List<UserProfile>>((ref) async
   final auth = ref.watch(authProvider);
   if (auth == null) return const [];
   final uid = auth.uid;
-  return cachedFetch(
+  final blocked = await ref.watch(blockedUsersProvider.future);
+  final users = await cachedFetch(
     ref: ref,
     cacheKey: 'marketplacePlayers',
     ttl: const Duration(minutes: 5),
@@ -744,4 +756,5 @@ final marketplacePlayersProvider = FutureProvider<List<UserProfile>>((ref) async
       ];
     }),
   );
+  return [...users.where((u) => !blocked.containsKey(u.userId))];
 });

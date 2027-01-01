@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show OAuthProvider;
 
+import '../../../application/providers/moderation_provider.dart';
+import '../../widgets/moderation_menu.dart';
 import '../../../application/providers/admin_provider.dart';
 import '../../../application/providers/auth_provider.dart';
 import '../../../application/providers/profile_provider.dart';
@@ -81,6 +83,8 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
                       _badgesSection(context, ref, l10n),
                       const SizedBox(height: 24),
                       _newsletterSection(context, ref, l10n, palette),
+                      const SizedBox(height: 24),
+                      _blockedSection(context, ref, l10n, palette),
                       // Danger zone: en altta, kazara dokunuşun en uzak olduğu yer.
                       const SizedBox(height: 40),
                       const Divider(),
@@ -233,6 +237,33 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
               ),
           ],
         ),
+      ],
+    );
+  }
+
+  /// Engellenenler: gönderileri ve ilanları gizli olduğu için engel kaldırma
+  /// yolu burada durur.
+  Widget _blockedSection(BuildContext context, WidgetRef ref, L10n l10n, DmToolColors palette) {
+    final blocked = ref.watch(blockedUsersProvider).valueOrNull ?? const <String, String>{};
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.modBlockedUsers),
+          subtitle: blocked.isEmpty ? Text(l10n.modBlockedNone) : null,
+        ),
+        for (final e in blocked.entries)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.block, size: 20),
+            title: Text('@${e.value}'),
+            onTap: () => context.push('/profile/${e.key}'),
+            trailing: OutlinedButton(
+              onPressed: () => toggleUserBlock(context, ref, userId: e.key, username: e.value),
+              child: Text(l10n.modUnblock),
+            ),
+          ),
       ],
     );
   }

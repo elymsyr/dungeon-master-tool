@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../widgets/moderation_menu.dart';
 import '../../application/providers/social_providers.dart';
 import '../../core/utils/world_languages.dart';
 import '../../domain/entities/game_listing.dart';
@@ -140,6 +141,7 @@ class _CreateListingDialogState extends ConsumerState<CreateListingDialog> {
         ),
       ),
       actions: [
+        const CommunityRulesNote(),
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.btnCancel),
@@ -149,6 +151,7 @@ class _CreateListingDialogState extends ConsumerState<CreateListingDialog> {
               ? null
               : () async {
                   final navigator = Navigator.of(context);
+                  final messenger = ScaffoldMessenger.of(context);
                   final notifier =
                       ref.read(gameListingComposerProvider.notifier);
                   final title = _titleCtrl.text.trim();
@@ -178,7 +181,15 @@ class _CreateListingDialogState extends ConsumerState<CreateListingDialog> {
                           tags: _tags,
                         );
                   if (!mounted) return;
-                  if (ok) navigator.pop();
+                  if (ok) {
+                    navigator.pop();
+                    return;
+                  }
+                  final error = ref.read(gameListingComposerProvider).error;
+                  if (error != null) {
+                    messenger.showSnackBar(SnackBar(
+                        content: Text(moderationErrorText(l10n, error))));
+                  }
                 },
           child: Text(
               _isEdit ? l10n.btnSaveChanges : l10n.listingPostAction),

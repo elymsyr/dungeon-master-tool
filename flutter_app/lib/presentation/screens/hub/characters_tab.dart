@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../widgets/content_source_row.dart';
 import '../../../application/services/pending_write_buffer.dart';
 import '../../../application/providers/auth_provider.dart';
 import '../../../application/providers/campaign_provider.dart';
@@ -799,6 +800,7 @@ Future<void> showCharacterSettingsDialog(
                 ),
                 const SizedBox(height: 12),
                 CharacterOnlineRow(palette: palette, characterId: c.id),
+                ContentSourceRow(itemType: 'character', localId: c.id),
                 const SizedBox(height: 12),
                 MarketplacePanel(
                   itemType: 'character',
