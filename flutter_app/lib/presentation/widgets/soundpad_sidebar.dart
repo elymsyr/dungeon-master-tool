@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -60,7 +62,7 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
       child: Text(
         label.toUpperCase(),
         style: TextStyle(
@@ -91,9 +93,19 @@ class _MusicSection extends ConsumerWidget {
         ref.watch(soundpadStateProvider.select((s) => s.intensityLevel));
     final notifier = ref.read(soundpadStateProvider.notifier);
     final themesAsync = ref.watch(soundpadMergedThemesProvider);
+    final stateName =
+        ref.watch(soundpadStateProvider.select((s) => s.activeStateName));
+    // Temada olmayan yoğunluk katmanı için kaydırıcı gösterme.
+    final tracks = themesAsync
+        .valueOrNull?[activeThemeId]?.states[stateName]?.tracks;
+    var maxIntensity = 0;
+    while (maxIntensity < 3 &&
+        (tracks?.containsKey('level${maxIntensity + 1}') ?? false)) {
+      maxIntensity++;
+    }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -113,15 +125,15 @@ class _MusicSection extends ConsumerWidget {
                 style: TextStyle(color: palette.tokenBorderHostile)),
           ),
           if (activeThemeId != null) ...[
-            const SizedBox(height: 12),
             _StateSection(activeThemeId: activeThemeId, palette: palette),
-            const SizedBox(height: 12),
-            _IntensitySlider(
-              level: intensityLevel,
-              palette: palette,
-              l10n: l10n,
-              onChanged: notifier.setIntensity,
-            ),
+            if (maxIntensity > 0)
+              _IntensitySlider(
+                level: math.min(intensityLevel, maxIntensity),
+                max: maxIntensity,
+                palette: palette,
+                l10n: l10n,
+                onChanged: notifier.setIntensity,
+              ),
           ] else if (themesAsync.valueOrNull?.isEmpty ?? false)
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -152,40 +164,32 @@ class _StateSection extends ConsumerWidget {
     final theme = themes[activeThemeId];
     if (theme == null) return const SizedBox.shrink();
     final notifier = ref.read(soundpadStateProvider.notifier);
+    if (theme.states.length < 2) return const SizedBox.shrink();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l10n.soundpadMusicState,
-          style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: palette.tabActiveText),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: theme.states.keys.map((stateName) {
-            final isActive = stateName == activeStateName;
-            return ChoiceChip(
-              label: Text(
-                stateName[0].toUpperCase() + stateName.substring(1),
-                style: TextStyle(fontSize: 12, color: palette.tabActiveText),
-              ),
-              selected: isActive,
-              selectedColor: palette.featureCardAccent,
-              backgroundColor: palette.tabBg,
-              side: BorderSide(
-                  color: isActive
-                      ? palette.featureCardAccent
-                      : palette.sidebarDivider),
-              onSelected: (_) => notifier.selectState(stateName),
-            );
-          }).toList(),
-        ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: theme.states.keys.map((stateName) {
+          final isActive = stateName == activeStateName;
+          return ChoiceChip(
+            label: Text(
+              stateName[0].toUpperCase() + stateName.substring(1),
+              style: TextStyle(fontSize: 12, color: palette.tabActiveText),
+            ),
+            tooltip: l10n.soundpadMusicState,
+            selected: isActive,
+            selectedColor: palette.featureCardAccent,
+            backgroundColor: palette.tabBg,
+            side: BorderSide(
+                color: isActive
+                    ? palette.featureCardAccent
+                    : palette.sidebarDivider),
+            onSelected: (_) => notifier.selectState(stateName),
+          );
+        }).toList(),
+      ),
     );
   }
 }
@@ -242,12 +246,14 @@ class _ThemeSelector extends StatelessWidget {
 
 class _IntensitySlider extends StatelessWidget {
   final int level;
+  final int max;
   final DmToolColors palette;
   final L10n l10n;
   final ValueChanged<int> onChanged;
 
   const _IntensitySlider({
     required this.level,
+    required this.max,
     required this.palette,
     required this.l10n,
     required this.onChanged,
@@ -261,39 +267,20 @@ class _IntensitySlider extends StatelessWidget {
       l10n.soundpadIntensityMedium,
       l10n.soundpadIntensityHigh,
     ];
+    final style = TextStyle(fontSize: 11, color: palette.tabText);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        Text(
-          l10n.soundpadIntensity,
-          style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: palette.tabActiveText),
+        Text(l10n.soundpadIntensity, style: style),
+        Expanded(
+          child: Slider(
+            value: level.toDouble(),
+            max: max.toDouble(),
+            divisions: max,
+            onChanged: (v) => onChanged(v.round()),
+          ),
         ),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Expanded(
-              child: Slider(
-                value: level.toDouble(),
-                min: 0,
-                max: 3,
-                divisions: 3,
-                onChanged: (v) => onChanged(v.round()),
-              ),
-            ),
-            SizedBox(
-              width: 56,
-              child: Text(
-                labels[level],
-                style: TextStyle(fontSize: 11, color: palette.tabText),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
-        ),
+        Text(labels[level], style: style),
       ],
     );
   }
@@ -326,24 +313,17 @@ class _SfxSection extends ConsumerWidget {
         }
         return Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-          child: GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: 2.5,
-            ),
-            itemCount: library.sfx.length,
-            itemBuilder: (context, i) {
-              final sfx = library.sfx[i];
-              return _SfxButton(
-                sfx: sfx,
-                palette: palette,
-                onTap: () => notifier.playSfx(sfx.id),
-              );
-            },
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final sfx in library.sfx)
+                _SfxButton(
+                  sfx: sfx,
+                  palette: palette,
+                  onTap: () => notifier.playSfx(sfx.id),
+                ),
+            ],
           ),
         );
       },
@@ -376,18 +356,27 @@ class _SfxButton extends StatelessWidget {
         borderRadius: palette.cbr,
         onTap: onTap,
         child: Container(
+          constraints: const BoxConstraints(minHeight: 40),
           decoration: BoxDecoration(
             borderRadius: palette.cbr,
             border: Border.all(color: palette.sidebarDivider),
           ),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Text(
-            sfx.name,
-            style: TextStyle(fontSize: 12, color: palette.tabActiveText),
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-            maxLines: 2,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.bolt, size: 14, color: palette.featureCardAccent),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  sfx.name,
+                  style:
+                      TextStyle(fontSize: 12, color: palette.tabActiveText),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -445,7 +434,6 @@ class _AmbienceSection extends ConsumerWidget {
                 );
               }),
               if (canAdd) ...[
-                if (filled.isNotEmpty) const SizedBox(height: 4),
                 _AddAmbienceButton(
                   ambienceList: library.ambience,
                   usedIds: filled
@@ -575,7 +563,7 @@ class _AddAmbienceButton extends StatelessWidget {
       width: double.infinity,
       child: PopupMenuButton<String>(
         enabled: enabled,
-        tooltip: L10n.of(context)!.soundpadAddAmbience,
+        tooltip: L10n.of(context)!.soundpadPickAmbience,
         color: palette.canvasBg,
         position: PopupMenuPosition.under,
         itemBuilder: (context) => available
@@ -597,23 +585,23 @@ class _AddAmbienceButton extends StatelessWidget {
             border: Border.all(color: palette.sidebarDivider),
           ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.add,
-                  size: 16,
+              Expanded(
+                child: Text(
+                  L10n.of(context)!.soundpadPickAmbience,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: enabled
+                        ? palette.tabActiveText
+                        : palette.tabText.withValues(alpha: 0.4),
+                  ),
+                ),
+              ),
+              Icon(Icons.arrow_drop_down,
+                  size: 18,
                   color: enabled
                       ? palette.tabActiveText
                       : palette.tabText.withValues(alpha: 0.4)),
-              const SizedBox(width: 6),
-              Text(
-                L10n.of(context)!.soundpadAddAmbience,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: enabled
-                      ? palette.tabActiveText
-                      : palette.tabText.withValues(alpha: 0.4),
-                ),
-              ),
             ],
           ),
         ),
@@ -639,7 +627,21 @@ class _GlobalControls extends ConsumerWidget {
     // Mobile/tablet show this as a tab whose bottom-right corner holds the
     // dice button: a taller row with a lane kept free for it.
     final tab = getScreenType(context) != ScreenType.desktop;
-    return Container(
+    final state = ref.watch(soundpadStateProvider);
+    final library = ref.watch(soundpadMergedLibraryProvider).valueOrNull;
+    final theme = ref
+        .watch(soundpadMergedThemesProvider)
+        .valueOrNull?[state.activeThemeId];
+    final ambienceIds = {
+      for (final slot in state.ambienceSlots)
+        if (slot.ambienceId != null) slot.ambienceId!,
+    };
+    final playing = [
+      if (theme != null) theme.name,
+      for (final a in library?.ambience ?? const <AmbienceEntry>[])
+        if (ambienceIds.contains(a.id)) a.name,
+    ];
+    final controls = Container(
       height: tab ? kDiceFabRowHeight : null,
       padding: tab ? const EdgeInsets.only(left: 12, right: kDiceFabLane) : const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -672,6 +674,34 @@ class _GlobalControls extends ConsumerWidget {
           ),
         ],
       ),
+    );
+    if (playing.isEmpty) return controls;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+          decoration: BoxDecoration(
+            color: palette.featureCardBg,
+            border: Border(top: BorderSide(color: palette.sidebarDivider)),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.graphic_eq, size: 16, color: palette.successBtnBg),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  playing.join(' · '),
+                  style:
+                      TextStyle(fontSize: 12, color: palette.tabActiveText),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+        controls,
+      ],
     );
   }
 }

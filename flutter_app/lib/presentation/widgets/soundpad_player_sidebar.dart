@@ -78,23 +78,27 @@ class _SoundpadPlayerSidebarState extends ConsumerState<SoundpadPlayerSidebar> {
     final theme = state.activeThemeId == null
         ? null
         : notifier.themes[state.activeThemeId];
-    final themeName = theme?.name ?? state.activeThemeId ?? 'No theme';
     final library = ref.watch(soundpadMergedLibraryProvider).valueOrNull;
     final ambienceIds = {
       for (final slot in state.ambienceSlots)
         if (slot.ambienceId != null) slot.ambienceId!,
     };
-    // Ortam sesi de "çalıyor" sayılır; yalnız temaya bakmak yanıltıyordu.
-    final playing = state.musicPlaying || ambienceIds.isNotEmpty;
-    final titles = [
+    final stateName = state.activeStateName;
+    // Çalan her şey tek listede: simge, ad, (varsa) müziğin durumu.
+    final rows = <({IconData icon, String name, String? detail})>[
       if (state.musicPlaying)
-        state.activeStateName ?? L10n.of(context)!.soundPlaying,
+        (
+          icon: Icons.music_note,
+          name: theme?.name ?? state.activeThemeId ?? '',
+          detail: (theme?.states.length ?? 0) > 1 && stateName != null
+              ? stateName[0].toUpperCase() + stateName.substring(1)
+              : null,
+        ),
       for (final a in library?.ambience ?? const [])
-        if (ambienceIds.contains(a.id)) a.name,
+        if (ambienceIds.contains(a.id))
+          (icon: Icons.water, name: a.name, detail: null),
     ];
-    final musicTitle = titles.isEmpty
-        ? L10n.of(context)!.soundStopped
-        : titles.join(', ');
+    final playing = rows.isNotEmpty;
 
     return Container(
       color: palette.tabBg,
@@ -130,60 +134,60 @@ class _SoundpadPlayerSidebarState extends ConsumerState<SoundpadPlayerSidebar> {
                   _download(context, palette),
                   Row(
                     children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
+                      Icon(playing ? Icons.graphic_eq : Icons.music_off,
+                          size: 16,
                           color: playing
                               ? palette.successBtnBg
-                              : palette.sidebarLabelSecondary,
-                        ),
-                      ),
+                              : palette.sidebarLabelSecondary),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          playing ? L10n.of(context)!.soundPlaying : L10n.of(context)!.soundStopped,
+                          playing
+                              ? L10n.of(context)!.nowPlaying
+                              : L10n.of(context)!.soundpadNothingPlaying,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: playing
-                                ? palette.successBtnBg
-                                : palette.sidebarLabelSecondary,
+                            color: palette.sidebarLabelSecondary,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  Text(L10n.of(context)!.lblTheme,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: palette.sidebarLabelSecondary,
-                      )),
-                  const SizedBox(height: 4),
-                  Text(
-                    themeName,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: palette.tabActiveText,
+                  const SizedBox(height: 8),
+                  for (final r in rows)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: palette.featureCardBg,
+                        borderRadius: palette.cbr,
+                        border: Border.all(color: palette.featureCardBorder),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(r.icon,
+                              size: 18, color: palette.featureCardAccent),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              r.name,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: palette.tabActiveText,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (r.detail != null)
+                            Text(r.detail!,
+                                style: TextStyle(
+                                    fontSize: 11, color: palette.tabText)),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(L10n.of(context)!.nowPlaying,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: palette.sidebarLabelSecondary,
-                      )),
-                  const SizedBox(height: 4),
-                  Text(
-                    musicTitle,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: palette.tabActiveText,
-                    ),
-                  ),
                 ],
               ),
             ),

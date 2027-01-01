@@ -74,6 +74,9 @@ class _SoundpadLibraryScreenState extends ConsumerState<SoundpadLibraryScreen> {
   void _snack(String text) => ScaffoldMessenger.of(context)
       .showSnackBar(SnackBar(content: Text(text)));
 
+  /// Arama metni; üç sekmede de geçerli.
+  String _query = '';
+
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context)!;
@@ -82,99 +85,151 @@ class _SoundpadLibraryScreenState extends ConsumerState<SoundpadLibraryScreen> {
     final loading = ref.watch(soundpadThemesProvider).isLoading ||
         ref.watch(soundpadLibraryProvider).isLoading;
     final totalSize = ref.watch(soundpadTotalSizeProvider).valueOrNull;
+    final tabs = [
+      (
+        kind: WorldSoundKind.theme,
+        label: l10n.soundpadTabMusic,
+        empty: l10n.soundpadNoThemes,
+        add: l10n.soundpadCreateTheme,
+        onAdd: _createTheme,
+      ),
+      (
+        kind: WorldSoundKind.ambience,
+        label: l10n.soundpadTabAmbience,
+        empty: l10n.soundpadNoAmbience,
+        add: l10n.soundpadAddAmbience,
+        onAdd: () => _addSound('ambience'),
+      ),
+      (
+        kind: WorldSoundKind.sfx,
+        label: l10n.soundpadTabSfx,
+        empty: l10n.soundpadNoSfx,
+        add: l10n.soundpadAddSfx,
+        onAdd: () => _addSound('sfx'),
+      ),
+    ];
+    final query = _query.trim().toLowerCase();
 
-    List<Widget> section(
-      String title,
-      IconData icon,
-      WorldSoundKind kind,
-      String empty,
-      String addLabel,
-      VoidCallback onAdd,
-    ) {
-      final items = [for (final s in sounds) if (s.kind == kind) s];
-      return [
-        Padding(
-          padding: const EdgeInsets.only(top: 16, bottom: 8),
-          child: Row(children: [
-            Icon(icon, size: 16, color: palette.featureCardAccent),
-            const SizedBox(width: 6),
-            Text(title,
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: palette.tabActiveText)),
-          ]),
-        ),
-        if (items.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(empty,
-                style: TextStyle(
-                    fontSize: 12, color: palette.sidebarLabelSecondary)),
-          ),
-        for (final s in items)
-          _SoundTile(
-            sound: s,
-            playing: _playing == s.key,
-            palette: palette,
-            onListen: () => _toggleListen(s),
-            onDelete: () => _delete(s),
-          ),
-        const SizedBox(height: 4),
-        OutlinedButton.icon(
-          onPressed: onAdd,
-          icon: const Icon(Icons.add, size: 16),
-          label: Text(addLabel),
-        ),
+    Widget page(WorldSoundKind kind, String empty) {
+      final all = [for (final s in sounds) if (s.kind == kind) s];
+      final items = [
+        for (final s in all)
+          if (s.name.toLowerCase().contains(query)) s,
       ];
+      if (items.isEmpty) {
+        return Center(
+          child: Text(all.isEmpty ? empty : l10n.soundpadNoMatch,
+              style: TextStyle(
+                  fontSize: 13, color: palette.sidebarLabelSecondary)),
+        );
+      }
+      return ListView(
+        // Alt boşluk: ekle düğmesi son satırı örtmesin.
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
+        children: [
+          for (final s in items)
+            _SoundTile(
+              key: ValueKey(s.key),
+              sound: s,
+              playing: _playing == s.key,
+              palette: palette,
+              onListen: () => _toggleListen(s),
+              onDelete: () => _delete(s),
+            ),
+        ],
+      );
     }
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.soundpadMineTitle)),
-      body: loading
-          ? const Center(child: CircularProgressIndicator())
-          : Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    if (totalSize != null)
-                      Text(
-                        l10n.soundpadTotalSize(
-                            (totalSize / (1024 * 1024)).toStringAsFixed(1)),
-                        style: TextStyle(
-                            fontSize: 11,
-                            color: palette.sidebarLabelSecondary),
-                      ),
-                    ...section(
-                      l10n.soundpadTabMusic,
-                      Icons.music_note,
-                      WorldSoundKind.theme,
-                      l10n.soundpadNoThemes,
-                      l10n.soundpadCreateTheme,
-                      _createTheme,
-                    ),
-                    ...section(
-                      l10n.soundpadTabAmbience,
-                      Icons.water,
-                      WorldSoundKind.ambience,
-                      l10n.soundpadNoAmbience,
-                      l10n.soundpadAddAmbience,
-                      () => _addSound('ambience'),
-                    ),
-                    ...section(
-                      l10n.soundpadTabSfx,
-                      Icons.volume_up,
-                      WorldSoundKind.sfx,
-                      l10n.soundpadNoSfx,
-                      l10n.soundpadAddSfx,
-                      () => _addSound('sfx'),
-                    ),
-                  ],
+    return DefaultTabController(
+      length: tabs.length,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.soundpadMineTitle),
+          actions: [
+            if (totalSize != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: Center(
+                  child: Text(
+                    l10n.soundpadTotalSize(
+                        (totalSize / (1024 * 1024)).toStringAsFixed(1)),
+                    style: TextStyle(
+                        fontSize: 11, color: palette.sidebarLabelSecondary),
+                  ),
                 ),
               ),
+          ],
+          // Geniş ekranda sekmeler listeyle aynı sütunda kalır.
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(kTextTabBarHeight),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: TabBar(
+                labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                tabs: [
+                  for (final t in tabs)
+                    // Dar ekranda uzun etiket kırpılmasın, küçülsün.
+                    Tab(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('${t.label} '
+                            '(${sounds.where((s) => s.kind == t.kind).length})'),
+                      ),
+                    ),
+                ],
+              ),
             ),
+          ),
+        ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+        floatingActionButton: Builder(builder: (context) {
+          final controller = DefaultTabController.of(context);
+          return ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) {
+              final tab = tabs[controller.index];
+              return FloatingActionButton.extended(
+                onPressed: tab.onAdd,
+                icon: const Icon(Icons.add),
+                label: Text(tab.add),
+              );
+            },
+          );
+        }),
+        body: loading
+            ? const Center(child: CircularProgressIndicator())
+            : Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 640),
+                  child: Column(
+                    children: [
+                      // Az sesle arama yer kaplamasın.
+                      if (sounds.length > 6)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                          child: TextField(
+                            onChanged: (v) => setState(() => _query = v),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              prefixIcon: const Icon(Icons.search, size: 18),
+                              hintText: l10n.soundpadSearch,
+                              border: OutlineInputBorder(
+                                  borderRadius: palette.br),
+                            ),
+                          ),
+                        ),
+                      Expanded(
+                        child: TabBarView(
+                          children: [
+                            for (final t in tabs) page(t.kind, t.empty),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+      ),
     );
   }
 
@@ -336,6 +391,7 @@ class _NameDialogState extends State<_NameDialog> {
 
 class _SoundTile extends ConsumerWidget {
   const _SoundTile({
+    super.key,
     required this.sound,
     required this.playing,
     required this.palette,
