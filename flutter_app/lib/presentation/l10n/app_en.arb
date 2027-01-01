@@ -4529,5 +4529,7 @@
   "mapTakePin": "Add a card to the map",
   "mindMapEmpty": "An empty table. Write down an idea, tie people and places together.",
   "mindMapEmptyEdit": "Turn on edit mode first, with the pencil at the top.",
-  "mapChangeImage": "Change the map"
+  "mapChangeImage": "Change the map",
+  "landingWithEmail": "Continue with email",
+  "landingStyledIntro": "Your worlds, your players and your dice, in one place."
 }

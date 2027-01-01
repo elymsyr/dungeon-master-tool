@@ -3013,5 +3013,7 @@
   "mapTakePin": "Ajouter une fiche à la carte",
   "mindMapEmpty": "Une table vide. Notez une idée, reliez personnes et lieux.",
   "mindMapEmptyEdit": "Activez d'abord l'édition avec le crayon en haut.",
-  "mapChangeImage": "Changer la carte"
+  "mapChangeImage": "Changer la carte",
+  "landingWithEmail": "Continuer avec un e-mail",
+  "landingStyledIntro": "Vos mondes, vos joueurs et vos dés au même endroit."
 }

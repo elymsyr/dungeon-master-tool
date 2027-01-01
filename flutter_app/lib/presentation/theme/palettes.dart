@@ -367,10 +367,11 @@ ThemeData buildThemeData(
       ? BorderSide(color: palette.sidebarDivider)
       : BorderSide.none;
   final buttonR = palette.buttonRadius;
-  // Kitap: ink buttons. Masa: blocks with a lip. Vitrin: soft fills.
+  // Kitap and Vitrin: the main button is ink on the page (light on a dark
+  // one), so what a dialog proposes stands out from what it lets go.
   final ink = layout == LayoutStyle.kitap;
-  final filledBg = ink ? palette.tabActiveText : palette.buttonDefaultBg;
-  final filledFg = ink ? palette.canvasBg : palette.buttonDefaultText;
+  final filledBg = classic ? palette.buttonDefaultBg : palette.tabActiveText;
+  final filledFg = classic ? palette.buttonDefaultText : palette.canvasBg;
   InputBorder inputBorder(Color? color) {
     if (classic) {
       return OutlineInputBorder(borderRadius: r, borderSide: borderSide);
@@ -532,9 +533,15 @@ ThemeData buildThemeData(
     // TextButton
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: palette.htmlLink,
-        shape: RoundedRectangleBorder(borderRadius: r),
-        textStyle: TextStyle(fontSize: 13, fontFamily: fontFamily),
+        foregroundColor: classic
+            ? palette.htmlLink
+            : palette.readable(palette.accentInk, on: palette.uiPopupBg),
+        shape: RoundedRectangleBorder(borderRadius: classic ? r : buttonR),
+        textStyle: TextStyle(
+          fontSize: 13,
+          fontFamily: fontFamily,
+          fontWeight: classic ? null : FontWeight.w600,
+        ),
         splashFactory: NoSplash.splashFactory,
       ),
     ),

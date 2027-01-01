@@ -17,6 +17,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/supporter_badge.dart';
+import '../../widgets/styled/form_head.dart';
 
 /// Hesaba bağlı ayarlar: profil, bülten, bağlı hesaplar, rozetler, hesap silme.
 /// Profil menüsünden (sağ üst) açılır; uygulama ayarları Settings sekmesinde kalır.
@@ -171,11 +172,7 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
       key: _connectionsKey,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(l10n.connectionsTitle),
-          subtitle: Text(l10n.connectionsBody),
-        ),
+        FormHead(l10n.connectionsTitle, body: l10n.connectionsBody),
         row(OAuthProvider.google, Icons.g_mobiledata, 'Google', null),
         row(OAuthProvider.github, Icons.code, l10n.githubSettingTitle, l10n.githubSettingBody),
         row(AuthNotifier.patreon, Icons.favorite, l10n.patreonSettingTitle, l10n.patreonSettingBody),
@@ -185,6 +182,7 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
 
   /// The user's own badges; the selected ones are shown next to their name.
   Widget _badgesSection(BuildContext context, WidgetRef ref, L10n l10n) {
+    final palette = Theme.of(context).extension<DmToolColors>()!;
     final uid = ref.watch(authProvider)?.uid;
     final badges = ref.watch(
       supporterTiersProvider.select((a) => a.valueOrNull?[uid] ?? const <HeldBadge>[]),
@@ -192,11 +190,7 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(l10n.badgesTitle),
-          subtitle: Text(badges.isEmpty ? l10n.badgesEmpty : l10n.badgesBody),
-        ),
+        FormHead(l10n.badgesTitle, body: badges.isEmpty ? l10n.badgesEmpty : l10n.badgesBody),
         InkWell(
           onTap: () => SupportDialog.show(context),
           child: Text(
@@ -205,7 +199,7 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
               color: Theme.of(context).colorScheme.primary,
               decoration: TextDecoration.underline,
               decorationColor: Theme.of(context).colorScheme.primary,
-              fontSize: 12,
+              fontSize: palette.isStyled ? 15 : 12,
             ),
           ),
         ),
@@ -248,11 +242,8 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(l10n.modBlockedUsers),
-          subtitle: blocked.isEmpty ? Text(l10n.modBlockedNone) : null,
-        ),
+        FormHead(l10n.modBlockedUsers,
+            body: blocked.isEmpty ? l10n.modBlockedNone : null),
         for (final e in blocked.entries)
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -270,7 +261,7 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
 
   Widget _newsletterSection(BuildContext context, WidgetRef ref, L10n l10n, DmToolColors palette) {
     final status = ref.watch(myNewsletterProvider);
-    final subscribed = status.value ?? false;
+    final subscribed = status.valueOrNull ?? false;
     final onPressed = status.isLoading
         ? null
         : () async {
@@ -288,11 +279,7 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(l10n.newsletterSettingTitle),
-          subtitle: Text(l10n.newsletterSettingBody),
-        ),
+        FormHead(l10n.newsletterSettingTitle, body: l10n.newsletterSettingBody),
         Wrap(
           spacing: 12,
           runSpacing: 8,

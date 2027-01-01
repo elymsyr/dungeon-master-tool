@@ -9,6 +9,7 @@ import '../../theme/dm_tool_colors.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/styled/reading_text.dart';
+import '../../widgets/styled/kit.dart';
 
 class GroupSettingsScreen extends ConsumerStatefulWidget {
   final Conversation conversation;
@@ -172,7 +173,7 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           // ── Group name ──
-          Text(
+          if (palette.isStyled) StyledSection(L10n.of(context)!.groupSettingsName) else          Text(
             L10n.of(context)!.groupSettingsName,
             style: TextStyle(
               fontSize: 12,
@@ -217,7 +218,7 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
           const SizedBox(height: 24),
 
           // ── Members ──
-          Text(
+          if (palette.isStyled) StyledSection(L10n.of(context)!.groupSettingsMembers(conv.memberUsernames.length)) else          Text(
             L10n.of(context)!.groupSettingsMembers(conv.memberUsernames.length),
             style: TextStyle(
               fontSize: 12,
@@ -239,7 +240,7 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
               title: Text(
                 username,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: palette.isStyled ? 17 : 13,
                   fontWeight: FontWeight.w500,
                   color: palette.tabActiveText,
                 ),
@@ -260,9 +261,9 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
                       child: Text(
                         L10n.of(context)!.groupSettingsAdmin,
                         style: TextStyle(
-                          fontSize: 9,
+                          fontSize: palette.isStyled ? 13 : 9,
                           fontWeight: FontWeight.w700,
-                          color: palette.featureCardAccent,
+                          color: palette.isStyled ? palette.accentInk : palette.featureCardAccent,
                           letterSpacing: 0.4,
                         ),
                       ),
@@ -310,6 +311,7 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
               label: Text(L10n.of(context)!.groupSettingsDelete),
               style: FilledButton.styleFrom(
                 backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError,
               ),
             ),
           ],

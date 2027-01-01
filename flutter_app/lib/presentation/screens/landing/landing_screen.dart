@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/app_icon_image.dart';
 import '../../widgets/styled/reading_text.dart';
+import '../../widgets/styled/kit.dart';
 
 /// **O1** — the stored guest choice skips the landing page, but only **once per
 /// launch**. Without this the guest could never get back to the auth form: the
@@ -33,6 +34,9 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
   final _confirmController = TextEditingController();
 
   bool _isSignUp = true;
+
+  /// Kitap ve Vitrin: e-posta alanları istenince açılır.
+  bool _emailOpen = false;
   bool _loading = false;
   String? _error;
   String? _info;
@@ -149,7 +153,11 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
     return PopScope(
       canPop: false,
       child: Scaffold(
-        body: showAuth ? _buildAuthLanding(palette) : _buildRedirectSplash(),
+        body: !showAuth
+            ? _buildRedirectSplash()
+            : palette.isStyled
+            ? _buildStyledLanding(palette)
+            : _buildAuthLanding(palette),
       ),
     );
   }
@@ -172,6 +180,175 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  // ── Kural Kitabı ve Vitrin ────────────────────────────────────────
+
+  /// Kitapta iç kapak, Vitrin'de tam boy resim. Resim solda durur ya da
+  /// sayfanın başında; giriş yolları yanında.
+  Widget _buildStyledLanding(DmToolColors p) {
+    final l10n = L10n.of(context)!;
+    final wide = MediaQuery.sizeOf(context).width >= 840;
+    const art = ArtSource(
+      // The SRD pack's own Goblin Boss.
+      asset: 'assets/art/srd/bba8be50-2717-552d-9646-ef79b2492c63.webp',
+      icon: null,
+    );
+    final ways = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        StyledTitle(l10n.appTitle, size: p.isBook ? 46 : 38, maxLines: 3),
+        const SizedBox(height: 8),
+        StyledCaption(l10n.landingStyledIntro, size: 17, maxLines: 4),
+        const SizedBox(height: 26),
+        if (p.isBook) ...[const BookRule(), const SizedBox(height: 22)],
+        StyledBigButton(
+          icon: Icons.g_mobiledata,
+          label: l10n.landingOauthGoogle,
+          onTap: _loading
+              ? null
+              : () => _signInWithOAuth(OAuthProvider.google),
+        ),
+        const SizedBox(height: 10),
+        StyledSoftButton(
+          icon: Icons.code,
+          label: l10n.landingOauthGithub,
+          onTap: _loading
+              ? null
+              : () => _signInWithOAuth(OAuthProvider.github),
+        ),
+        const SizedBox(height: 10),
+        if (!_emailOpen) ...[
+          StyledSoftButton(
+            icon: Icons.mail_outline,
+            label: l10n.landingWithEmail,
+            onTap: () => setState(() => _emailOpen = true),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            StyledCaption(_error!, color: p.dangerInk, size: 15, maxLines: 6),
+          ],
+        ] else ...[
+          const SizedBox(height: 12),
+          _buildEmailForm(p),
+        ],
+        const SizedBox(height: 18),
+        Center(
+          child: TextButton(
+            onPressed: _loading ? null : _continueWithoutAccount,
+            child: Text(
+              l10n.landingContinueWithoutAccount,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: p.uiFont,
+                fontSize: p.isBook ? 17 : 15,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+        Text(
+          l10n.landingOfflineHint,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: p.isBook ? 15 : 13,
+            height: 1.35,
+            color: p.sidebarLabelSecondary,
+          ),
+        ),
+      ],
+    );
+    final picker = SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: _buildLanguagePicker(p),
+      ),
+    );
+
+    if (wide) {
+      return Row(
+        children: [
+          Expanded(
+            child: p.isBook
+                ? const Padding(
+                    padding: EdgeInsets.fromLTRB(40, 40, 0, 40),
+                    child: StyledPlate(
+                      art,
+                      width: double.infinity,
+                      height: double.infinity,
+                      alignment: Alignment(0, -0.5),
+                    ),
+                  )
+                : const SizedBox.expand(child: StyledArt(art, alignment: Alignment(0, -0.55))),
+          ),
+          Expanded(
+            child: Stack(
+              children: [
+                Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 48,
+                      vertical: 64,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: ways,
+                    ),
+                  ),
+                ),
+                Positioned(top: 0, right: 0, child: picker),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    final artH = (MediaQuery.sizeOf(context).height * 0.36).clamp(160.0, 340.0).roundToDouble();
+    return Stack(
+      children: [
+        SingleChildScrollView(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (p.isBook)
+                    SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 60, 20, 24),
+                        child: StyledPlate(
+                          art,
+                          height: artH * 0.8,
+                          alignment: const Alignment(0, -0.7),
+                        ),
+                      ),
+                    )
+                  else
+                    SizedBox(
+                      height: artH,
+                      child: const Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          StyledArt(art, alignment: Alignment(0, -0.55)),
+                          ArtFade(top: true),
+                        ],
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
+                    child: ways,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned(top: 0, right: 0, child: picker),
+      ],
     );
   }
 
@@ -301,7 +478,9 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
     final l10n = L10n.of(context)!;
     final currentCode = ref.watch(localeProvider).languageCode;
     return Material(
-      color: Colors.black.withValues(alpha: 0.32),
+      color: palette.isStyled
+          ? palette.featureCardBg.withValues(alpha: 0.9)
+          : Colors.black.withValues(alpha: 0.32),
       shape: RoundedRectangleBorder(borderRadius: context.dmRadius(20)),
       child: PopupMenuButton<String>(
         tooltip: l10n.lblLanguage,
@@ -445,13 +624,20 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
         ],
         if (_error != null) ...[
           const SizedBox(height: 8),
-          Text(_error!, style: TextStyle(fontSize: 12, color: palette.dangerBtnBg)),
+          Text(_error!, style: TextStyle(fontSize: palette.isStyled ? 15 : 12, color: palette.isStyled ? palette.dangerInk : palette.dangerBtnBg)),
         ],
         if (_info != null) ...[
           const SizedBox(height: 8),
-          Text(_info!, style: TextStyle(fontSize: 12, color: palette.successBtnBg)),
+          Text(_info!, style: TextStyle(fontSize: palette.isStyled ? 15 : 12, color: palette.isStyled ? palette.legible(palette.successBtnBg) : palette.successBtnBg)),
         ],
         const SizedBox(height: 12),
+        if (palette.isStyled && !_loading)
+          StyledBigButton(
+            icon: Icons.arrow_forward,
+            label: _isSignUp ? l10n.landingSignUp : l10n.landingSignIn,
+            onTap: _submit,
+          )
+        else
         SizedBox(
           width: double.infinity,
           height: 40,
@@ -472,7 +658,12 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
               onPressed: _loading ? null : _forgotPassword,
               child: Text(
                 l10n.landingForgotPassword,
-                style: TextStyle(fontSize: 11, color: palette.featureCardAccent),
+                style: TextStyle(
+                  fontSize: palette.isStyled ? 15 : 11,
+                  color: palette.isStyled
+                      ? palette.accentInk
+                      : palette.featureCardAccent,
+                ),
               ),
             ),
           ),
@@ -489,7 +680,12 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                     }),
             child: Text(
               _isSignUp ? l10n.landingToggleToSignIn : l10n.landingToggleToSignUp,
-              style: TextStyle(fontSize: 11, color: palette.featureCardAccent),
+              style: TextStyle(
+                  fontSize: palette.isStyled ? 15 : 11,
+                  color: palette.isStyled
+                      ? palette.accentInk
+                      : palette.featureCardAccent,
+                ),
             ),
           ),
         ),

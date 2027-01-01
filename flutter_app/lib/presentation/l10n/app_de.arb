@@ -3013,5 +3013,7 @@
   "mapTakePin": "Karte auf die Landkarte setzen",
   "mindMapEmpty": "Ein leerer Tisch. Notiere Ideen und verbinde Personen und Orte.",
   "mindMapEmptyEdit": "Schalte zuerst oben mit dem Stift das Bearbeiten ein.",
-  "mapChangeImage": "Karte wechseln"
+  "mapChangeImage": "Karte wechseln",
+  "landingWithEmail": "Weiter mit E-Mail",
+  "landingStyledIntro": "Deine Welten, deine Runde und deine Würfel an einem Ort."
 }

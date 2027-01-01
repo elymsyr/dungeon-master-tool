@@ -64,6 +64,10 @@ extension DmStyle on DmToolColors {
 
   /// Accent, danger and heading colours safe to use for text.
   Color get accentInk => legible(featureCardAccent);
+
+  /// Fill and label of the one main action on a panel.
+  Color get primaryFill => isStyled ? tabActiveText : actionBtnBg;
+  Color get onPrimaryFill => isStyled ? canvasBg : actionBtnText;
   Color get dangerInk => legible(dangerBtnBg);
   Color get headInk => legible(srdHeadingRed);
 

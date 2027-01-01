@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/utils/screen_type.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../application/providers/account_gate.dart';
@@ -124,6 +126,9 @@ class ProfileMenuButton extends ConsumerWidget {
             else ...[
               ProfileAvatar(
                   avatarUrl: avatarUrl, fallbackText: username!, size: 28),
+              // Kitap ve Vitrin'in telefon üst satırında ada yer kalsın diye
+              // yalnız resim; kullanıcı adı açılan menüde ve profilde.
+              if (!(palette.isStyled && isPhone(context))) ...[
               const SizedBox(width: 8),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 120),
@@ -137,6 +142,7 @@ class ProfileMenuButton extends ConsumerWidget {
                   ),
                 ),
               ),
+              ],
             ],
             if (isAdmin) ...[
               const SizedBox(width: 4),

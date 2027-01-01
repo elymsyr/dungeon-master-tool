@@ -136,7 +136,9 @@ class StyledPlate extends StatelessWidget {
     this.radius = 6,
     this.iconSize = 26,
     this.round = false,
+    this.alignment = Alignment.center,
   });
+  final Alignment alignment;
   final ArtSource source;
   final double? width, height;
   final double radius, iconSize;
@@ -155,7 +157,7 @@ class StyledPlate extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: r,
-        child: StyledArt(source, iconSize: iconSize),
+        child: StyledArt(source, iconSize: iconSize, alignment: alignment),
       ),
     );
   }

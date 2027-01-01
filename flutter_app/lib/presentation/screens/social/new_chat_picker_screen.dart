@@ -14,6 +14,7 @@ import '../../widgets/profile_avatar.dart';
 import '../../widgets/supporter_badge.dart';
 import 'messages_tab.dart';
 import 'social_shell.dart';
+import '../../widgets/styled/kit.dart';
 
 enum NewChatMode { direct, group }
 
@@ -186,7 +187,7 @@ class _NewChatPickerScreenState extends ConsumerState<NewChatPickerScreen> {
                           ? Text(
                               p.displayName!,
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: palette.isStyled ? 15 : 12,
                                 color: palette.sidebarLabelSecondary,
                               ),
                             )
@@ -237,7 +238,15 @@ class _NewChatPickerScreenState extends ConsumerState<NewChatPickerScreen> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: SizedBox(
+              child: palette.isStyled && !_submitting
+                  ? StyledBigButton(
+                      icon: Icons.chat_bubble_outline,
+                      label: _isGroup
+                          ? l10n.newChatPickerCreate
+                          : l10n.newChatPickerStart,
+                      onTap: _canSubmit ? _submit : null,
+                    )
+                  : SizedBox(
                 width: double.infinity,
                 height: 48,
                 child: FilledButton(

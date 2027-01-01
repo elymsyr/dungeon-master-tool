@@ -3013,5 +3013,7 @@
   "mapTakePin": "Haritaya kart ekle",
   "mindMapEmpty": "Boş bir masa. Aklındakini yaz, kişileri ve mekânları birbirine bağla.",
   "mindMapEmptyEdit": "Önce üstteki kalemle düzenlemeyi aç.",
-  "mapChangeImage": "Haritayı değiştir"
+  "mapChangeImage": "Haritayı değiştir",
+  "landingWithEmail": "E-posta ile devam et",
+  "landingStyledIntro": "Dünyaların, oyuncuların ve zarların tek yerde."
 }

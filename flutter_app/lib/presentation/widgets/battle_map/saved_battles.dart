@@ -62,8 +62,8 @@ class BattleStartCard extends ConsumerWidget {
                   icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
                   label: Text(l.bmLoadBattleMap),
                   style: FilledButton.styleFrom(
-                    backgroundColor: palette.actionBtnBg,
-                    foregroundColor: palette.actionBtnText,
+                    backgroundColor: palette.primaryFill,
+                    foregroundColor: palette.onPrimaryFill,
                     shape: RoundedRectangleBorder(borderRadius: palette.br),
                     minimumSize: const Size.fromHeight(44),
                   ),
@@ -346,8 +346,8 @@ class _NameDialogState extends State<_NameDialog> {
           palette,
           l.btnSave,
           () => Navigator.pop(context, _name.text),
-          fill: palette.actionBtnBg,
-          text: palette.actionBtnText,
+          fill: palette.primaryFill,
+          text: palette.onPrimaryFill,
         ),
       ],
     );
@@ -388,8 +388,8 @@ Future<int?> _choose(
                     ? null
                     : danger
                     ? palette.dangerBtnBg
-                    : palette.actionBtnBg,
-                text: danger ? palette.dangerBtnText : palette.actionBtnText,
+                    : palette.primaryFill,
+                text: danger ? palette.dangerBtnText : palette.onPrimaryFill,
                 outline: i > 0,
               ),
               const SizedBox(height: 6),
