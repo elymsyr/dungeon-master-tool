@@ -371,12 +371,10 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         style: compact ? compactIcon : null,
         onSelected: _onCombatAction,
         itemBuilder: (_) => [
-          PopupMenuItem(value: 'save_battle', child: _popupItem(Icons.bookmark_add_outlined, l10n.bmSaveBattle, palette.tabActiveText)),
-          PopupMenuItem(value: 'close_battle', child: _popupItem(Icons.close, l10n.bmCloseBattle, palette.dangerBtnBg, labelColor: palette.dangerBtnBg)),
-          const PopupMenuDivider(),
-          PopupMenuItem(value: 'reset_init', child: _popupItem(Icons.replay, l10n.sessionResetInitiative, palette.primaryBtnBg)),
-          const PopupMenuDivider(),
-          PopupMenuItem(value: 'clear_all', child: _popupItem(Icons.delete_sweep, l10n.sessionClearAll, palette.dangerBtnBg)),
+          _menuRow('save_battle', Icons.bookmark_add_outlined, l10n.bmSaveBattle),
+          _menuRow('close_battle', Icons.close, l10n.bmCloseBattle, color: palette.dangerBtnBg),
+          _menuRow('reset_init', Icons.replay, l10n.sessionResetInitiative),
+          _menuRow('clear_all', Icons.delete_sweep, l10n.sessionClearAll),
         ],
       ),
     ];
@@ -527,6 +525,23 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// A dropdown row like the Add menu's, in the menu's own text colour.
+  PopupMenuItem<String> _menuRow(String value, IconData icon, String label,
+      {Color? color}) {
+    return PopupMenuItem(
+      value: value,
+      child: Builder(
+        builder: (context) => _popupItem(
+          icon,
+          label,
+          color ??
+              Theme.of(context).extension<DmToolColors>()!.uiPopupText,
+          labelColor: color,
         ),
       ),
     );
@@ -1665,10 +1680,15 @@ class _SessionChatState extends ConsumerState<_SessionChat> {
     final l10n = L10n.of(context)!;
     final log = ref.watch(combatProvider.select((s) => s.eventLog));
     final active = _focus.hasFocus;
-    const lineStyle = TextStyle(
+    // The lines sit on the map: white over a dark canvas; a light theme's
+    // canvas is pale, so there each line gets the floating surface under it.
+    final palette = Theme.of(context).extension<DmToolColors>()!;
+    final onLight = palette.canvasBg.computeLuminance() > 0.5;
+    final lineStyle = TextStyle(
       fontSize: 11,
-      color: Colors.white,
-      shadows: [Shadow(blurRadius: 3, color: Colors.black)],
+      color: onLight ? palette.uiFloatingText : Colors.white,
+      shadows:
+          onLight ? null : const [Shadow(blurRadius: 3, color: Colors.black)],
     );
     // Tap region: scrolling the log doesn't count as "tapped outside".
     return TextFieldTapRegion(
@@ -1691,7 +1711,23 @@ class _SessionChatState extends ConsumerState<_SessionChat> {
                   itemCount: log.length,
                   itemBuilder: (_, i) => Padding(
                     padding: const EdgeInsets.only(bottom: 2),
-                    child: Text(log[log.length - 1 - i], style: lineStyle),
+                    child: !onLight
+                        ? Text(log[log.length - 1 - i], style: lineStyle)
+                        : Align(
+                            alignment: Alignment.centerLeft,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: palette.uiFloatingBg,
+                                borderRadius: palette.br,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
+                                child: Text(log[log.length - 1 - i],
+                                    style: lineStyle),
+                              ),
+                            ),
+                          ),
                   ),
                 ),
               ),

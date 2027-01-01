@@ -4288,5 +4288,6 @@
   "bmCloseBattle": "Close battle map",
   "bmCloseUnsaved": "This battle has unsaved changes. Save it before closing?",
   "bmCloseDiscard": "Close without saving",
-  "bmNoSavedBattles": "Saved battles of this world show up here."
+  "bmNoSavedBattles": "Saved battles of this world show up here.",
+  "bmSavedBattles": "Saved battles"
 }

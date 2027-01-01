@@ -1583,3 +1583,4 @@ Kullanıcı gözlemi: "elle oluşturulan karakterde Resolved Grants alanı hiç 
 - 2027-01-01 — Telefonda Battle Map: sıra çubuğu 40 px ve tek satıra sığıyor, log varsayılan kapalı, "Images" yerine "Map" alt sayfası, boş haritada açma kartı, More/Map sayfaları temaya uygun kartlar.
 - 2027-01-01 — Battle Map: açılış kartına ve Map menüsüne renk seçmeli Free map; format yazısında UVTT.
 - 2027-01-01 — Battle Map: savaş adla kaydedilip yüklenebiliyor (Save battle / Load battle); kayıtlar dünyaya özel, `world_settings.saved_battles`. [[combat_provider]].
+- 2027-01-01 Battle Map: empty DM canvas uses the theme's `canvasBg` (`BattleMapState.isBare`); light themes give event-log lines a floating surface; saved battle list has a heading; combat menu rows match the Add menu.

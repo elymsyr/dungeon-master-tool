@@ -71,16 +71,29 @@ class BattleStartCard extends ConsumerWidget {
                       ),
                     ),
                   )
-                else
+                else ...[
+                  // Same heading style as the sheets' cards.
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(2, 14, 2, 6),
+                    child: Text(
+                      l.bmSavedBattles,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: palette.tabIndicator,
+                      ),
+                    ),
+                  ),
                   Flexible(
                     child: ListView.separated(
                       shrinkWrap: true,
-                      padding: const EdgeInsets.only(top: 10),
+                      padding: EdgeInsets.zero,
                       itemCount: battles.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 6),
                       itemBuilder: (_, i) => _BattleTile(battle: battles[i]),
                     ),
                   ),
+                ],
               ],
             ),
           ),

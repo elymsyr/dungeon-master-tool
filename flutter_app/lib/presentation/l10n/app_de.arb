@@ -2795,5 +2795,6 @@
   "bmCloseBattle": "Battlemap schließen",
   "bmCloseUnsaved": "Dieser Kampf hat ungespeicherte Änderungen. Vor dem Schließen speichern?",
   "bmCloseDiscard": "Ohne Speichern schließen",
-  "bmNoSavedBattles": "Gespeicherte Kämpfe dieser Welt erscheinen hier."
+  "bmNoSavedBattles": "Gespeicherte Kämpfe dieser Welt erscheinen hier.",
+  "bmSavedBattles": "Gespeicherte Kämpfe"
 }

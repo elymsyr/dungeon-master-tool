@@ -2795,5 +2795,6 @@
   "bmCloseBattle": "Fermer la carte de combat",
   "bmCloseUnsaved": "Ce combat a des changements non enregistrés. L'enregistrer avant de fermer ?",
   "bmCloseDiscard": "Fermer sans enregistrer",
-  "bmNoSavedBattles": "Les combats enregistrés de ce monde apparaissent ici."
+  "bmNoSavedBattles": "Les combats enregistrés de ce monde apparaissent ici.",
+  "bmSavedBattles": "Combats enregistrés"
 }

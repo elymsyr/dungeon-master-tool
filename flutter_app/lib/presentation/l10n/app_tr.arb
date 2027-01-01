@@ -2795,5 +2795,6 @@
   "bmCloseBattle": "Battle map'i kapat",
   "bmCloseUnsaved": "Bu savaşta kaydedilmemiş değişiklikler var. Kapatmadan kaydedilsin mi?",
   "bmCloseDiscard": "Kaydetmeden kapat",
-  "bmNoSavedBattles": "Bu dünyanın kayıtlı savaşları burada görünür."
+  "bmNoSavedBattles": "Bu dünyanın kayıtlı savaşları burada görünür.",
+  "bmSavedBattles": "Kayıtlı savaşlar"
 }
