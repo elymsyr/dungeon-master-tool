@@ -1427,7 +1427,8 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
                   key: key,
                   icon: icon,
                   label: label,
-                  height: 48,
+                  height: 60,
+                  stacked: true,
                   onTap: on,
                 )
               : OutlinedButton.icon(
@@ -1475,6 +1476,20 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
     _Grants g,
   ) {
     final tx = ref.read(contentTranslatorProvider);
+    if (_readOnly && paletteOf(context).isStyled) {
+      // A linked list with nothing in it would be a bare heading.
+      fields = [
+        for (final f in fields)
+          if (!(f.fieldType == FieldType.relation &&
+              f.isList &&
+              switch (character.entity.fields[f.fieldKey]) {
+                null => true,
+                List(:final isEmpty) => isEmpty,
+                _ => false,
+              }))
+            f,
+      ];
+    }
     Widget tile(FieldSchema f, {bool compact = false}) {
       final link = f.fieldType == FieldType.relation;
       final list = link && f.isList;
@@ -1546,9 +1561,20 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
       position: DecorationPosition.foreground,
       decoration: _guideField == f.fieldKey
           ? BoxDecoration(
-              color: palette.featureCardAccent.withValues(alpha: 0.06),
+              color: palette.isStyled
+                  ? null
+                  : palette.featureCardAccent.withValues(alpha: 0.06),
               borderRadius: palette.br,
-              border: Border.all(color: palette.featureCardAccent, width: 2),
+              border: Border.all(
+                color: palette.isStyled
+                    ? palette.accentInk
+                    : palette.featureCardAccent,
+                width: 2,
+                // Styled rows have no padding of their own: drawn round them.
+                strokeAlign: palette.isStyled
+                    ? 5
+                    : BorderSide.strokeAlignInside,
+              ),
             )
           : const BoxDecoration(),
       child: KeyedSubtree(

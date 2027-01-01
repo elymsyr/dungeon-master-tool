@@ -12,6 +12,7 @@ import '../dice/dice_log.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../class_resources_card.dart' show UsePip;
 import '../srd_text.dart';
+import '../styled/card_page.dart' show StyledAbilities;
 import 'entity_link.dart';
 import 'field_widget_factory.dart' show FieldWidgetFactory, ProficiencyDot;
 import 'field_card.dart';
@@ -24,6 +25,10 @@ import 'field_card.dart';
 String _signed(int n) => n >= 0 ? '+$n' : '−${-n}';
 
 // ------------------------------------------------------------ stat table
+
+/// Rulebook or Gallery; false as well where a host has no palette.
+bool _styled(BuildContext context) =>
+    Theme.of(context).extension<DmToolColors>()?.isStyled ?? false;
 
 class StatTableFieldWidget extends StatefulWidget {
   const StatTableFieldWidget({
@@ -93,10 +98,31 @@ class _StatTableFieldWidgetState extends State<StatTableFieldWidget> {
     final spec = StatTableSpec.of(widget.schema);
     final outline = Theme.of(context).colorScheme.outline;
     final scores = _scores;
+    final styled = _styled(context);
+    if (styled &&
+        widget.readOnly &&
+        spec.showModifier &&
+        spec.stats.isNotEmpty &&
+        spec.stats.length <= 6 &&
+        spec.stats.every((s) => scores[s.key] is num)) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: StyledAbilities([
+          for (final s in spec.stats)
+            (
+              s.label,
+              (scores[s.key] as num).toInt(),
+              spec.modifier((scores[s.key] as num).toInt()),
+            ),
+        ]),
+      );
+    }
     return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: styled
+            ? const EdgeInsets.symmetric(vertical: 12)
+            : const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -111,13 +137,20 @@ class _StatTableFieldWidgetState extends State<StatTableFieldWidget> {
                 style: TextStyle(color: outline, fontSize: 12),
               )
             else
-              Wrap(
+              LayoutBuilder(
+                builder: (context, box) => Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
                   for (final s in spec.stats)
                     SizedBox(
-                      width: 56,
+                      width: styled && spec.stats.length <= 6
+                          // All in one row on a phone.
+                          ? ((box.maxWidth - 8 * (spec.stats.length - 1)) /
+                                    spec.stats.length -
+                                0.01)
+                                .clamp(40.0, 72.0)
+                          : 56,
                       child: Column(
                         children: [
                           Text(
@@ -172,6 +205,7 @@ class _StatTableFieldWidgetState extends State<StatTableFieldWidget> {
                       ),
                     ),
                 ],
+              ),
               ),
           ],
         ),

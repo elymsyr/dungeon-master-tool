@@ -571,7 +571,11 @@ class StyledSoftButton extends StatelessWidget {
     this.tooltip,
     this.height = 50,
     this.color,
+    this.stacked = false,
   });
+
+  /// Icon over the label, for three buttons side by side on a phone.
+  final bool stacked;
   final IconData icon;
   final String? label;
   final VoidCallback? onTap;
@@ -599,14 +603,15 @@ class StyledSoftButton extends StatelessWidget {
         child: Container(
           height: height,
           width: label == null ? height : null,
-          padding: EdgeInsets.symmetric(horizontal: label == null ? 0 : 14),
-          child: Row(
+          padding: EdgeInsets.symmetric(horizontal: label == null ? 0 : stacked ? 6 : 14),
+          child: Flex(
+            direction: stacked ? Axis.vertical : Axis.horizontal,
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon, size: 20, color: c),
               if (label != null) ...[
-                const SizedBox(width: 7),
+                SizedBox.square(dimension: stacked ? 2 : 7),
                 Flexible(
                   child: Text(
                     label!,
@@ -614,7 +619,7 @@ class StyledSoftButton extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontFamily: p.uiFont,
-                      fontSize: p.isBook ? 16 : 14,
+                      fontSize: (p.isBook ? 16 : 14) - (stacked ? 1.5 : 0),
                       fontWeight: FontWeight.bold,
                       color: c,
                     ),
