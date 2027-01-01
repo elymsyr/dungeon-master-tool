@@ -557,6 +557,7 @@ class _WorldsTabState extends ConsumerState<WorldsTab> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: _selectedTemplate!.schemaId,
                   decoration: InputDecoration(
                     labelText: l10n.worldsTemplateLabel,

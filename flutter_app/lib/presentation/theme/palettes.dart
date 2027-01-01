@@ -345,9 +345,11 @@ ThemeData buildThemeData(
       return UnderlineInputBorder(
           borderSide: BorderSide(color: color ?? palette.tabText));
     }
-    return OutlineInputBorder(
+    // Underline borders keep the floating label inside the filled box.
+    return UnderlineInputBorder(
       borderRadius: r,
-      borderSide: color != null ? BorderSide(color: color) : BorderSide.none,
+      borderSide:
+          color != null ? BorderSide(color: color, width: 2) : BorderSide.none,
     );
   }
 
@@ -363,6 +365,17 @@ ThemeData buildThemeData(
     surface: palette.canvasBg,
     onSurface: palette.tabActiveText,
     surfaceContainerHighest: palette.featureCardBg,
+    // A bright accent can't carry light text: tint the tonal buttons instead.
+    secondaryContainer:
+        isDark && palette.featureCardAccent.computeLuminance() > 0.3
+            ? Color.alphaBlend(
+                palette.featureCardAccent.withValues(alpha: 0.28),
+                palette.featureCardBg)
+            : null,
+    onSecondaryContainer:
+        isDark && palette.featureCardAccent.computeLuminance() > 0.3
+            ? palette.tabActiveText
+            : null,
     outline: palette.sidebarDivider,
   );
 
@@ -411,8 +424,8 @@ ThemeData buildThemeData(
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.disabled)) {
-            return filledBg.withValues(alpha: 0.4);
+          if (states.contains(WidgetState.disabled) && !classic) {
+            return filledBg.withValues(alpha: 0.35);
           }
           if (states.contains(WidgetState.pressed) ||
               states.contains(WidgetState.hovered)) {
@@ -420,7 +433,12 @@ ThemeData buildThemeData(
           }
           return filledBg;
         }),
-        foregroundColor: WidgetStatePropertyAll(filledFg),
+        foregroundColor: classic
+            ? WidgetStatePropertyAll(filledFg)
+            : WidgetStateProperty.resolveWith((states) =>
+                states.contains(WidgetState.disabled)
+                    ? palette.tabText.withValues(alpha: 0.6)
+                    : filledFg),
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         shape: WidgetStatePropertyAll(
             RoundedRectangleBorder(borderRadius: buttonR)),
@@ -570,6 +588,12 @@ ThemeData buildThemeData(
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: buttonR)),
+        backgroundColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.selected) ? palette.primaryBtnBg : null),
+        foregroundColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.selected)
+                ? palette.primaryBtnText
+                : palette.tabActiveText),
       ),
     ),
 

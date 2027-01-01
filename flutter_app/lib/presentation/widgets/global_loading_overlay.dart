@@ -63,7 +63,7 @@ class GlobalLoadingOverlay extends ConsumerWidget {
                     current.message,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: palette.useSerif ? 'Georgia' : null,
+                      fontFamily: palette.headingFont,
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                       color: palette.srdInk,

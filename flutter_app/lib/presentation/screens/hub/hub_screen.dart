@@ -567,7 +567,7 @@ class _MobileNavTile extends StatelessWidget {
       selected: selected,
       onTap: onTap,
       builder: (fg) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 1),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -592,14 +592,17 @@ class _MobileNavTile extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 3),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                color: fg,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            // Shrinks a hair on narrow phones instead of cutting the word.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: fg,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                ),
               ),
             ),
           ],

@@ -1089,7 +1089,7 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
         '${worldLabel.isEmpty ? l10n.charWorldOrphan : worldLabel}';
     final phone = getScreenType(context) == ScreenType.phone;
     final nameStyle = TextStyle(
-      fontFamily: palette.useSerif ? 'Georgia' : null,
+      fontFamily: palette.headingFont,
       fontSize: 30,
       fontWeight: FontWeight.bold,
       color: palette.srdHeadingRed,
@@ -1172,7 +1172,7 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
                 child: Text(
                   subtitle,
                   style: TextStyle(
-                    fontFamily: palette.useSerif ? 'Georgia' : null,
+                    fontFamily: palette.headingFont,
                     fontSize: 15,
                     fontStyle: FontStyle.italic,
                     color: palette.srdSubtitle,

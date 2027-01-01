@@ -29,6 +29,9 @@ extension DmStyle on DmToolColors {
 
   BorderRadius r(double x) => BorderRadius.circular(rad(x));
 
+  /// The face of card headings.
+  String? get headingFont => fontFamily ?? (useSerif ? 'Georgia' : null);
+
   /// Filled buttons and floating bars are pills in the gallery with large corners.
   BorderRadius get buttonRadius =>
       layout == LayoutStyle.vitrin && corner == CornerStyle.large

@@ -879,7 +879,7 @@ class _CharacterEditorScreenState
                 Text(
                   entity.name.isEmpty ? '(Unnamed)' : entity.name,
                   style: TextStyle(
-                    fontFamily: palette.useSerif ? 'Georgia' : null,
+                    fontFamily: palette.headingFont,
                     fontSize: 30,
                     fontWeight: FontWeight.bold,
                     color: palette.srdHeadingRed,
@@ -892,7 +892,7 @@ class _CharacterEditorScreenState
                   key: ValueKey('hdr_name_${c.id}'),
                   initialValue: entity.name,
                   style: TextStyle(
-                    fontFamily: palette.useSerif ? 'Georgia' : null,
+                    fontFamily: palette.headingFont,
                     fontSize: 30,
                     fontWeight: FontWeight.bold,
                     color: palette.srdHeadingRed,
@@ -920,7 +920,7 @@ class _CharacterEditorScreenState
                 child: Text(
                   subtitle,
                   style: TextStyle(
-                    fontFamily: palette.useSerif ? 'Georgia' : null,
+                    fontFamily: palette.headingFont,
                     fontSize: 15,
                     fontStyle: FontStyle.italic,
                     color: palette.srdSubtitle,

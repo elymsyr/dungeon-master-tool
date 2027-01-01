@@ -89,6 +89,7 @@ class _NotificationInboxDialogState
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: palette.cbr),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720, maxHeight: 820),
         child: Padding(
@@ -102,11 +103,16 @@ class _NotificationInboxDialogState
                   Icon(Icons.notifications_none, color: palette.featureCardAccent),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(l10n.notificationsDialogTitle,
-                        style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: palette.tabActiveText)),
+                    // One line: shrink rather than break the word.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(l10n.notificationsDialogTitle,
+                          style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: palette.tabActiveText)),
+                    ),
                   ),
                   IconButton(
                     tooltip: l10n.notifMarkAllRead,

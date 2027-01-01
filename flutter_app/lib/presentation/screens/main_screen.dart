@@ -761,7 +761,9 @@ class _MainScreenState extends ConsumerState<MainScreen>
       child: Scaffold(
       // --- Toolbar (AppBar) ---
       appBar: AppBar(
-        titleSpacing: isLandscapePhone ? 0 : 8,
+        titleSpacing: isLandscapePhone || screen == ScreenType.phone ? 0 : 8,
+        // The five actions of a phone leave the world name little room.
+        leadingWidth: screen == ScreenType.phone ? 44 : null,
         leading: IconButton(
           icon: Icon(
             isLandscapePhone ? Icons.menu : Icons.arrow_back,
@@ -775,8 +777,11 @@ class _MainScreenState extends ConsumerState<MainScreen>
         automaticallyImplyLeading: false,
         title: Row(
           children: [
-            const AppIconImage(size: 30),
-            const SizedBox(width: 8),
+            // On a phone the actions leave no room for the mark.
+            if (screen != ScreenType.phone) ...const [
+              AppIconImage(size: 30),
+              SizedBox(width: 8),
+            ],
             Expanded(
               child: Text(
                 worldTitle,
@@ -1537,22 +1542,25 @@ class _TabItem extends StatelessWidget {
       selected: active,
       onTap: onTap,
       builder: (color) => SizedBox(
-        width: 72,
+        // Five of these have to fit the floating bar of a 393 px phone.
+        width: 68,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon, size: 24, color: color),
               const SizedBox(height: 4),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: color,
-                  fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: color,
+                    fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                  ),
                 ),
               ),
             ],

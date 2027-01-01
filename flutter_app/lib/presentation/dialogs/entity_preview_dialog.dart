@@ -121,7 +121,7 @@ class _PreviewBody extends StatelessWidget {
           Text(
             name.isEmpty ? '(Unnamed)' : name,
             style: TextStyle(
-              fontFamily: palette.useSerif ? 'Georgia' : null,
+              fontFamily: palette.headingFont,
               fontSize: 24,
               fontWeight: FontWeight.bold,
               color: palette.srdHeadingRed,

@@ -1915,6 +1915,7 @@ class _IdentityStep extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue:
                     draft.alignment.isEmpty ? null : draft.alignment,
                 decoration: InputDecoration(labelText: L10n.of(context)!.wizardAlignment),

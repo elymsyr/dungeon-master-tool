@@ -414,6 +414,7 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: _selectedTemplate!.schemaId,
                   decoration: InputDecoration(labelText: L10n.of(context)!.worldsTemplateLabel),
                   items: uniqueTemplates

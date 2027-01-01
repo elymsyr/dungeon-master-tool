@@ -77,11 +77,16 @@ class StyledNavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Theme.of(context).extension<DmToolColors>()!;
     final accent = p.featureCardAccent;
+    // A deep accent (obsidian's red) is hard to read on its own tint: lift it.
+    final deep = p.canvasBg.computeLuminance() < 0.4 &&
+        accent.computeLuminance() < 0.12;
     final color = !selected
         ? p.tabText
         : p.layout == LayoutStyle.kitap
             ? p.tabActiveText
-            : accent;
+            : deep
+                ? Color.lerp(accent, Colors.white, 0.35)!
+                : accent;
     final radius = p.layout == LayoutStyle.vitrin ? p.r(14) : p.br;
     // Kitap marks the page with a bookmark strip; the others fill the item.
     final decoration = p.layout == LayoutStyle.kitap

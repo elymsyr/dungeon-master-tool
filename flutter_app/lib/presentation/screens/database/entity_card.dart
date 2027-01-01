@@ -461,7 +461,7 @@ class _EntityCardState extends ConsumerState<EntityCard> {
                                   ? '(Unnamed)'
                                   : tx.tr(scope, entity.name),
                               style: TextStyle(
-                                fontFamily: palette.useSerif ? 'Georgia' : null,
+                                fontFamily: palette.headingFont,
                                 fontSize: 30,
                                 fontWeight: FontWeight.bold,
                                 color: palette.srdHeadingRed,
@@ -475,7 +475,7 @@ class _EntityCardState extends ConsumerState<EntityCard> {
                               controller: _nameController,
                               focusNode: _nameFocus,
                               style: TextStyle(
-                                fontFamily: palette.useSerif ? 'Georgia' : null,
+                                fontFamily: palette.headingFont,
                                 fontSize: 30,
                                 fontWeight: FontWeight.bold,
                                 color: palette.srdHeadingRed,
@@ -550,7 +550,7 @@ class _EntityCardState extends ConsumerState<EntityCard> {
                   Text(
                     subtitle,
                     style: TextStyle(
-                      fontFamily: palette.useSerif ? 'Georgia' : null,
+                      fontFamily: palette.headingFont,
                       fontSize: 15,
                       fontStyle: FontStyle.italic,
                       color: palette.srdSubtitle,
@@ -1120,7 +1120,7 @@ class EntityCardSectionHeading extends StatelessWidget {
               child: Text(
                 display,
                 style: TextStyle(
-                  fontFamily: palette.useSerif ? 'Georgia' : null,
+                  fontFamily: palette.headingFont,
                   fontSize: upper ? 13 : 16,
                   fontWeight: FontWeight.w700,
                   color: palette.srdHeadingRed,
@@ -1621,7 +1621,7 @@ class EntityCardCollapsibleGroupCardState
                         child: Text(
                           display,
                           style: TextStyle(
-                            fontFamily: palette.useSerif ? 'Georgia' : null,
+                            fontFamily: palette.headingFont,
                             fontSize: upper ? 13 : 16,
                             fontWeight: FontWeight.w700,
                             color: palette.srdHeadingRed,
