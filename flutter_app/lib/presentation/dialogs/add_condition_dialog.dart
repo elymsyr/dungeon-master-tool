@@ -9,6 +9,7 @@ import '../../application/providers/entity_provider.dart';
 import '../../domain/services/free_encounter.dart';
 import '../../domain/services/free_template.dart' show isFreeTemplate;
 import '../l10n/app_localizations.dart';
+import '../widgets/dispose_on_unmount.dart';
 import '../widgets/perf/image_cache_size.dart';
 import '../widgets/srd_text.dart';
 
@@ -50,7 +51,9 @@ void showAddConditionDialog(
   final l10n = L10n.of(context)!;
   showDialog(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => DisposeOnUnmount(
+      owned: [nameController],
+      child: AlertDialog(
       title: Text(l10n.sessionAddConditionTitle, style: const TextStyle(fontSize: 14)),
       content: SizedBox(
         width: 340,
@@ -121,9 +124,8 @@ void showAddConditionDialog(
         }, child: Text(l10n.sessionAddCustom)),
       ],
     ),
-  ).whenComplete(() {
-    nameController.dispose();
-  });
+    ),
+  );
 }
 
 /// Second-step dialog: asks the condition's duration (rounds) after a
@@ -150,7 +152,9 @@ void _showConditionDurationDialog(
 
   showDialog(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => DisposeOnUnmount(
+      owned: [durationController],
+      child: AlertDialog(
       title: Text(name, style: const TextStyle(fontSize: 14)),
       content: TextField(
         controller: durationController,
@@ -171,7 +175,6 @@ void _showConditionDurationDialog(
         }, child: Text(l10n.btnAdd)),
       ],
     ),
-  ).whenComplete(() {
-    durationController.dispose();
-  });
+    ),
+  );
 }

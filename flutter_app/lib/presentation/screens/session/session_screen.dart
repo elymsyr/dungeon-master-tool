@@ -28,6 +28,7 @@ import '../../theme/dm_tool_colors.dart';
 import '../../widgets/battle_map/battle_map_controls.dart';
 import '../../widgets/battle_map/battle_map_style.dart';
 import '../../widgets/condition_badge.dart';
+import '../../widgets/dispose_on_unmount.dart';
 import '../../widgets/hp_bar.dart';
 import '../../widgets/markdown_text_area.dart';
 import '../battle_map/battle_map_screen.dart';
@@ -823,7 +824,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
 
     showDialog(
       context: context,
-      builder: (ctx) => StatefulBuilder(
+      builder: (ctx) => DisposeOnUnmount(
+        owned: [nameController, ...statControllers.values],
+        child: StatefulBuilder(
         builder: (ctx, setDialogState) {
           return AlertDialog(
             title: Text(l10n.sessionQuickAdd, style: const TextStyle(fontSize: 14)),
@@ -949,12 +952,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           );
         },
       ),
-    ).whenComplete(() {
-      nameController.dispose();
-      for (final c in statControllers.values) {
-        c.dispose();
-      }
-    });
+      ),
+    );
   }
 
   void _renameEncounter(Encounter enc) {
@@ -962,7 +961,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     final l10n = L10n.of(context)!;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => DisposeOnUnmount(
+        owned: [controller],
+        child: AlertDialog(
         title: Text(l10n.sessionRenameEncounterTitle, style: const TextStyle(fontSize: 14)),
         content: TextField(controller: controller, autofocus: true, decoration: InputDecoration(labelText: l10n.sessionName)),
         actions: [
@@ -976,7 +977,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           }, child: Text(l10n.sessionRename)),
         ],
       ),
-    ).whenComplete(controller.dispose);
+      ),
+    );
   }
 
   void _showAddDialog() async {
@@ -1449,7 +1451,9 @@ class _CombatantRow extends ConsumerWidget {
 
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => DisposeOnUnmount(
+        owned: [hpController, maxHpController],
+        child: AlertDialog(
         title: Text(L10n.of(context)!.editNamed(label), style: const TextStyle(fontSize: 14)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1499,10 +1503,8 @@ class _CombatantRow extends ConsumerWidget {
           ),
         ],
       ),
-    ).whenComplete(() {
-      hpController.dispose();
-      maxHpController.dispose();
-    });
+      ),
+    );
   }
 
   /// Pops a tiny inline-edit dialog with a single text field. Used for
