@@ -113,12 +113,13 @@ enum _Variant { marketplaceFull, gameFull, compact }
 
 // ── Shared helpers ──────────────────────────────────────────────────
 
+/// Kapaksız kartlarda hub sekmelerindeki simgenin aynısı çıkar.
 IconData iconForListingType(String itemType) => switch (itemType) {
       'world' => Icons.public,
-      'template' => Icons.description_outlined,
-      'package' => Icons.inventory_2_outlined,
+      'template' => Icons.description,
+      'package' => Icons.inventory_2,
       'character' => Icons.person,
-      'soundpack' => Icons.library_music_outlined,
+      'soundpack' => Icons.music_note,
       'gameListing' => Icons.groups_outlined,
       _ => Icons.folder_outlined,
     };

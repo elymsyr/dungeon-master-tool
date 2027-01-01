@@ -216,7 +216,7 @@ class _WorldSoundsDialogState extends ConsumerState<_WorldSoundsDialog> {
       title: Text('${l10n.soundpadWorldSounds} (${sounds.length})'),
       content: SizedBox(
         width: 420,
-        height: 420,
+        height: MediaQuery.sizeOf(context).height * 0.65,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

@@ -779,7 +779,6 @@
   },
   "soundpadNoAmbience": "Aucun son d'ambiance",
   "soundpadNoSfx": "Aucun son SFX",
-  "soundpadAddSoundDialogTitle": "Nom du son",
   "soundpadSoundsAdded": "{count} son(s) ajouté(s)",
   "@soundpadSoundsAdded": {
     "placeholders": {
@@ -1482,6 +1481,9 @@
   "unshareFailed": "Échec de l'arrêt du partage : {error}",
   "couldNotOpen": "Impossible d'ouvrir {target}",
   "themeBuilderAdvanced": "Couches et états (facultatif)",
+  "soundpadAddCover": "Ajouter une image de couverture",
+  "soundpadSoundDescription": "Description (facultative)",
+  "soundpadSoundName": "Nom",
   "themeBuilderName": "Nom de la musique",
   "themeBuilderStates": "États",
   "themeBuilderAddState": "Ajouter un état",

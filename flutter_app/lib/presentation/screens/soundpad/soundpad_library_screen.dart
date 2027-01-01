@@ -2,20 +2,24 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../application/providers/soundpack_catalog_provider.dart';
 import '../../../application/providers/soundpad_provider.dart';
 import '../../../application/providers/world_soundpad_provider.dart';
 import '../../../core/utils/screen_type.dart';
+import '../../../data/services/soundpad_meta.dart';
 import '../../../application/services/world_soundpad_service.dart';
 import '../../../domain/entities/audio/soundpack_catalog.dart';
 import '../../../domain/entities/audio/world_soundpad.dart';
 import '../../../domain/value_objects/media_kind.dart';
+import '../../dialogs/sound_details_fields.dart';
 import '../../dialogs/theme_builder_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/banner_metrics.dart';
 import '../../widgets/pill_tab_bar.dart';
+import '../../widgets/sound_card.dart';
 import '../../widgets/soundpack_catalog_view.dart';
 
 /// Kullanıcının bütün sesleri: mağazadan indirdikleri ve kendi ekledikleri.
@@ -238,12 +242,12 @@ class _SoundpadLibraryScreenState extends ConsumerState<SoundpadLibraryScreen> {
                         )
                       else
                         for (final s in items)
-                          _SoundTile(
+                          _LibraryCard(
                             key: ValueKey(s.key),
                             sound: s,
                             playing: _playing == s.key,
-                            palette: palette,
                             onListen: () => _toggleListen(s),
+                            onEdit: _editDetails,
                             onDelete: () => _delete(s),
                           ),
                     ],
@@ -280,6 +284,10 @@ class _SoundpadLibraryScreenState extends ConsumerState<SoundpadLibraryScreen> {
         .createTheme(result.name, result.id, result.stateMap);
     if (!mounted) return;
     _snack(created.$1 ? l10n.soundpadThemeCreated(result.name) : created.$2);
+    if (created.$1) {
+      await _saveMeta('${WorldSoundKind.theme.name}:${result.id}',
+          description: result.description, coverSource: result.coverPath);
+    }
     await _warnIfTooLarge(
         [for (final t in result.stateMap.values) ...t.values]);
   }
@@ -298,16 +306,37 @@ class _SoundpadLibraryScreenState extends ConsumerState<SoundpadLibraryScreen> {
 
     // Tek dosya ise isim sor, çoklu ise dosya adlarını kullan
     if (result.files.length == 1) {
-      final name = await showDialog<String>(
+      final details = await showDialog<SoundDetails>(
         context: context,
-        builder: (_) => _NameDialog(
-            initial: result.files.first.name
+        builder: (_) => SoundDetailsDialog(
+            title: category == 'sfx'
+                ? l10n.soundpadAddSfx
+                : l10n.soundpadAddAmbience,
+            name: result.files.first.name
                 .replaceAll(RegExp(r'\.[^.]+$'), '')),
       );
-      if (name == null || name.isEmpty) return;
-      final added = await notifier.addSound(category, name, paths.first);
+      if (details == null) return;
+      // Kütüphane id'yi kendisi verir: yeni kaydı önceki listeyle buluruz.
+      final before = {for (final s in ref.read(localSoundsProvider)) s.key};
+      final added =
+          await notifier.addSound(category, details.name, paths.first);
       if (!mounted) return;
       _snack(added.$1 ? l10n.soundpadSoundAdded : added.$2);
+      if (added.$1) {
+        await ref.read(soundpadLibraryProvider.future);
+        await Future<void>.delayed(Duration.zero);
+        if (!mounted) return;
+        final key = ref
+            .read(localSoundsProvider)
+            .map((s) => s.key)
+            .where((k) => !before.contains(k))
+            .firstOrNull;
+        if (key != null) {
+          await _saveMeta(key,
+              description: details.description,
+              coverSource: details.coverPath);
+        }
+      }
     } else {
       var added = 0;
       for (final file in result.files) {
@@ -320,6 +349,43 @@ class _SoundpadLibraryScreenState extends ConsumerState<SoundpadLibraryScreen> {
       _snack(l10n.soundpadSoundsAdded(added));
     }
     await _warnIfTooLarge(paths);
+  }
+
+  Future<void> _saveMeta(String key,
+      {required String description,
+      String? coverSource,
+      bool removeCover = false}) async {
+    await SoundpadMetaStore.save(ref.read(soundpadRootProvider), key,
+        description: description,
+        coverSource: coverSource,
+        removeCover: removeCover);
+    ref.invalidate(soundMetaProvider);
+    ref.invalidate(soundpadTotalSizeProvider);
+  }
+
+  /// Sonradan kapak ve açıklama ekleme.
+  Future<void> _editDetails(LocalSound sound) async {
+    final meta = ref.read(soundMetaProvider).valueOrNull?[sound.key];
+    final old = meta?.cover == null
+        ? null
+        : p.join(ref.read(soundpadRootProvider), meta!.cover);
+    final details = await showDialog<SoundDetails>(
+      context: context,
+      builder: (_) => SoundDetailsDialog(
+        title: sound.name,
+        name: sound.name,
+        editName: false,
+        description: meta?.description ?? '',
+        coverPath: old,
+      ),
+    );
+    if (details == null || !mounted) return;
+    await _saveMeta(
+      sound.key,
+      description: details.description,
+      coverSource: details.coverPath == old ? null : details.coverPath,
+      removeCover: old != null && details.coverPath == null,
+    );
   }
 
   Future<void> _delete(LocalSound sound) async {
@@ -364,6 +430,11 @@ class _SoundpadLibraryScreenState extends ConsumerState<SoundpadLibraryScreen> {
     final result = theme
         ? await notifier.deleteTheme(sound.id)
         : await notifier.removeSound(sound.kind.name, sound.id);
+    if (result.$1) {
+      await SoundpadMetaStore.remove(
+          ref.read(soundpadRootProvider), sound.key);
+      ref.invalidate(soundMetaProvider);
+    }
     if (!mounted) return;
     _snack(result.$1
         ? (theme ? l10n.soundpadThemeDeleted : l10n.soundpadSoundRemoved)
@@ -388,122 +459,72 @@ class _SoundStorePage extends StatelessWidget {
       );
 }
 
-/// Controller'ı diyalog taşır: kapanış animasyonu bitmeden atılırsa ekran
-/// hata veriyor.
-class _NameDialog extends StatefulWidget {
-  const _NameDialog({required this.initial});
-
-  final String initial;
-
-  @override
-  State<_NameDialog> createState() => _NameDialogState();
-}
-
-class _NameDialogState extends State<_NameDialog> {
-  late final _controller = TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _submit() => Navigator.pop(context, _controller.text.trim());
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = L10n.of(context)!;
-    return AlertDialog(
-      title: Text(l10n.soundpadAddSoundDialogTitle),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        onSubmitted: (_) => _submit(),
-      ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.btnCancel)),
-        FilledButton(onPressed: _submit, child: Text(l10n.btnAdd)),
-      ],
-    );
-  }
-}
-
-class _SoundTile extends ConsumerWidget {
-  const _SoundTile({
+class _LibraryCard extends ConsumerWidget {
+  const _LibraryCard({
     super.key,
     required this.sound,
     required this.playing,
-    required this.palette,
     required this.onListen,
+    required this.onEdit,
     required this.onDelete,
   });
 
   final LocalSound sound;
   final bool playing;
-  final DmToolColors palette;
   final VoidCallback onListen;
+  final ValueChanged<LocalSound> onEdit;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context)!;
+    final palette = Theme.of(context).extension<DmToolColors>()!;
     final pack = ref.watch(soundSourceProvider(sound.key));
+    final entry = pack == null
+        ? null
+        : ref
+            .watch(soundpackCatalogProvider)
+            .valueOrNull
+            ?.where((e) => e.id == pack.id)
+            .firstOrNull;
     final source = pack == null
         ? l10n.soundpadSourceYou
         : l10n.soundpadSourceStore(
-            displayPackAuthor(ref
-                    .watch(soundpackCatalogProvider)
-                    .valueOrNull
-                    ?.where((e) => e.id == pack.id)
-                    .firstOrNull
-                    ?.author ??
-                pack.author) ??
-            pack.id);
-    final detail = sound.kind == WorldSoundKind.theme
-        ? l10n.soundpadStatesCount(
-            sound.states.length, sound.states.keys.join(', '))
-        : l10n.soundpadFilesCount(sound.files.length);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      decoration: BoxDecoration(
-        color: palette.featureCardBg,
-        borderRadius: palette.br,
-        border: Border.all(color: palette.featureCardBorder),
-      ),
-      child: Row(
-        children: [
+            displayPackAuthor(entry?.author ?? pack.author) ?? pack.id);
+    final meta = ref.watch(soundMetaProvider).valueOrNull?[sound.key];
+    final size = ref.watch(_soundSizeProvider(sound.key)).valueOrNull;
+    return SoundCard(
+      kind: sound.kind,
+      name: sound.name,
+      meta: size == null ? source : '$source · ${humanSize(size)}',
+      description: meta?.description ?? entry?.description ?? '',
+      coverFile: meta?.cover == null
+          ? null
+          : p.join(ref.watch(soundpadRootProvider), meta!.cover),
+      coverAsset: pack == null ? null : soundpackCoverAsset(pack.id),
+      playing: playing,
+      onListen: onListen,
+      actions: [
+        if (pack == null)
           IconButton(
-            tooltip: playing ? l10n.soundpadStopPreview : l10n.soundpadListen,
-            icon: Icon(
-                playing ? Icons.stop_circle : Icons.play_circle_outline,
-                color: palette.featureCardAccent),
-            onPressed: onListen,
+            tooltip: l10n.btnEdit,
+            icon: Icon(Icons.edit_outlined, size: 18, color: palette.tabText),
+            onPressed: () => onEdit(sound),
           ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(sound.name,
-                    style: TextStyle(
-                        fontSize: 13, color: palette.tabActiveText)),
-                Text('$source · $detail',
-                    style: TextStyle(
-                        fontSize: 11,
-                        color: palette.sidebarLabelSecondary)),
-              ],
-            ),
-          ),
-          IconButton(
-            tooltip: l10n.btnRemove,
-            icon: Icon(Icons.delete_outline,
-                size: 18, color: palette.dangerBtnBg),
-            onPressed: onDelete,
-          ),
-        ],
-      ),
+        IconButton(
+          tooltip: l10n.btnRemove,
+          icon: Icon(Icons.delete_outline,
+              size: 18, color: palette.dangerBtnBg),
+          onPressed: onDelete,
+        ),
+      ],
     );
   }
 }
+
+final _soundSizeProvider =
+    FutureProvider.autoDispose.family<int, String>((ref, key) async {
+  final sound =
+      ref.watch(localSoundsProvider).where((s) => s.key == key).firstOrNull;
+  return sound == null ? 0 : sound.sizeInBytes();
+});

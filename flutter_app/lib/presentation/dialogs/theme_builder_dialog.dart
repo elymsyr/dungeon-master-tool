@@ -1,12 +1,12 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
-import '../../core/utils/screen_type.dart';
 import '../theme/dm_tool_colors.dart';
 import '../l10n/app_localizations.dart';
+import 'sound_details_fields.dart';
 
-/// Müzik (tema) oluşturma: ad + dosya yeter; katmanlar ve durumlar isteğe
-/// bağlı bölümde. Telefonda tam ekran.
+/// Müzik (tema) oluşturma: ad + dosya yeter; açıklama, kapak, katmanlar ve
+/// durumlar isteğe bağlı. Ortada pencere, içerik kayar.
 class ThemeBuilderDialog extends StatefulWidget {
   final DmToolColors palette;
 
@@ -29,11 +29,22 @@ class ThemeBuilderResult {
   final String id;
   final Map<String, Map<String, String>> stateMap; // {stateName: {trackKey: filePath}}
 
-  ThemeBuilderResult({required this.name, required this.id, required this.stateMap});
+  final String description;
+  final String? coverPath;
+
+  ThemeBuilderResult({
+    required this.name,
+    required this.id,
+    required this.stateMap,
+    this.description = '',
+    this.coverPath,
+  });
 }
 
 class _ThemeBuilderDialogState extends State<ThemeBuilderDialog> {
   final _nameController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  String? _cover;
 
   // States: ordered list of state names
   final List<String> _states = ['normal'];
@@ -48,6 +59,7 @@ class _ThemeBuilderDialogState extends State<ThemeBuilderDialog> {
   @override
   void dispose() {
     _nameController.dispose();
+    _descriptionController.dispose();
     super.dispose();
   }
 
@@ -114,12 +126,11 @@ class _ThemeBuilderDialogState extends State<ThemeBuilderDialog> {
   Widget build(BuildContext context) {
     final palette = widget.palette;
     final l10n = L10n.of(context)!;
-    final phone = isPhone(context);
-
-    final body = ListView(
-      shrinkWrap: !phone,
-      padding: const EdgeInsets.all(16),
+    final body = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const SizedBox(height: 4),
         TextField(
           controller: _nameController,
           decoration: InputDecoration(
@@ -128,10 +139,22 @@ class _ThemeBuilderDialogState extends State<ThemeBuilderDialog> {
           ),
           onChanged: (_) => setState(() {}),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         // Ana ses: ilk durumun temel katmanı. Gelişmiş kısım kapalıyken
         // seçili durum hep o.
         if (!_advanced) _track('base', l10n.soundpadSelectAudio),
+        TextField(
+          controller: _descriptionController,
+          maxLines: 2,
+          decoration: InputDecoration(
+            labelText: l10n.soundpadSoundDescription,
+            border: OutlineInputBorder(borderRadius: palette.br),
+          ),
+        ),
+        const SizedBox(height: 12),
+        CoverPickField(
+            path: _cover, onChanged: (v) => setState(() => _cover = v)),
+        const SizedBox(height: 4),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
@@ -172,37 +195,21 @@ class _ThemeBuilderDialogState extends State<ThemeBuilderDialog> {
         ],
       ],
     );
-    final create = FilledButton(
-      onPressed: _canCreate ? _onCreate : null,
-      child: Text(l10n.btnCreate),
-    );
-
-    if (phone) {
-      return Dialog.fullscreen(
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(l10n.soundpadCreateTheme),
-            leading: const CloseButton(),
-            actions: [
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: create,
-              ),
-            ],
-          ),
-          body: body,
-        ),
-      );
-    }
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       title: Text(l10n.soundpadCreateTheme),
-      contentPadding: EdgeInsets.zero,
-      content: SizedBox(width: 440, child: body),
+      content: SizedBox(
+        width: 400,
+        child: SingleChildScrollView(child: body),
+      ),
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(l10n.btnCancel)),
-        create,
+        FilledButton(
+          onPressed: _canCreate ? _onCreate : null,
+          child: Text(l10n.btnCreate),
+        ),
       ],
     );
   }
@@ -293,6 +300,8 @@ class _ThemeBuilderDialogState extends State<ThemeBuilderDialog> {
         id: 'theme_'
             '${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}',
         stateMap: filteredMap,
+        description: _descriptionController.text.trim(),
+        coverPath: _cover,
       ),
     );
   }

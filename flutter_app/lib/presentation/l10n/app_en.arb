@@ -828,7 +828,6 @@
   },
   "soundpadNoAmbience": "No ambience sounds",
   "soundpadNoSfx": "No SFX sounds",
-  "soundpadAddSoundDialogTitle": "Sound Name",
   "soundpadSoundsAdded": "{count} sound(s) added",
   "@soundpadSoundsAdded": {
     "placeholders": {
@@ -1706,6 +1705,9 @@
     }
   },
   "themeBuilderAdvanced": "Layers and states (optional)",
+  "soundpadAddCover": "Add cover image",
+  "soundpadSoundDescription": "Description (optional)",
+  "soundpadSoundName": "Name",
   "themeBuilderName": "Music name",
   "themeBuilderStates": "States",
   "themeBuilderAddState": "Add State",

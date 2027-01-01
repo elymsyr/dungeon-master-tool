@@ -1576,3 +1576,4 @@ Kullanıcı gözlemi: "elle oluşturulan karakterde Resolved Grants alanı hiç 
 - 2027-01-01 — Soundpad ekranları uygulama tarzına geçti (PillTabBar, panel başlığı); + ile ses paketi alınır, online dünyada listede olmayan ses çalınca kendiliğinden eklenir. [[world_soundpad]]
 - 2027-01-01 — Soundpad kontrolü: oyuncu kopan kanala geri bağlanır, silinen ortam sesi DM'de durur, telefon/tablette oyuncu Soundpad düğmesi. [[world_soundpad]]
 - 2027-01-01 — Soundpad geri bildirimleri: dünya sesleri sekmeli, müzik ekleme ekranı sade, mağazada indirmeden dinleme, yazar adı Behind Goblin. [[world_soundpad]]
+- 2027-01-01 — Soundpad kartları ve kapakları (10 katalog kapağı, kendi sesine kapak/açıklama); kapaksız kartlarda hub sekmesinin simgesi. [[world_soundpad]]

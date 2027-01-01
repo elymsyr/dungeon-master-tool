@@ -104,6 +104,7 @@ flutter:
     - assets/app_icon_transparent.png
     # Supporter badge art (supporter_badge.dart).
     - assets/badges/
+    - assets/soundpack_covers/
     - assets/profanity/
     # Help wiki pages (help_wiki_dialog.dart); de/fr fall back to en.
     - assets/help/en/
