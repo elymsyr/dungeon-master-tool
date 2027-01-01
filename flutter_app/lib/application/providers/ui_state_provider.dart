@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../presentation/theme/palettes.dart';
 import 'campaign_provider.dart';
 
 const _key = 'ui_state';
@@ -268,9 +269,9 @@ class UiState {
       themeName: json['themeName'] as String? ?? 'dark',
       diceTheme: json['diceTheme'] as String? ?? 'auto',
       layoutStyle: json['layoutStyle'] as String? ?? 'klasik',
-      // Obsidian was square before corners became their own setting.
+      // Themes carried their own corners before corners became a setting.
       cornerStyle: json['cornerStyle'] as String? ??
-          (json['themeName'] == 'obsidian' ? 'none' : 'small'),
+          cornerOfOldTheme(json['themeName'] as String? ?? 'dark').name,
       localeCode: json['localeCode'] as String? ?? 'en',
       srdLanguage: json['srdLanguage'] as String? ?? 'en',
       volume: (json['volume'] as num?)?.toDouble() ?? 1.0,

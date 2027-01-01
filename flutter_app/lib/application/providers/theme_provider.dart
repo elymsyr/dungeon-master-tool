@@ -10,7 +10,6 @@ class ThemeNotifier extends StateNotifier<String> {
 
   ThemeNotifier(this._ref) : super('dark') {
     // UiState'den başlat
-    // Eski 20 temadan biri kayıtlıysa en yakın palete çevrilir.
     state = paletteId(_ref.read(uiStateProvider).themeName);
   }
 

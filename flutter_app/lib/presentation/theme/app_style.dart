@@ -55,10 +55,17 @@ extension DmStyle on DmToolColors {
     return out;
   }
 
-  /// Accent, danger and heading colours safe to use for text on the page.
-  Color get accentInk => readable(featureCardAccent);
-  Color get dangerInk => readable(dangerBtnBg);
-  Color get headInk => readable(srdHeadingRed);
+  /// [c] readable both on the page and on a panel.
+  Color legible(Color c, [double ratio = 4.5]) => readable(
+    readable(c, ratio: ratio),
+    on: featureCardBg,
+    ratio: ratio,
+  );
+
+  /// Accent, danger and heading colours safe to use for text.
+  Color get accentInk => legible(featureCardAccent);
+  Color get dangerInk => legible(dangerBtnBg);
+  Color get headInk => legible(srdHeadingRed);
 
   /// The dark binding of the rulebook: navigation sits on it.
   Color get bindingBg => isDarkPage

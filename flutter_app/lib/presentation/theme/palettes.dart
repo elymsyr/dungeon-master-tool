@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'dm_tool_colors.dart';
 
+part 'palettes_classic.dart';
+
 /// Python ThemeManager.DEFAULT_PALETTE birebir karşılığı.
 const _dark = DmToolColors(
   canvasBg: Color(0xFF181818),
@@ -258,28 +260,27 @@ DmToolColors _fromSeed(_Seed s) => _dark.copyWith(
     ) as DmToolColors;
 
 /// Colours only; layout and corners are applied by [styledPalette].
-/// `dark`, `obsidian` and `parchment` are the app's old themes, unchanged.
+/// `dark`, `obsidian`, `parchment` and [_classicPalettes] are the app's earlier
+/// themes with their colours unchanged.
 final Map<String, DmToolColors> themePalettes = {
   'dark': _dark,
   'obsidian': _obsidian,
   'parchment': _parchment,
+  ..._classicPalettes,
   for (final e in _seeds.entries) e.key: _fromSeed(e.value),
 };
 
-/// Themes that were removed, mapped to the closest palette left.
-const _oldThemes = <String, String>{
-  'ocean': 'turquoise', 'emerald': 'turquoise', 'terminal': 'turquoise',
-  'jade': 'turquoise',
-  'midnight': 'night', 'soft': 'night', 'baldur': 'night',
-  'amethyst': 'night', 'sunset': 'night', 'nord': 'night',
-  'grim': 'obsidian', 'carmine': 'obsidian',
-  'rose': 'parchment', 'terra': 'parchment',
-  'light': 'indigo', 'frost': 'indigo', 'mono': 'indigo',
-};
-
-/// A saved theme name, old or new, as a palette id.
+/// A saved theme name as a palette id.
 String paletteId(String name) =>
-    themePalettes.containsKey(name) ? name : _oldThemes[name] ?? 'dark';
+    themePalettes.containsKey(name) ? name : 'dark';
+
+/// The corners an earlier theme came with, for users who saved it before
+/// corners became their own setting.
+CornerStyle cornerOfOldTheme(String name) => switch (name) {
+  'obsidian' || 'grim' || 'mono' => CornerStyle.none,
+  'rose' || 'soft' || 'carmine' => CornerStyle.large,
+  _ => CornerStyle.small,
+};
 
 /// The palette with the layout's and the corner setting's values filled in.
 /// [LayoutStyle.klasik] keeps the palette's own look apart from the corners.
@@ -289,12 +290,24 @@ DmToolColors styledPalette(String name, LayoutStyle layout, CornerStyle corner) 
     CornerStyle.small => (4.0, 6.0, 6.0),
     CornerStyle.large => (12.0, 18.0, 20.0),
   };
-  final p = themePalettes[paletteId(name)]!.copyWith(
+  var p = themePalettes[paletteId(name)]!.copyWith(
     layout: layout,
     corner: corner,
     borderRadius: radius,
     cardBorderRadius: card,
     chipBorderRadius: chip,
+  ) as DmToolColors;
+  if (layout == LayoutStyle.klasik) return p;
+  // The new structures set small print straight on the page and on panels, so
+  // both have to carry it; some earlier themes never needed that.
+  p = p.copyWith(
+    sidebarLabelSecondary: p.legible(p.sidebarLabelSecondary, 4.6),
+    tabActiveText: p.legible(p.tabActiveText, 7.1),
+    tabText: p.legible(p.tabText, 4.6),
+    buttonDefaultText: p.readable(
+      p.buttonDefaultText,
+      on: p.buttonDefaultBg,
+    ),
   ) as DmToolColors;
   return switch (layout) {
     LayoutStyle.klasik => p,
@@ -693,12 +706,30 @@ ThemeData buildThemeData(
   );
 }
 
+/// Dark palettes first, neighbours in hue next to each other.
 const themeNames = [
   'dark',
   'obsidian',
-  'turquoise',
+  'midnight',
   'night',
-  'parchment',
-  'moss',
+  'nord',
+  'ocean',
+  'turquoise',
+  'emerald',
+  'jade',
+  'terminal',
+  'soft',
+  'amethyst',
+  'carmine',
+  'sunset',
+  'baldur',
+  'grim',
+  'light',
   'indigo',
+  'frost',
+  'mono',
+  'moss',
+  'parchment',
+  'terra',
+  'rose',
 ];

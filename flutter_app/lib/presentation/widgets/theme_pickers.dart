@@ -30,17 +30,24 @@ class ThemePickers extends ConsumerWidget {
           corner: r ?? corner,
         ).extension<DmToolColors>()!;
 
-    Widget title(String text) => palette.isStyled
-        ? StyledSection(text)
+    Widget title(String text, [Widget? trailing]) => palette.isStyled
+        ? StyledSection(text, trailing: trailing)
         : Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: palette.tabActiveText,
-              ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    text,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: palette.tabActiveText,
+                    ),
+                  ),
+                ),
+                ?trailing,
+              ],
             ),
           );
 
@@ -72,66 +79,50 @@ class ThemePickers extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 26),
-        title(l10n.lblPalette),
-        LayoutBuilder(
-          builder: (context, box) {
-            final columns = box.maxWidth >= 560 ? 8 : 4;
-            final w = (box.maxWidth - (columns - 1) * 8) / columns - 0.01;
-            return Wrap(
-              spacing: 8,
-              runSpacing: 10,
-              children: [
-                for (final name in themeNames)
-                  SizedBox(
-                    width: w,
-                    child: _Choice(
-                      key: ValueKey('palette-$name'),
-                      label: _paletteName(l10n, name),
-                      selected: name == colors,
-                      onTap: () =>
-                          ref.read(themeProvider.notifier).setTheme(name),
-                      child: _Swatch(drawn(c: name)),
-                    ),
-                  ),
-                // The goblin picks: all three at once.
-                SizedBox(
-                  width: w,
-                  child: _Choice(
-                    key: const ValueKey('palette-shuffle'),
-                    label: l10n.themeShuffle,
-                    selected: false,
-                    onTap: () {
-                      final r = Random();
-                      final names = [...themeNames]..remove(colors);
-                      ref
-                          .read(themeProvider.notifier)
-                          .setTheme(names[r.nextInt(names.length)]);
-                      ui.update(
-                        (s) => s.copyWith(
-                          layoutStyle: LayoutStyle
-                              .values[r.nextInt(LayoutStyle.values.length)]
-                              .name,
-                          cornerStyle: CornerStyle
-                              .values[r.nextInt(CornerStyle.values.length)]
-                              .name,
-                        ),
-                      );
-                    },
-                    child: SizedBox(
-                      height: 62,
-                      width: double.infinity,
-                      child: Icon(
-                        Icons.casino_outlined,
-                        size: 26,
-                        color: palette.tabActiveText,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
+        title(
+          l10n.lblPalette,
+          TextButton.icon(
+            key: const ValueKey('palette-shuffle'),
+            onPressed: () => _shuffle(ref, colors),
+            icon: const Icon(Icons.casino_outlined, size: 18),
+            label: Text(l10n.themeShuffle),
+            style: TextButton.styleFrom(foregroundColor: palette.accentInk),
+          ),
         ),
+        for (final dark in [true, false]) ...[
+          Padding(
+            padding: EdgeInsets.only(top: dark ? 0 : 16, bottom: 8),
+            child: StyledCaption(
+              dark ? l10n.palettesDark : l10n.palettesLight,
+              strong: true,
+            ),
+          ),
+          LayoutBuilder(
+            builder: (context, box) {
+              final columns = box.maxWidth >= 560 ? 8 : 4;
+              final w = (box.maxWidth - (columns - 1) * 8) / columns - 0.01;
+              return Wrap(
+                spacing: 8,
+                runSpacing: 10,
+                children: [
+                  for (final name in themeNames)
+                    if (themePalettes[name]!.isDarkPage == dark)
+                      SizedBox(
+                        width: w,
+                        child: _Choice(
+                          key: ValueKey('palette-$name'),
+                          label: _paletteName(l10n, name),
+                          selected: name == colors,
+                          onTap: () =>
+                              ref.read(themeProvider.notifier).setTheme(name),
+                          child: _Swatch(drawn(c: name)),
+                        ),
+                      ),
+                ],
+              );
+            },
+          ),
+        ],
         const SizedBox(height: 26),
         title(l10n.lblCorners),
         Row(
@@ -166,8 +157,42 @@ class ThemePickers extends ConsumerWidget {
     'parchment' => l10n.paletteParchment,
     'moss' => l10n.paletteMoss,
     'indigo' => l10n.paletteIndigo,
+    'light' => l10n.paletteLight,
+    'ocean' => l10n.paletteOcean,
+    'emerald' => l10n.paletteEmerald,
+    'midnight' => l10n.paletteMidnight,
+    'soft' => l10n.paletteSoft,
+    'baldur' => l10n.paletteBaldur,
+    'grim' => l10n.paletteGrim,
+    'frost' => l10n.paletteFrost,
+    'amethyst' => l10n.paletteAmethyst,
+    'sunset' => l10n.paletteSunset,
+    'nord' => l10n.paletteNord,
+    'rose' => l10n.paletteRose,
+    'terminal' => l10n.paletteTerminal,
+    'terra' => l10n.paletteTerra,
+    'jade' => l10n.paletteJade,
+    'mono' => l10n.paletteMono,
+    'carmine' => l10n.paletteCarmine,
     _ => l10n.paletteDark,
   };
+
+  /// The goblin picks: all three at once.
+  static void _shuffle(WidgetRef ref, String colors) {
+    final r = Random();
+    final names = [...themeNames]..remove(colors);
+    ref.read(themeProvider.notifier).setTheme(names[r.nextInt(names.length)]);
+    ref
+        .read(uiStateProvider.notifier)
+        .update(
+          (s) => s.copyWith(
+            layoutStyle:
+                LayoutStyle.values[r.nextInt(LayoutStyle.values.length)].name,
+            cornerStyle:
+                CornerStyle.values[r.nextInt(CornerStyle.values.length)].name,
+          ),
+        );
+  }
 }
 
 class _Choice extends StatelessWidget {
