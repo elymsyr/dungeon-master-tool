@@ -8,11 +8,13 @@ import '../../domain/entities/character.dart';
 import '../../domain/entities/entity.dart';
 import '../../domain/entities/events/event_envelope.dart';
 import '../../domain/entities/events/event_types.dart';
+import '../../domain/entities/saved_battle.dart';
 import '../../domain/entities/schema/encounter_config.dart';
 import '../../domain/entities/schema/world_schema.dart';
 import '../../domain/entities/session.dart';
 import '../../domain/services/free_encounter.dart';
 import '../../domain/services/free_template.dart' show isFreeTemplate;
+import '../../domain/services/saved_battle_restore.dart';
 import '../services/event_bus.dart';
 import '../services/pending_write_buffer.dart';
 import '../services/undo_redo_mixin.dart';
@@ -33,11 +35,15 @@ class CombatState {
   final List<String> eventLog;
   final String sessionNotes;
 
+  /// Battles saved by name, newest first.
+  final List<SavedBattle> savedBattles;
+
   const CombatState({
     this.encounters = const [],
     this.activeEncounterId,
     this.eventLog = const [],
     this.sessionNotes = '',
+    this.savedBattles = const [],
   });
 
   Encounter? get activeEncounter {
@@ -53,12 +59,14 @@ class CombatState {
     String? activeEncounterId,
     List<String>? eventLog,
     String? sessionNotes,
+    List<SavedBattle>? savedBattles,
   }) {
     return CombatState(
       encounters: encounters ?? this.encounters,
       activeEncounterId: activeEncounterId ?? this.activeEncounterId,
       eventLog: eventLog ?? this.eventLog,
       sessionNotes: sessionNotes ?? this.sessionNotes,
+      savedBattles: savedBattles ?? this.savedBattles,
     );
   }
 }
@@ -191,6 +199,9 @@ class CombatNotifier extends StateNotifier<CombatState>
     if (combatData is Map) {
       loadSessionState(Map<String, dynamic>.from(combatData));
     }
+    state = state.copyWith(
+      savedBattles: SavedBattle.parseList(data[_savedBattlesKey]),
+    );
     clearUndoRedo();
     // Cross-device açılışta combat_state daha bulutta gelmemiş olabilir;
     // _loaded'ı true set'lemek session_screen'in auto-create-encounter
@@ -208,7 +219,7 @@ class CombatNotifier extends StateNotifier<CombatState>
   void undo() {
     final restored = popUndo(state);
     if (restored != null) {
-      state = restored;
+      state = restored.copyWith(savedBattles: state.savedBattles);
       _saveAndNotify();
     }
   }
@@ -216,7 +227,7 @@ class CombatNotifier extends StateNotifier<CombatState>
   void redo() {
     final restored = popRedo(state);
     if (restored != null) {
-      state = restored;
+      state = restored.copyWith(savedBattles: state.savedBattles);
       _saveAndNotify();
     }
   }
@@ -271,6 +282,135 @@ class CombatNotifier extends StateNotifier<CombatState>
     final newActive = state.activeEncounterId == eid ? updated.first.id : state.activeEncounterId;
     state = state.copyWith(encounters: updated, activeEncounterId: newActive);
     _saveAndNotify();
+  }
+
+  // --- Saved battles ---
+
+  static const _savedBattlesKey = 'saved_battles';
+
+  /// The saved battle called [name], if any (case does not matter).
+  SavedBattle? savedBattleNamed(String name) {
+    final wanted = name.trim().toLowerCase();
+    return state.savedBattles
+        .where((b) => b.name.toLowerCase() == wanted)
+        .firstOrNull;
+  }
+
+  /// Saves the encounter as it is now under [name], replacing a saved battle
+  /// of the same name.
+  void saveBattle(String encounterId, String name) {
+    final enc = state.encounters.where((e) => e.id == encounterId).firstOrNull;
+    if (!_loaded || enc == null || name.trim().isEmpty) return;
+    final old = savedBattleNamed(name);
+    final battle = SavedBattle(
+      id: old?.id ?? _uuid.v4(),
+      name: name.trim(),
+      savedAt: DateTime.now(),
+      // Round-trip: a deep copy that later edits of the encounter cannot reach.
+      data: jsonDecode(jsonEncode(enc.toJson())) as Map<String, dynamic>,
+    );
+    _setSavedBattles([
+      battle,
+      ...state.savedBattles.where((b) => b.id != battle.id),
+    ]);
+  }
+
+  /// Puts a saved battle on the table: in place of the active encounter when
+  /// that one is blank, as a new encounter otherwise, so nothing is lost.
+  void loadBattle(String battleId) {
+    final battle = state.savedBattles
+        .where((b) => b.id == battleId)
+        .firstOrNull;
+    if (!_loaded || battle == null) return;
+    pushUndo(state);
+    final active = state.activeEncounter;
+    final replace = active != null && isBlankEncounter(active);
+    final kept = [
+      for (final e in state.encounters)
+        if (!replace || e.id != active.id) e,
+    ];
+    var enc = copyEncounter(
+      battle.encounter,
+      id: _uuid.v4(),
+      name: freeEncounterName(battle.name, kept.map((e) => e.name)),
+      newId: _uuid.v4,
+    );
+    // A player's HP lives on their character card, not in the saved battle.
+    enc = enc.copyWith(
+      combatants: [for (final c in enc.combatants) _withCurrentVitals(c)],
+    );
+    state = state.copyWith(
+      encounters: replace
+          ? [for (final e in state.encounters) e.id == active.id ? enc : e]
+          : [...kept, enc],
+      activeEncounterId: enc.id,
+    );
+    _log('Loaded battle: ${battle.name}');
+    _saveAndNotify();
+  }
+
+  void renameBattle(String battleId, String name) {
+    if (!_loaded || name.trim().isEmpty) return;
+    _setSavedBattles([
+      for (final b in state.savedBattles)
+        b.id == battleId
+            ? SavedBattle(
+                id: b.id,
+                name: name.trim(),
+                savedAt: b.savedAt,
+                data: b.data,
+              )
+            : b,
+    ]);
+  }
+
+  void deleteBattle(String battleId) {
+    if (!_loaded) return;
+    _setSavedBattles([
+      for (final b in state.savedBattles)
+        if (b.id != battleId) b,
+    ]);
+  }
+
+  /// Its own settings key: the combat state is rewritten on every token move
+  /// and the saved battles should not ride along.
+  void _setSavedBattles(List<SavedBattle> battles) {
+    state = state.copyWith(savedBattles: battles);
+    final json = [for (final b in battles) b.toJson()];
+    _getCampaignData()?[_savedBattlesKey] = json;
+    // ignore: discarded_futures
+    _saveSettingsPatch({_savedBattlesKey: json});
+  }
+
+  Combatant _withCurrentVitals(Combatant c) {
+    final character = _characterByEntityId(c.entityId);
+    if (character == null) return c;
+    final schema = _getSchema();
+    final int hp, maxHp;
+    var ac = c.ac;
+    if (isFreeTemplate(schema)) {
+      final v = freeCombatantValues(schema, character.entity);
+      if (v.stats.isEmpty) return c;
+      (hp, maxHp) = (v.hp, v.maxHp);
+    } else {
+      final fields = character.entity.fields;
+      final block = fields[_encounterConfig.combatStatsFieldKey];
+      final from = block is Map ? block : fields;
+      maxHp = _parseInt(from, 'max_hp', c.maxHp);
+      hp = _parseInt(from, 'hp', c.hp);
+      ac = _parseInt(from, 'ac', c.ac);
+    }
+    return c.copyWith(
+      hp: hp,
+      maxHp: maxHp,
+      ac: ac,
+      stats: {
+        ...c.stats,
+        'hp': '$hp',
+        'max_hp': '$maxHp',
+        if (c.stats.containsKey('ac')) 'ac': '$ac',
+      },
+    );
   }
 
   // --- Helpers ---
@@ -1208,7 +1348,7 @@ final combatProvider = StateNotifierProvider<CombatNotifier, CombatState>((ref) 
               .data?['world_id'] as String? ??
           'local';
       ref.read(pendingWriteBufferProvider).schedule(
-            key: 'settings:$worldId:combat_state',
+            key: 'settings:$worldId:${patch.keys.join(',')}',
             kind: WriteKind.combatTick,
             action: () => ref
                 .read(activeCampaignProvider.notifier)

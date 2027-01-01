@@ -1582,3 +1582,4 @@ Kullanıcı gözlemi: "elle oluşturulan karakterde Resolved Grants alanı hiç 
 - 2027-01-01 — Soundpad müzikleri (Samurai, Medieval Meditation, Salute) yeniden üretildi; `compose_music.py` artık MuseScore General soundfont kullanıyor, döngüler uzadı. [[world_soundpad]]
 - 2027-01-01 — Telefonda Battle Map: sıra çubuğu 40 px ve tek satıra sığıyor, log varsayılan kapalı, "Images" yerine "Map" alt sayfası, boş haritada açma kartı, More/Map sayfaları temaya uygun kartlar.
 - 2027-01-01 — Battle Map: açılış kartına ve Map menüsüne renk seçmeli Free map; format yazısında UVTT.
+- 2027-01-01 — Battle Map: savaş adla kaydedilip yüklenebiliyor (Save battle / Load battle); kayıtlar dünyaya özel, `world_settings.saved_battles`. [[combat_provider]].

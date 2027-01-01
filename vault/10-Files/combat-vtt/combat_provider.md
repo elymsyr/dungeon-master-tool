@@ -5,7 +5,7 @@ path: flutter_app/lib/application/providers/combat_provider.dart
 layer: application
 language: dart
 status: stable
-updated: 2026-12-31
+updated: 2027-01-01
 tags: [file]
 ---
 # `combat_provider.dart`
@@ -36,6 +36,7 @@ tags: [file]
 - Spec / reference: [[SRD-5.2.1]]
 
 ## Key Logic / Variables
+- **2027-01-01 saved battles:** `saveBattle/loadBattle/renameBattle/deleteBattle`, `CombatState.savedBattles` (`domain/entities/saved_battle.dart`, restore rules in `domain/services/saved_battle_restore.dart`, UI `widgets/battle_map/saved_battles_dialog.dart`). Stored under its own settings key `saved_battles` (not inside `combat_state`), so the settings patch debounce key now carries the patch keys. Load = new encounter with fresh combatant ids (replaces a blank one); player characters' HP/AC come from the character card. Undo never removes a saved battle. `cleanupMapImageRef` keeps a cloud map a saved battle still shows.
 - **2026-12-31:** `saveMapImages`; `updateGridSettings` also takes `gridCell`/offsets; `addDirectRow` fills the row's `stats` (hp, max_hp, ac) on D&D too, which the encounter table reads.
 - Auto-added player characters are only the active world's (`c.worldId == worldId`, 2026-10-22 `14566544`): a character with no world no longer joins every world's encounter. The session screen's character list filters the same way.
 - `_loaded` gate (critical anti-data-loss invariant): write paths (`_saveAndNotify`, `createEncounter`) are no-ops until `_loadFromCampaign` consumes real campaign data OR `_isLoadWithoutDataSafe()` confirms safety (world offline → safe; online + `worldInitialSyncSettledProvider` contains worldId → safe; online + sync pending → defer, stays false). Prevents the session-screen auto-create-encounter post-frame from clobbering cloud `combat_state` with an empty payload during the cross-device pre-sync window.

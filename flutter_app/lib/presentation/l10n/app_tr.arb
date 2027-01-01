@@ -2784,5 +2784,14 @@
   "soundpadUnreadable": "\"{name}\" okunamadı.",
   "soundpadUsedInWorlds": "Bu ses {count} dünyada kullanılıyor. Oradan da kalkacak.",
   "soundpadMute": "Sessize al",
-  "soundpadUnmute": "Sesi aç"
+  "soundpadUnmute": "Sesi aç",
+  "bmSaveBattle": "Savaşı kaydet",
+  "bmLoadBattle": "Savaş yükle",
+  "bmBattleName": "Savaşın adı",
+  "bmBattleSaved": "Savaş kaydedildi: {name}",
+  "bmNoSavedBattles": "Bu dünyada henüz kayıtlı savaş yok. Haritayı kur ve Savaşı kaydet'i seç.",
+  "bmReplaceBattle": "\"{name}\" adında bir savaş zaten kayıtlı. Üstüne yazılsın mı?",
+  "bmReplace": "Üstüne yaz",
+  "bmDeleteBattle": "\"{name}\" adlı kayıtlı savaş silinsin mi?",
+  "bmBattleTokens": "{count, plural, =0{Token yok} other{{count} token}}"
 }

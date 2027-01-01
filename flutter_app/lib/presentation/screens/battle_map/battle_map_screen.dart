@@ -23,6 +23,7 @@ import '../../widgets/battle_map/battle_map_controls.dart';
 import '../../widgets/battle_map/battle_map_style.dart';
 import '../../widgets/battle_map/battlemap_picker_flow.dart';
 import '../../widgets/battle_map/map_image_library.dart';
+import '../../widgets/battle_map/saved_battles_dialog.dart';
 import '../../utils/stroke_path.dart';
 import '../../widgets/battle_map/token_widget.dart';
 import '../../widgets/pen_color_picker.dart';
@@ -422,6 +423,18 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 4),
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        unawaited(showLoadBattleDialog(this.context)),
+                    icon: const Icon(Icons.bookmarks_outlined, size: 18),
+                    label: Text(l.bmLoadBattle),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: palette.uiFloatingText,
+                      side: BorderSide(color: palette.uiFloatingBorder),
+                      shape: shape,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(

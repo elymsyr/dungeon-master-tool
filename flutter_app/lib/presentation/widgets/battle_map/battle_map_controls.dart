@@ -16,6 +16,7 @@ import '../pen_color_picker.dart';
 import 'battle_map_style.dart';
 import 'battlemap_picker_flow.dart';
 import 'map_image_library.dart';
+import 'saved_battles_dialog.dart';
 
 /// Every control of the DM's battle map, one scheme for desktop and phone:
 ///
@@ -321,6 +322,29 @@ class BattleMapBar extends ConsumerWidget {
       ];
 
       return [
+        _SheetCard(
+          title: l.sessionCombat,
+          children: [
+            BattleMapMenuRow(
+              icon: Icons.bookmark_add_outlined,
+              label: l.bmSaveBattle,
+              onTap: () {
+                close();
+                if (context.mounted) {
+                  unawaited(showSaveBattleDialog(context, ref, encounterId));
+                }
+              },
+            ),
+            BattleMapMenuRow(
+              icon: Icons.bookmarks_outlined,
+              label: l.bmLoadBattle,
+              onTap: () {
+                close();
+                if (context.mounted) unawaited(showLoadBattleDialog(context));
+              },
+            ),
+          ],
+        ),
         _SheetCard(
           title: l.bmOpenMapImage,
           children: [
@@ -719,6 +743,28 @@ class _MapPanel extends ConsumerWidget {
           onTap: () {
             notifier.resetView();
             close();
+          },
+        ),
+        Divider(
+          height: 9,
+          color: Theme.of(context).extension<DmToolColors>()!.uiPopupBorder,
+        ),
+        BattleMapMenuRow(
+          icon: Icons.bookmark_add_outlined,
+          label: l.bmSaveBattle,
+          onTap: () {
+            close();
+            if (outer.mounted) {
+              unawaited(showSaveBattleDialog(outer, outerRef, encounterId));
+            }
+          },
+        ),
+        BattleMapMenuRow(
+          icon: Icons.bookmarks_outlined,
+          label: l.bmLoadBattle,
+          onTap: () {
+            close();
+            if (outer.mounted) unawaited(showLoadBattleDialog(outer));
           },
         ),
       ],

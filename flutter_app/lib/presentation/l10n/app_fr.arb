@@ -2784,5 +2784,14 @@
   "soundpadUnreadable": "Impossible de lire « {name} ».",
   "soundpadUsedInWorlds": "Ce son est utilisé dans {count} monde(s). Il en sera aussi retiré.",
   "soundpadMute": "Couper le son",
-  "soundpadUnmute": "Rétablir le son"
+  "soundpadUnmute": "Rétablir le son",
+  "bmSaveBattle": "Enregistrer le combat",
+  "bmLoadBattle": "Charger un combat",
+  "bmBattleName": "Nom du combat",
+  "bmBattleSaved": "Combat enregistré : {name}",
+  "bmNoSavedBattles": "Aucun combat enregistré dans ce monde. Préparez une carte puis choisissez Enregistrer le combat.",
+  "bmReplaceBattle": "Un combat nommé « {name} » est déjà enregistré. Le remplacer ?",
+  "bmReplace": "Remplacer",
+  "bmDeleteBattle": "Supprimer le combat enregistré « {name} » ?",
+  "bmBattleTokens": "{count, plural, =0{Aucun pion} =1{1 pion} other{{count} pions}}"
 }

@@ -113,6 +113,7 @@ void main() {
 
       // An empty map says how to open one.
       expect(find.text('No map yet'), findsOneWidget);
+      expect(find.text('Load battle'), findsOneWidget);
 
       // Maps and images open from one button, as a sheet.
       await t.tap(find.descendant(
@@ -146,6 +147,40 @@ void main() {
       expect(map.backgroundImage?.width, 2048);
       expect(c.read(combatProvider).activeEncounter!.mapPath, contains('free_map_'));
       expect(find.text('No map yet'), findsNothing);
+
+      // The battle is saved by name from the map sheet and loaded from it.
+      Future<void> mapSheet() async {
+        await t.tap(find.descendant(
+            of: find.byType(BattleMapBar), matching: find.text('Map')));
+        await t.pumpAndSettle();
+      }
+
+      await mapSheet();
+      await shot('map_sheet_battle');
+      await t.tap(find.text('Save battle'));
+      // Saving first writes the fog and drawings still waiting.
+      await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField).last, 'Two dark ships');
+      await shot('save_dialog');
+      await t.tap(find.text('Save'));
+      await t.pumpAndSettle();
+      expect(c.read(combatProvider).savedBattles.single.name, 'Two dark ships');
+
+      await t.pump(const Duration(seconds: 5));
+      await t.pumpAndSettle();
+      await mapSheet();
+      await t.tap(find.text('Load battle'));
+      await t.pumpAndSettle();
+      await shot('load_dialog');
+      await t.tap(find.text('Two dark ships'));
+      await t.pumpAndSettle();
+      final loaded = c.read(combatProvider).activeEncounter!;
+      expect(loaded.name, 'Two dark ships');
+      expect(loaded.mapPath, contains('free_map_'));
+      expect(c.read(combatProvider).encounters, hasLength(2));
+      await shot('loaded');
 
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 3));
