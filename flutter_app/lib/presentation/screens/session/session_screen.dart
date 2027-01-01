@@ -96,7 +96,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         children: [
           // Map — pushed aside by the panel on wide screens, under it on a
           // phone. Always the first child, so it never remounts.
-          Positioned(left: mapLeft, top: 0, right: 0, bottom: 0, child: const _SessionBattleMap()),
+          Positioned(left: mapLeft, top: 0, right: 0, bottom: 0, child: const ClipRect(child: _SessionBattleMap())),
           if (open)
             Positioned(
               left: 0,
@@ -324,8 +324,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         icon: const Icon(Icons.skip_next, size: 18),
         label: Text(compact ? l10n.sessionNext : l10n.sessionNextTurn, style: text),
         style: FilledButton.styleFrom(
-          backgroundColor: palette.actionBtnBg,
-          foregroundColor: palette.actionBtnText,
+          backgroundColor: palette.isStyled ? palette.tabActiveText : palette.actionBtnBg,
+          foregroundColor: palette.isStyled ? palette.canvasBg : palette.actionBtnText,
           minimumSize: Size(0, height),
           padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
           tapTargetSize: compact ? MaterialTapTargetSize.shrinkWrap : null,
@@ -1949,7 +1949,7 @@ class _SessionChatState extends ConsumerState<_SessionChat> {
       filled: true,
       fillColor: palette.uiFloatingBg,
       hintStyle: TextStyle(
-          fontSize: 11,
+          fontSize: palette.isStyled ? 14 : 11,
           color: palette.uiFloatingText.withValues(alpha: 0.7)),
       enabledBorder: border,
       focusedBorder: border,
@@ -1973,7 +1973,7 @@ class _SessionChatState extends ConsumerState<_SessionChat> {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final onLight = palette.canvasBg.computeLuminance() > 0.5;
     final lineStyle = TextStyle(
-      fontSize: 11,
+      fontSize: palette.isStyled ? 14 : 11,
       color: onLight ? palette.uiFloatingText : Colors.white,
       shadows:
           onLight ? null : const [Shadow(blurRadius: 3, color: Colors.black)],
@@ -1981,7 +1981,7 @@ class _SessionChatState extends ConsumerState<_SessionChat> {
     // Tap region: scrolling the log doesn't count as "tapped outside".
     return TextFieldTapRegion(
       child: AnimatedOpacity(
-        opacity: active ? 1 : 0.55,
+        opacity: active ? 1 : (palette.isStyled ? 0.85 : 0.55),
         duration: const Duration(milliseconds: 150),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -2028,7 +2028,7 @@ class _SessionChatState extends ConsumerState<_SessionChat> {
               // Sits on the map: the floating controls' surface, not the
               // app's see-through field.
               decoration: _quickLogDecoration(context, l10n.sessionQuickLogHint),
-              textStyle: const TextStyle(fontSize: 11),
+              textStyle: TextStyle(fontSize: palette.isStyled ? 14 : 11),
               onSubmitted: _send,
             ),
           ],

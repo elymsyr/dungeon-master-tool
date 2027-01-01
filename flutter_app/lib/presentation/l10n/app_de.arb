@@ -2899,7 +2899,7 @@
   "battleNow": "Jetzt am Zug",
   "battleRoll": "Initiative würfeln",
   "battleHp": "Trefferpunkte",
-  "battleOpenCard": "Karte öffnen",
+  "battleOpenCard": "Karte",
   "battleInitiative": "Initiative",
   "battleRemove": "Aus dem Kampf nehmen",
   "battleLog": "Was geschah",
@@ -3001,5 +3001,17 @@
   "charsNoneInWorldDm": "In dieser Welt gibt es noch keine Charaktere. Erstelle einen für deine Runde.",
   "charsOpenWorld": "Öffne eine Welt, um ihre Charaktere zu sehen.",
   "soundpadNoMusic": "Keine Musik",
-  "packageSettings": "Paketeinstellungen"
+  "packageSettings": "Paketeinstellungen",
+  "mapLayers": "Was angezeigt wird",
+  "mapPinSize": "Pin-Größe",
+  "mapHintTouch": "Halte die Karte gedrückt, um einen Pin zu setzen.",
+  "mapHintMouse": "Rechtsklick setzt einen Pin, Ziehen verschiebt die Karte, das Mausrad zoomt.",
+  "mapEmptyStyled": "Noch keine Karte. Wähle ein Bild und setze Orte, Personen und Ereignisse darauf.",
+  "mapSizeSmall": "Klein",
+  "mapSizeMedium": "Mittel",
+  "mapSizeLarge": "Groß",
+  "mapTakePin": "Karte auf die Landkarte setzen",
+  "mindMapEmpty": "Ein leerer Tisch. Notiere Ideen und verbinde Personen und Orte.",
+  "mindMapEmptyEdit": "Schalte zuerst oben mit dem Stift das Bearbeiten ein.",
+  "mapChangeImage": "Karte wechseln"
 }

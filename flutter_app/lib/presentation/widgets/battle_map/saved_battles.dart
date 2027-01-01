@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../asset_ref_image.dart';
 import 'battle_map_style.dart';
+import '../styled/kit.dart';
 import '../styled/reading_text.dart';
 
 /// What an empty battle map shows: a button that opens a new map and, under
@@ -49,6 +50,13 @@ class BattleStartCard extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (palette.isStyled)
+                  StyledBigButton(
+                    icon: Icons.add_photo_alternate_outlined,
+                    label: l.bmLoadBattleMap,
+                    onTap: onLoadMap,
+                  )
+                else
                 FilledButton.icon(
                   onPressed: onLoadMap,
                   icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
@@ -67,8 +75,10 @@ class BattleStartCard extends ConsumerWidget {
                       l.bmNoSavedBattles,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 12,
-                        color: palette.uiFloatingText.withValues(alpha: 0.65),
+                        fontSize: palette.isStyled ? 14 : 12,
+                        color: palette.isStyled
+                            ? palette.sidebarLabelSecondary
+                            : palette.uiFloatingText.withValues(alpha: 0.65),
                       ),
                     ),
                   )

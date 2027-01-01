@@ -750,8 +750,8 @@ class _MainScreenState extends ConsumerState<MainScreen>
           ),
         ),
         inset(const SessionScreen()),
-        inset(MindMapScreen(editMode: editMode, onOpenEntity: openCard)),
-        inset(WorldMapScreen(onOpenEntity: openCard)),
+        MindMapScreen(editMode: editMode, onOpenEntity: openCard),
+        WorldMapScreen(onOpenEntity: openCard),
         // PDF tab (mobile/tablet only — desktop uses overlay sidebar)
         inset(ValueListenableBuilder<int>(
           valueListenable: _pdfActiveIndexNotifier,

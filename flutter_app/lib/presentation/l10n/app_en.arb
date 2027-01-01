@@ -4404,7 +4404,7 @@
   "battleNow": "Playing now",
   "battleRoll": "Roll initiative",
   "battleHp": "Hit points",
-  "battleOpenCard": "Open card",
+  "battleOpenCard": "Card",
   "battleInitiative": "Initiative",
   "battleRemove": "Remove from battle",
   "battleLog": "What happened",
@@ -4517,5 +4517,17 @@
   "charsNoneInWorldDm": "No characters in this world yet. Create one to share with players.",
   "charsOpenWorld": "Open a world to see its characters.",
   "soundpadNoMusic": "No music",
-  "packageSettings": "Package settings"
+  "packageSettings": "Package settings",
+  "mapLayers": "What to show",
+  "mapPinSize": "Pin size",
+  "mapHintTouch": "Hold on the map to add a pin.",
+  "mapHintMouse": "Right click on the map to add a pin, drag to move it, turn the wheel to zoom.",
+  "mapEmptyStyled": "No map yet. Pick a picture and put places, people and events on it.",
+  "mapSizeSmall": "Small",
+  "mapSizeMedium": "Medium",
+  "mapSizeLarge": "Large",
+  "mapTakePin": "Add a card to the map",
+  "mindMapEmpty": "An empty table. Write down an idea, tie people and places together.",
+  "mindMapEmptyEdit": "Turn on edit mode first, with the pencil at the top.",
+  "mapChangeImage": "Change the map"
 }

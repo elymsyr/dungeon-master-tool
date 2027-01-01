@@ -108,10 +108,18 @@ class _StyledBottomNavState extends State<StyledBottomNav> {
                 stops: [0, edge, 1 - edge, 1],
               ).createShader(r);
             },
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(children: cells),
+            // A new width (first layout, another font) keeps the open tab in
+            // view.
+            child: NotificationListener<ScrollMetricsNotification>(
+              onNotification: (_) {
+                _reveal();
+                return false;
+              },
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Row(children: cells),
+              ),
             ),
           )
         : Row(children: [for (final c in cells) Expanded(child: c)]);
@@ -178,9 +186,11 @@ class _StyledBottomNavState extends State<StyledBottomNav> {
                 ),
               ),
             ),
-            Positioned.fill(
-              top: 8,
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
               child: Center(
+                // A scrolling bar is as wide as its words.
+                widthFactor: scrolls ? 1 : null,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Row(

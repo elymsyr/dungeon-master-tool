@@ -2899,7 +2899,7 @@
   "battleNow": "Joue maintenant",
   "battleRoll": "Lancer l'initiative",
   "battleHp": "Points de vie",
-  "battleOpenCard": "Ouvrir la fiche",
+  "battleOpenCard": "Fiche",
   "battleInitiative": "Initiative",
   "battleRemove": "Retirer du combat",
   "battleLog": "Ce qui s'est passé",
@@ -3001,5 +3001,17 @@
   "charsNoneInWorldDm": "Aucun personnage dans ce monde. Créez-en un à partager avec les joueurs.",
   "charsOpenWorld": "Ouvrez un monde pour voir ses personnages.",
   "soundpadNoMusic": "Pas de musique",
-  "packageSettings": "Paramètres du paquet"
+  "packageSettings": "Paramètres du paquet",
+  "mapLayers": "Ce qu'on affiche",
+  "mapPinSize": "Taille des repères",
+  "mapHintTouch": "Appuyez longuement sur la carte pour ajouter un repère.",
+  "mapHintMouse": "Clic droit pour ajouter un repère, glisser pour déplacer, molette pour zoomer.",
+  "mapEmptyStyled": "Pas encore de carte. Choisissez une image et placez-y lieux, personnes et événements.",
+  "mapSizeSmall": "Petit",
+  "mapSizeMedium": "Moyen",
+  "mapSizeLarge": "Grand",
+  "mapTakePin": "Ajouter une fiche à la carte",
+  "mindMapEmpty": "Une table vide. Notez une idée, reliez personnes et lieux.",
+  "mindMapEmptyEdit": "Activez d'abord l'édition avec le crayon en haut.",
+  "mapChangeImage": "Changer la carte"
 }

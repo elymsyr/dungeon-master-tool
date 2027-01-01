@@ -34,6 +34,22 @@ class BattleMapFloating extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = _paletteOf(context);
+    if (palette.isStyled) {
+      return Material(
+        color: palette.isBook
+            ? palette.canvasBg
+            : palette.featureCardBg.withValues(alpha: 0.94),
+        shape: RoundedRectangleBorder(
+          borderRadius: palette.r(14),
+          side: BorderSide(
+            color: palette.tabActiveText.withValues(
+              alpha: palette.isBook ? 0.5 : 0.12,
+            ),
+          ),
+        ),
+        child: Padding(padding: padding, child: child),
+      );
+    }
     return Material(
       color: palette.uiFloatingBg,
       shape: RoundedRectangleBorder(
@@ -111,14 +127,18 @@ class BattleMapMenuRow extends StatelessWidget {
         opacity: onTap == null ? 0.4 : 1,
         child: ConstrainedBox(
           // A finger needs more than a pointer does.
-          constraints: BoxConstraints(minHeight: isPhone(context) ? 44 : 32),
+          constraints: BoxConstraints(
+            minHeight: isPhone(context) ? 48 : (palette.isStyled ? 42 : 32),
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: Row(
               children: [
                 SizedBox(
-                  width: 18,
-                  child: leading ?? Icon(icon, size: 16, color: color),
+                  width: palette.isStyled ? 22 : 18,
+                  child:
+                      leading ??
+                      Icon(icon, size: palette.isStyled ? 20 : 16, color: color),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -126,13 +146,21 @@ class BattleMapMenuRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(label, style: TextStyle(fontSize: 13, color: color)),
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: palette.isStyled ? 15 : 13,
+                          color: color,
+                        ),
+                      ),
                       if (detail != null)
                         Text(
                           detail!,
                           style: TextStyle(
-                            fontSize: 11,
-                            color: color.withValues(alpha: 0.65),
+                            fontSize: palette.isStyled ? 13 : 11,
+                            color: color.withValues(
+                              alpha: palette.isStyled ? 0.75 : 0.65,
+                            ),
                           ),
                         ),
                     ],
@@ -198,7 +226,8 @@ class BattleMapSquareButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = _paletteOf(context);
-    final size = isPhone(context) ? 28.0 : 24.0;
+    final size =
+        (isPhone(context) ? 28.0 : 24.0) + (palette.isStyled ? 8 : 0);
     final button = Opacity(
       opacity: onPressed == null ? 0.35 : 1,
       child: InkWell(
@@ -212,7 +241,11 @@ class BattleMapSquareButton extends StatelessWidget {
             border: Border.all(color: palette.sidebarDivider),
             borderRadius: palette.br,
           ),
-          child: Icon(icon, size: 14, color: palette.uiPopupText),
+          child: Icon(
+            icon,
+            size: palette.isStyled ? 18 : 14,
+            color: palette.uiPopupText,
+          ),
         ),
       ),
     );
@@ -240,29 +273,46 @@ class BattleMapChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = _paletteOf(context);
+    final styled = palette.isStyled;
     final fg = selected
-        ? palette.tabIndicator
-        : (color ?? palette.uiFloatingText);
+        ? (styled ? inkOn(palette.tabActiveText) : palette.tabIndicator)
+        : (color ?? (styled ? palette.tabActiveText : palette.uiFloatingText));
     final face = Container(
-      height: isPhone(context) ? 32 : 30,
-      padding: EdgeInsets.symmetric(horizontal: isPhone(context) ? 6 : 8),
-      decoration: BoxDecoration(
-        color: selected ? palette.tabIndicator.withValues(alpha: 0.2) : null,
-        border: Border.all(
-          color: selected
-              ? palette.tabIndicator.withValues(alpha: 0.4)
-              : Colors.transparent,
-        ),
-        borderRadius: palette.br,
+      height: styled ? 38 : (isPhone(context) ? 32 : 30),
+      padding: EdgeInsets.symmetric(
+        horizontal: styled ? 10 : (isPhone(context) ? 6 : 8),
       ),
+      decoration: styled
+          ? BoxDecoration(
+              color: selected ? palette.tabActiveText : null,
+              borderRadius: palette.buttonRadius,
+            )
+          : BoxDecoration(
+              color: selected
+                  ? palette.tabIndicator.withValues(alpha: 0.2)
+                  : null,
+              border: Border.all(
+                color: selected
+                    ? palette.tabIndicator.withValues(alpha: 0.4)
+                    : Colors.transparent,
+              ),
+              borderRadius: palette.br,
+            ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 15, color: fg),
+            Icon(icon, size: styled ? 18 : 15, color: fg),
             const SizedBox(width: 5),
           ],
-          Text(label, style: TextStyle(fontSize: 12, color: fg)),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: styled ? 14 : 12,
+              fontWeight: styled && selected ? FontWeight.bold : null,
+              color: fg,
+            ),
+          ),
         ],
       ),
     );

@@ -221,7 +221,7 @@ class _PlayerMainScreenState extends ConsumerState<PlayerMainScreen> {
           selectedEntityPanel: null,
           onEntitySelected: (id) => setState(() => _selectedEntityId = id),
         ),
-        inset(MindMapScreen(editMode: editMode, onOpenEntity: openCard)),
+        MindMapScreen(editMode: editMode, onOpenEntity: openCard),
         inset(const PlayerCharacterTab()),
         inset(const PlayerSecondScreenTab()),
       ],

@@ -9,6 +9,7 @@ import '../../../application/services/pending_write_buffer.dart';
 import '../../../domain/entities/mind_map.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/dice/dice_fab.dart';
+import '../../widgets/styled/canvas_tools.dart';
 import '../../widgets/pen_color_picker.dart';
 import 'mind_map_canvas.dart';
 import 'mind_map_notifier.dart';
@@ -197,12 +198,27 @@ class _MindMapScreenState extends ConsumerState<MindMapScreen> {
           onOpenEntity: widget.onOpenEntity,
         ),
 
+        if (palette.isStyled && mapState.nodes.isEmpty)
+          IgnorePointer(
+            child: CanvasEmpty(
+              icon: Icons.account_tree_outlined,
+              text: widget.editMode
+                  ? L10n.of(context)!.mindMapEmpty
+                  : '${L10n.of(context)!.mindMapEmpty} '
+                        '${L10n.of(context)!.mindMapEmptyEdit}',
+            ),
+          ),
+
         // Floating zoom controls — stacked right above the host's dice button,
         // same size and spacing. Padding: the Scaffold insets its FAB by the
         // safe area too (landscape phone, no bottom bar).
         Positioned(
-          right: kFabMargin + MediaQuery.paddingOf(context).right,
-          bottom: kAboveDiceFab + MediaQuery.paddingOf(context).bottom,
+          right: palette.isStyled
+              ? canvasInsets(context).right
+              : kFabMargin + MediaQuery.paddingOf(context).right,
+          bottom: palette.isStyled
+              ? canvasInsets(context).bottom
+              : kAboveDiceFab + MediaQuery.paddingOf(context).bottom,
           child: _FloatingControls(
             notifier: notifier,
             mapState: mapState,
@@ -477,6 +493,15 @@ class _FloatingButtonState extends State<_FloatingButton> {
   @override
   Widget build(BuildContext context) {
     final palette = widget.palette;
+    if (palette.isStyled) {
+      return CanvasButton(
+        icon: widget.icon,
+        tooltip: widget.tooltip,
+        on: widget.active,
+        onTap: widget.onPressed,
+        child: widget.child,
+      );
+    }
     final lit = _hovered || widget.active;
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),

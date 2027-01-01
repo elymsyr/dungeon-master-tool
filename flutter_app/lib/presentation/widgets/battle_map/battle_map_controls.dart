@@ -13,6 +13,7 @@ import '../../screens/battle_map/battle_map_notifier.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../dice/dice_fab.dart';
 import '../pen_color_picker.dart';
+import '../styled/kit.dart';
 import 'battle_map_style.dart';
 import 'battlemap_picker_flow.dart';
 import 'map_image_library.dart';
@@ -212,8 +213,8 @@ class BattleMapBar extends ConsumerWidget {
 
     if (phone) {
       return Container(
-        height: kBattleMapMobileToolbarHeight,
-        color: palette.tabBg,
+        height: palette.isStyled ? 54 : kBattleMapMobileToolbarHeight,
+        color: palette.isStyled ? palette.canvasBg : palette.tabBg,
         child: Row(
           children: [
             for (final t in tools) Expanded(child: t),
@@ -226,7 +227,8 @@ class BattleMapBar extends ConsumerWidget {
                 onTap: () => _showMoreSheet(context, ref, encounterId),
               ),
             ),
-            const SizedBox(width: kDiceFabLane), // clear of the dice button
+            // Clear of the dice button, which the styled layouts keep in the nav.
+            if (!palette.isStyled) const SizedBox(width: kDiceFabLane),
           ],
         ),
       );
@@ -235,7 +237,12 @@ class BattleMapBar extends ConsumerWidget {
     final proj = _projectionOf(ref, encounterId);
     return Container(
       width: double.infinity,
-      color: palette.tabBg,
+      decoration: BoxDecoration(
+        color: palette.isStyled ? palette.canvasBg : palette.tabBg,
+        border: palette.isBook
+            ? Border(bottom: BorderSide(color: palette.sidebarDivider))
+            : null,
+      ),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       child: Wrap(
         spacing: 0,
@@ -399,11 +406,13 @@ void _showSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: palette.uiPopupBg,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: palette.cbr.topLeft),
-      side: BorderSide(color: palette.uiPopupBorder),
-    ),
+    backgroundColor: palette.isStyled ? null : palette.uiPopupBg,
+    shape: palette.isStyled
+        ? null
+        : RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: palette.cbr.topLeft),
+            side: BorderSide(color: palette.uiPopupBorder),
+          ),
     builder: (sheet) => ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(sheet).height * 0.8,
@@ -537,6 +546,12 @@ class _SheetCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (palette.isStyled)
+            Padding(
+              padding: const EdgeInsets.only(left: 4, top: 6),
+              child: StyledSection(title),
+            )
+          else
           Padding(
             padding: const EdgeInsets.only(left: 2, bottom: 6),
             child: Text(
@@ -549,10 +564,16 @@ class _SheetCard extends StatelessWidget {
             ),
           ),
           Material(
-            color: palette.featureCardBg,
+            color: palette.isBook
+                ? Colors.transparent
+                : palette.isGallery
+                ? palette.sidebarFilterBg
+                : palette.featureCardBg,
             shape: RoundedRectangleBorder(
-              borderRadius: palette.br,
-              side: BorderSide(color: palette.featureCardBorder),
+              borderRadius: palette.isStyled ? palette.r(14) : palette.br,
+              side: palette.isStyled
+                  ? BorderSide.none
+                  : BorderSide(color: palette.featureCardBorder),
             ),
             clipBehavior: Clip.antiAlias,
             child: Padding(
@@ -571,6 +592,60 @@ class _SheetCard extends StatelessWidget {
 }
 
 class _BarButton extends StatelessWidget {
+  /// Rulebook: a word under its sign, ruled when in hand. Gallery: a pill.
+  Widget _styled(DmToolColors p) {
+    final filled = active && p.isGallery;
+    final color = filled
+        ? inkOn(p.tabActiveText)
+        : active
+        ? p.headInk
+        : p.tabActiveText;
+    return Opacity(
+      opacity: onTap == null ? 0.35 : 1,
+      child: Material(
+        color: filled ? p.tabActiveText : Colors.transparent,
+        borderRadius: p.r(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: BoxConstraints(minWidth: expand ? 0 : 58),
+            height: expand ? 50 : 52,
+            padding: EdgeInsets.symmetric(horizontal: expand ? 1 : 8),
+            foregroundDecoration: active && p.isBook
+                ? BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: p.headInk, width: 3),
+                    ),
+                  )
+                : null,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 20, color: color),
+                const SizedBox(height: 3),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontFamily: p.uiFont,
+                      fontSize: expand ? 11 : (p.isBook ? 14 : 12.5),
+                      fontWeight: active ? FontWeight.bold : FontWeight.w500,
+                      color: color,
+                      height: 1.1,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   final IconData icon;
   final String label;
   final bool active;
@@ -588,6 +663,7 @@ class _BarButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
+    if (palette.isStyled) return _styled(palette);
     final color = active ? palette.tabIndicator : palette.tabText;
     return Opacity(
       opacity: onTap == null ? 0.35 : 1,

@@ -14,6 +14,7 @@ import '../../../application/services/pending_write_buffer.dart';
 import '../../../domain/entities/entity.dart';
 import '../../../domain/entities/map_data.dart';
 import '../../../domain/entities/online/world_role.dart';
+import '../../../domain/entities/schema/world_schema.dart';
 import '../../../domain/value_objects/asset_ref.dart';
 import '../../dialogs/entity_selector_dialog.dart';
 import '../../theme/dm_tool_colors.dart';
@@ -31,6 +32,9 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/srd_text.dart';
 import '../../../domain/services/content_translator.dart';
 import '../../widgets/dispose_on_unmount.dart';
+import '../../widgets/styled/canvas_tools.dart';
+import '../../widgets/styled/kit.dart';
+import '../../widgets/styled/pane.dart';
 import '../../widgets/styled/reading_text.dart';
 
 /// World Map tab root — toolbar + pannable/zoomable image canvas with pins
@@ -176,14 +180,19 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
     // toolbar toggle does not invalidate the canvas, and an era switch does
     // not rebuild the toolbar. The canvas Consumer holds the heaviest paint
     // workload, so isolating its rebuild surface is the highest-leverage win.
+    final styled = palette.isStyled;
+    final inset = styled
+        ? canvasInsets(context)
+        : const EdgeInsets.fromLTRB(16, 12, 16, 16);
     return Column(
       children: [
-        Consumer(
-          builder: (context, ref, _) {
-            final mapState = ref.watch(worldMapProvider);
-            return _buildToolbar(palette, notifier, mapState);
-          },
-        ),
+        if (!styled)
+          Consumer(
+            builder: (context, ref, _) {
+              final mapState = ref.watch(worldMapProvider);
+              return _buildToolbar(palette, notifier, mapState);
+            },
+          ),
         Expanded(
           child: Stack(
             children: [
@@ -196,10 +205,11 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                   return _buildCanvas(palette, notifier, mapState);
                 },
               ),
+              if (styled) ..._styledTools(palette, notifier, inset),
               // Drill-in breadcrumb (only visible while drilled).
               Positioned(
-                left: 16,
-                top: 12,
+                left: inset.left,
+                top: inset.top,
                 child: Consumer(
                   builder: (context, ref, _) {
                     final stack = ref.watch(
@@ -217,9 +227,9 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                 ),
               ),
               Positioned(
-                left: 16,
-                top: 8,
-                bottom: 16,
+                left: inset.left,
+                top: styled ? inset.top : 8,
+                bottom: styled ? MediaQuery.paddingOf(context).bottom + 16 : 16,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -298,23 +308,19 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                           ),
                         ),
                       ),
+                    if (styled)
+                      CanvasButton(
+                        icon: Icons.timeline,
+                        label: L10n.of(context)!.mapEra,
+                        tooltip: L10n.of(context)!.mapEra,
+                        on: _eraBarOpen,
+                        onTap: _toggleEraBar,
+                      )
+                    else
                     Material(
                       color: Colors.transparent,
                       child: InkWell(
-                        onTap: () {
-                          setState(() => _eraBarOpen = !_eraBarOpen);
-                          if (_eraBarOpen) {
-                            final waypoints = ref
-                                .read(worldMapProvider)
-                                .waypoints;
-                            if (waypoints.isEmpty) {
-                              final notifier = ref.read(
-                                worldMapProvider.notifier,
-                              );
-                              _showAddWaypointDialog(0, notifier, palette);
-                            }
-                          }
-                        },
+                        onTap: _toggleEraBar,
                         borderRadius: palette.br,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
@@ -368,9 +374,208 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
     );
   }
 
+  void _toggleEraBar() {
+    setState(() => _eraBarOpen = !_eraBarOpen);
+    if (!_eraBarOpen) return;
+    if (ref.read(worldMapProvider).waypoints.isNotEmpty) return;
+    _showAddWaypointDialog(
+      0,
+      ref.read(worldMapProvider.notifier),
+      Theme.of(context).extension<DmToolColors>()!,
+    );
+  }
+
   // -------------------------------------------------------------------------
   // Toolbar
   // -------------------------------------------------------------------------
+
+  /// Kitap ve Vitrin: harita ekranı doldurur, araçlar üstünde durur.
+  List<Widget> _styledTools(
+    DmToolColors palette,
+    WorldMapNotifier notifier,
+    EdgeInsets inset,
+  ) {
+    final l10n = L10n.of(context)!;
+    return [
+      Consumer(
+        builder: (context, ref, _) {
+          final empty = ref.watch(
+            worldMapProvider.select(
+              (s) => s.imagePath.isEmpty && s.pins.isEmpty,
+            ),
+          );
+          if (!empty) return const SizedBox.shrink();
+          return Positioned.fill(
+            child: CanvasEmpty(
+              icon: Icons.map_outlined,
+              text: l10n.mapEmptyStyled,
+              action: StyledBigButton(
+                icon: Icons.add_photo_alternate_outlined,
+                label: l10n.mapLoadMap,
+                onTap: () => notifier.pickMapImage(this.context),
+              ),
+            ),
+          );
+        },
+      ),
+      Consumer(
+        builder: (context, ref, _) => !ref.watch(
+              worldMapProvider.select((s) => s.isLinkMode),
+            )
+            ? const SizedBox.shrink()
+            : Positioned(
+                top: inset.top,
+                left: inset.left,
+                right: inset.right,
+                child: Center(child: CanvasNote(l10n.mapLinkModeHint)),
+              ),
+      ),
+      Positioned(
+        right: inset.right,
+        bottom: inset.bottom,
+        child: CanvasToolColumn(
+          children: [
+            CanvasButton(
+              icon: Icons.layers_outlined,
+              tooltip: l10n.mapLayers,
+              onTap: () => showCanvasSheet(
+                context,
+                builder: (_) => _layersSheet(palette, notifier),
+              ),
+            ),
+            // Dokunmatikte sağ tık yok: kart listeden eklenir.
+            if (Platform.isAndroid || Platform.isIOS)
+              CanvasButton(
+                icon: Icons.add_location_alt_outlined,
+                tooltip: l10n.mapTakePin,
+                onTap: () => _showEntityPickerForMap(
+                  notifier.viewportCenterCanvas,
+                  notifier,
+                ),
+              ),
+            CanvasButton(
+              icon: Icons.center_focus_strong,
+              tooltip: l10n.mindMapCenterView,
+              onTap: notifier.resetView,
+            ),
+            CanvasButton(
+              icon: Icons.add,
+              tooltip: l10n.zoomIn,
+              onTap: () => notifier.zoomAtPoint(const Offset(0, 0), -1),
+            ),
+            CanvasButton(
+              icon: Icons.remove,
+              tooltip: l10n.zoomOut,
+              onTap: () => notifier.zoomAtPoint(const Offset(0, 0), 1),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  Widget _layersSheet(DmToolColors palette, WorldMapNotifier notifier) {
+    final l10n = L10n.of(context)!;
+    return Consumer(
+      builder: (context, ref, _) {
+        final s = ref.watch(worldMapProvider);
+        final types = <String>{for (final p in s.pins) p.pinType}.toList()
+          ..sort();
+        final schema = ref.read(worldSchemaProvider);
+        final touch = Platform.isAndroid || Platform.isIOS;
+        void then(VoidCallback f) {
+          Navigator.pop(context);
+          f();
+        }
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            StyledTitle(l10n.mapLayers, size: 26),
+            const SizedBox(height: 8),
+            SwitchLine(
+              label: l10n.mapPins,
+              value: s.showMapPins,
+              onChanged: (_) => notifier.toggleMapPinsVisibility(),
+            ),
+            if (s.showMapPins && types.length > 1)
+              for (final t in types)
+                Padding(
+                  padding: const EdgeInsets.only(left: 18),
+                  child: SwitchLine(
+                    label: _pinTypeName(context, schema, t),
+                    dot: _pinTypeColor(schema, t, palette),
+                    value: !s.hiddenPinTypes.contains(t),
+                    onChanged: (_) => notifier.togglePinTypeVisibility(t),
+                  ),
+                ),
+            SwitchLine(
+              label: l10n.mapTimeline,
+              value: s.showTimeline,
+              onChanged: (_) => notifier.toggleTimelineVisibility(),
+            ),
+            const SizedBox(height: 12),
+            StyledCaption(l10n.mapPinSize, strong: true),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (size, label) in [
+                  (PinSize.small, l10n.mapSizeSmall),
+                  (PinSize.medium, l10n.mapSizeMedium),
+                  (PinSize.large, l10n.mapSizeLarge),
+                ])
+                  ChoicePill(
+                    label,
+                    on: s.pinSize == size,
+                    onTap: () {
+                      while (ref.read(worldMapProvider).pinSize != size) {
+                        notifier.cyclePinSize();
+                      }
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: StyledSoftButton(
+                    icon: Icons.map_outlined,
+                    label: s.imagePath.isEmpty
+                        ? l10n.mapLoadMap
+                        : l10n.mapChangeImage,
+                    onTap: () => then(
+                      () => notifier.pickMapImage(this.context),
+                    ),
+                  ),
+                ),
+                // Oyuncu yansıtamaz.
+                if (ref.watch(currentWorldRoleProvider).valueOrNull !=
+                    WorldRole.player) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: StyledSoftButton(
+                      icon: Icons.cast,
+                      label: l10n.btnProject,
+                      onTap: () => then(() => _projectMap(palette)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 14),
+            StyledCaption(
+              touch ? l10n.mapHintTouch : l10n.mapHintMouse,
+              maxLines: 3,
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   Widget _buildToolbar(
     DmToolColors palette,
@@ -933,6 +1138,8 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
   }
 
   Widget _buildEmptyMapPlaceholder(DmToolColors palette) {
+    // Kitap ve Vitrin bunu haritanın üstünde, düğmesiyle söyler.
+    if (palette.isStyled) return const SizedBox(width: 800, height: 600);
     return SizedBox(
       width: 800,
       height: 600,
@@ -2442,13 +2649,8 @@ class _PinCategoryDropdown extends StatelessWidget {
       itemBuilder: (_) => pinTypes.map((type) {
         final visible = !hiddenPinTypes.contains(type);
         // Resolve category name and color from schema.
-        final cat = schema.categories.where((c) => c.slug == type).firstOrNull;
-        final label = cat != null
-            ? srdText(context, ContentTranslator.schemaScope, cat.name)
-            : type[0].toUpperCase() + type.substring(1);
-        final color = cat != null && cat.color.isNotEmpty
-            ? _parseHexColor(cat.color)
-            : _pinColor(type, palette);
+        final label = _pinTypeName(context, schema, type);
+        final color = _pinTypeColor(schema, type, palette);
         return PopupMenuItem<String>(
           value: type,
           padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -2508,6 +2710,20 @@ class _PinCategoryDropdown extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+String _pinTypeName(BuildContext context, WorldSchema schema, String type) {
+  final cat = schema.categories.where((c) => c.slug == type).firstOrNull;
+  return cat != null
+      ? srdText(context, ContentTranslator.schemaScope, cat.name)
+      : type[0].toUpperCase() + type.substring(1);
+}
+
+Color _pinTypeColor(WorldSchema schema, String type, DmToolColors palette) {
+  final cat = schema.categories.where((c) => c.slug == type).firstOrNull;
+  return cat != null && cat.color.isNotEmpty
+      ? _parseHexColor(cat.color)
+      : _pinColor(type, palette);
+}
 
 Color _pinColor(String pinType, DmToolColors palette) {
   return switch (pinType) {

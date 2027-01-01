@@ -2899,7 +2899,7 @@
   "battleNow": "Şimdi oynuyor",
   "battleRoll": "Öncelik at",
   "battleHp": "Can",
-  "battleOpenCard": "Sayfasını aç",
+  "battleOpenCard": "Sayfası",
   "battleInitiative": "Öncelik",
   "battleRemove": "Savaştan çıkar",
   "battleLog": "Ne oldu",
@@ -3001,5 +3001,17 @@
   "charsNoneInWorldDm": "Bu dünyada henüz karakter yok. Oyuncularla paylaşmak için bir tane oluştur.",
   "charsOpenWorld": "Karakterlerini görmek için bir dünya aç.",
   "soundpadNoMusic": "Müzik yok",
-  "packageSettings": "Paket ayarları"
+  "packageSettings": "Paket ayarları",
+  "mapLayers": "Neler görünsün",
+  "mapPinSize": "İşaret boyu",
+  "mapHintTouch": "İşaret koymak için haritaya basılı tut.",
+  "mapHintMouse": "İşaret koymak için haritaya sağ tıkla. Sürükleyince kayar, tekerlekle yakınlaşır.",
+  "mapEmptyStyled": "Henüz harita yok. Bir görsel seç, üstüne mekânları, kişileri ve olayları yerleştir.",
+  "mapSizeSmall": "Küçük",
+  "mapSizeMedium": "Orta",
+  "mapSizeLarge": "Büyük",
+  "mapTakePin": "Haritaya kart ekle",
+  "mindMapEmpty": "Boş bir masa. Aklındakini yaz, kişileri ve mekânları birbirine bağla.",
+  "mindMapEmptyEdit": "Önce üstteki kalemle düzenlemeyi aç.",
+  "mapChangeImage": "Haritayı değiştir"
 }

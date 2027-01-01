@@ -704,19 +704,38 @@ ThemeData buildThemeData(
     ),
 
     // Switch
-    switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected)
-            ? palette.tabIndicator
-            : palette.tabText.withValues(alpha: 0.6),
-      ),
-      trackColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected)
-            ? palette.tabIndicator.withValues(alpha: 0.4)
-            : palette.sidebarDivider,
-      ),
-      trackOutlineColor: WidgetStatePropertyAll(palette.sidebarDivider),
-    ),
+    switchTheme: classic
+        ? SwitchThemeData(
+          thumbColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected)
+                ? palette.tabIndicator
+                : palette.tabText.withValues(alpha: 0.6),
+          ),
+          trackColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected)
+                ? palette.tabIndicator.withValues(alpha: 0.4)
+                : palette.sidebarDivider,
+          ),
+          trackOutlineColor: WidgetStatePropertyAll(palette.sidebarDivider),
+        )
+        : SwitchThemeData(
+            thumbColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.selected)
+                  ? inkOn(palette.accentInk)
+                  : palette.tabText,
+            ),
+            trackColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.selected)
+                  ? palette.accentInk
+                  : Colors.transparent,
+            ),
+            trackOutlineColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.selected)
+                  ? palette.accentInk
+                  : palette.tabText.withValues(alpha: 0.7),
+            ),
+            trackOutlineWidth: const WidgetStatePropertyAll(1.5),
+          ),
 
     // BottomSheet (mobile battlemap toolbar vs.)
     bottomSheetTheme: BottomSheetThemeData(
