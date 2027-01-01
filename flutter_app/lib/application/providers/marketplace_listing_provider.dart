@@ -122,6 +122,8 @@ class MarketplaceListingNotifier extends StateNotifier<AsyncValue<void>> {
     List<String> tags = const [],
     String? changelog,
     String contentRating = 'all',
+    // true: mağazaya koymadan, yalnız paylaşım linki için snapshot.
+    bool unlisted = false,
   }) async {
     // Publishing needs an account. That is enforced authoritatively by the
     // `publish_listing_snapshot` RPC and the `auth.uid() = owner_id` RLS
@@ -193,19 +195,34 @@ class MarketplaceListingNotifier extends StateNotifier<AsyncValue<void>> {
         payload: payload,
         coverImageB64: coverB64,
         templateName: summary?['template'] as String?,
-        contentSummary: summary,
+        contentSummary: unlisted
+            ? {...?summary, 'unlisted': true, 'local_id': localId}
+            : summary,
         contentRating: contentRating,
       );
 
-      await _ref.read(marketplaceLinksLocalDsProvider).addOwnedListingId(
-            itemType: itemType,
-            localId: localId,
-            listingId: listing.id,
-          );
-      _ref.invalidate(
-        ownedSnapshotsProvider((itemType: itemType, localId: localId)),
-      );
+      // Sunucu gizlemediyse (eski RPC yoluna düşüldüyse) herkese açık
+      // kalmasın.
+      if (unlisted && !listing.unlisted) {
+        await remote.deleteListing(
+          listingId: listing.id,
+          payloadPath: listing.payloadPath,
+        );
+        throw StateError('link-only publish is not available');
+      }
+
+      if (!unlisted) {
+        await _ref.read(marketplaceLinksLocalDsProvider).addOwnedListingId(
+              itemType: itemType,
+              localId: localId,
+              listingId: listing.id,
+            );
+        _ref.invalidate(
+          ownedSnapshotsProvider((itemType: itemType, localId: localId)),
+        );
+      }
       await _moveShareLink(itemType, localId, listing.id);
+      await _dropUnlisted(localId, keep: listing.id);
 
       state = const AsyncValue.data(null);
       return listing;
@@ -259,6 +276,23 @@ class MarketplaceListingNotifier extends StateNotifier<AsyncValue<void>> {
       debugPrint('deleteListing error: $e\n$st');
       state = AsyncValue.error(e, st);
       rethrow;
+    }
+  }
+
+  /// Linkin artık göstermediği eski "yalnız link" snapshot'ları yer tutmasın.
+  /// Best-effort.
+  Future<void> _dropUnlisted(String localId, {required String keep}) async {
+    try {
+      final remote = _ref.read(marketplaceListingsRemoteDsProvider);
+      for (final old in await remote.listOwnUnlisted(localId)) {
+        if (old.id == keep) continue;
+        await remote.deleteListing(
+          listingId: old.id,
+          payloadPath: old.payloadPath,
+        );
+      }
+    } catch (e) {
+      debugPrint('old link snapshot cleanup failed: $e');
     }
   }
 

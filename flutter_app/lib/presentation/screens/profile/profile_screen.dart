@@ -583,15 +583,33 @@ class _UserItemsTab extends ConsumerWidget {
                 constraints: const BoxConstraints(maxWidth: 540),
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: MarketplaceListingTile(
-                    listing: items[i],
-                    onTap: () => MarketplacePreviewDialog.show(
-                      context,
-                      listing: items[i],
-                    ),
-                    onDelete: isMe
-                        ? () => _confirmAndDeleteListing(context, ref, items[i])
-                        : null,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Yalnız sahibi görür; silmek linki kapatır.
+                      if (items[i].unlisted)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text(
+                            L10n.of(context)!.shareLinkOnlyBadge,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: palette.sidebarLabelSecondary,
+                            ),
+                          ),
+                        ),
+                      MarketplaceListingTile(
+                        listing: items[i],
+                        onTap: () => MarketplacePreviewDialog.show(
+                          context,
+                          listing: items[i],
+                        ),
+                        onDelete: isMe
+                            ? () =>
+                                _confirmAndDeleteListing(context, ref, items[i])
+                            : null,
+                      ),
+                    ],
                   ),
                 ),
               ),
