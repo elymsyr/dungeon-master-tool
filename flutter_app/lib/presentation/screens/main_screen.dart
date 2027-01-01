@@ -1499,21 +1499,27 @@ class _MobileBottomTabBar extends StatelessWidget {
     return StyledNavBar(
       child: SizedBox(
         height: 64,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final i in physicalOrder)
-                _TabItem(
-                  icon: tabIcons[i],
-                  label: tabLabels[i],
-                  active: i == selectedPhysicalIndex,
-                  onTap: () => onSelect(i),
-                  palette: palette,
-                ),
-            ],
+        // Five tabs fill the bar exactly; the rest are a swipe away.
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final i in physicalOrder)
+                  SizedBox(
+                    width: (constraints.maxWidth - 8) / 5,
+                    child: _TabItem(
+                      icon: tabIcons[i],
+                      label: tabLabels[i],
+                      active: i == selectedPhysicalIndex,
+                      onTap: () => onSelect(i),
+                      palette: palette,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1541,9 +1547,7 @@ class _TabItem extends StatelessWidget {
     return StyledNavItem(
       selected: active,
       onTap: onTap,
-      builder: (color) => SizedBox(
-        // Five of these have to fit the floating bar of a 393 px phone.
-        width: 68,
+      builder: (color) => SizedBox.expand(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Column(

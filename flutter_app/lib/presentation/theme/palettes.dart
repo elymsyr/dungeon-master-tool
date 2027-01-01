@@ -652,7 +652,8 @@ ThemeData buildThemeData(
       ),
       checkColor: WidgetStatePropertyAll(palette.primaryBtnText),
       side: BorderSide(color: palette.tabText.withValues(alpha: 0.5)),
-      shape: RoundedRectangleBorder(borderRadius: palette.br),
+      // Rounder than this and a checkbox reads as a radio button.
+      shape: RoundedRectangleBorder(borderRadius: palette.r(2)),
     ),
 
     // Switch

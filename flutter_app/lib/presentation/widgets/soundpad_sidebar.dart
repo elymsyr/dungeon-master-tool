@@ -220,6 +220,8 @@ class _ThemeSelector extends StatelessWidget {
         labelText: l10n.soundpadSelectTheme,
         labelStyle: TextStyle(fontSize: 13, color: palette.tabText),
         isDense: true,
+        // Outlined with a floating label: a fill would show only half of it.
+        filled: false,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         border: OutlineInputBorder(borderRadius: palette.br),
