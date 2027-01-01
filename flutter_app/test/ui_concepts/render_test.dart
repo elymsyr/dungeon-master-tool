@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'book.dart';
 import 'data.dart';
+import 'edit.dart';
 import 'fields.dart';
 import 'gallery.dart';
 import 'goblin.dart';
@@ -128,5 +129,50 @@ void main() {
         File('$shots/$key.png').writeAsBytesSync(png!.buffer.asUint8List());
       });
     });
+  }
+
+  // Edit mode and the template editor. `null` height = as tall as the page.
+  final more = <String, (double?, Widget Function(Skin, String))>{
+    'edit': (null, (s, n) => EditCard(s, n)),
+    'tpl-1': (844, (s, _) => TemplateLayout(s)),
+    'tpl-2': (844, (s, _) => TemplatePicker(s)),
+    'tpl-3': (844, (s, _) => TemplateTableSettings(s)),
+  };
+  for (final (id, skin) in [
+    ('a', () => Skin.book(bookThemes.first)),
+    ('c', () => Skin.gallery(galleryThemes.first)),
+  ]) {
+    for (final MapEntry(:key, :value) in more.entries) {
+      testWidgets('$key-$id', (t) async {
+        final (height, build) = value;
+        await t.runAsync(_fonts);
+        t.view.physicalSize = Size(780, (height ?? 6000) * 2);
+        t.view.devicePixelRatio = 2;
+        addTearDown(t.view.reset);
+        await t.pumpWidget(const MaterialApp(home: SizedBox()));
+        final context = t.element(find.byType(SizedBox).first);
+        await t.runAsync(() async {
+          for (final name in images) {
+            await precacheImage(art(name), context);
+          }
+        });
+        final boundary = GlobalKey();
+        final screen = RepaintBoundary(
+            key: boundary, child: build(skin(), id == 'a' ? 'A1' : 'C1'));
+        await t.pumpWidget(MaterialApp(
+          debugShowCheckedModeBanner: false,
+          home: Material(
+              child: height == null ? SingleChildScrollView(child: screen) : screen),
+        ));
+        await t.pumpAndSettle();
+        await t.runAsync(() async {
+          final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          final image = await render.toImage(pixelRatio: 2);
+          final png = await image.toByteData(format: ui.ImageByteFormat.png);
+          Directory(shots).createSync(recursive: true);
+          File('$shots/$key-$id.png').writeAsBytesSync(png!.buffer.asUint8List());
+        });
+      });
+    }
   }
 }
