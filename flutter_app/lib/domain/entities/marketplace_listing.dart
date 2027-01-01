@@ -24,6 +24,7 @@ class MarketplaceListing {
     this.templateName,
     this.contentSummary,
     this.contentRating = 'all',
+    this.unlisted = false,
   });
 
   final String id;
@@ -67,6 +68,9 @@ class MarketplaceListing {
   /// 'mature' = contains adult themes (18+).
   final String contentRating;
 
+  /// Yalnız linkle paylaşılan snapshot (migration 134): mağazada görünmez.
+  final bool unlisted;
+
   MarketplaceListing copyWith({
     int? downloadCount,
     String? ownerUsername,
@@ -90,6 +94,7 @@ class MarketplaceListing {
       templateName: templateName,
       contentSummary: contentSummary,
       contentRating: contentRating,
+      unlisted: unlisted,
     );
   }
 }

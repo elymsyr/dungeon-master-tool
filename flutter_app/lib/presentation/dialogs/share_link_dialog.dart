@@ -1,15 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../application/providers/account_gate.dart';
+import '../../application/providers/online_worlds_provider.dart';
 import '../../application/providers/marketplace_listing_provider.dart';
 import '../../core/config/share_link.dart';
 import '../../core/utils/error_format.dart';
+import '../../domain/entities/marketplace_listing.dart';
 import '../l10n/app_localizations.dart';
-import 'publish_snapshot_dialog.dart';
 
-/// Item'ın sabit linkini verir; henüz yayında değilse önce yayınlatır.
+/// Item'ın sabit linkini verir. Mağazada yayında olmalı; yayında olmayan ama
+/// online olan dünya için mağazada görünmeyen bir snapshot yüklenir. Offline
+/// dünya link alamaz (.dmtz ile paylaşılır).
 Future<void> shareItemLink(
   BuildContext context,
   WidgetRef ref, {
@@ -31,14 +36,16 @@ Future<void> shareItemLink(
     );
     if (!context.mounted) return;
     // Liste en yeniden eskiye.
-    final listing =
-        owned.firstOrNull ??
-        await showPublishSnapshotDialog(
-          context: context,
-          itemType: itemType,
-          localId: localId,
-          defaultTitle: title,
-        );
+    var listing = owned.firstOrNull;
+    if (listing == null) {
+      final online = itemType == 'world' &&
+          ref.read(onlineWorldIdsProvider).contains(localId);
+      if (!online) {
+        await _showNeedsPublish(context, isWorld: itemType == 'world');
+        return;
+      }
+      listing = await _publishForLink(context, ref, localId, title);
+    }
     if (listing == null || !context.mounted) return;
     final code = await ref
         .read(marketplaceListingsRemoteDsProvider)
@@ -53,6 +60,72 @@ Future<void> shareItemLink(
     messenger.showSnackBar(
       SnackBar(content: Text(l10n.marketplaceErrorPrefix(formatError(e)))),
     );
+  }
+}
+
+Future<void> _showNeedsPublish(BuildContext context, {required bool isWorld}) {
+  final l10n = L10n.of(context)!;
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(l10n.shareLinkTitle),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Text(
+          isWorld ? l10n.shareLinkNeedsOnline : l10n.shareLinkNeedsPublish,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: Text(l10n.btnClose),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Online dünyanın güncel halini "yalnız link" olarak yükler; sürerken
+/// kapatılamayan bir bekleme penceresi gösterir.
+Future<MarketplaceListing?> _publishForLink(
+  BuildContext context,
+  WidgetRef ref,
+  String localId,
+  String title,
+) async {
+  final l10n = L10n.of(context)!;
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final notifier = ref.read(marketplaceListingNotifierProvider.notifier);
+  final wait = DialogRoute<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => PopScope(
+      canPop: false,
+      child: AlertDialog(
+        content: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox.square(
+              dimension: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            ),
+            const SizedBox(width: 16),
+            Flexible(child: Text(l10n.shareLinkPreparing)),
+          ],
+        ),
+      ),
+    ),
+  );
+  unawaited(navigator.push(wait));
+  try {
+    return await notifier.publishSnapshot(
+      itemType: 'world',
+      localId: localId,
+      title: title,
+      unlisted: true,
+    );
+  } finally {
+    navigator.removeRoute(wait);
   }
 }
 

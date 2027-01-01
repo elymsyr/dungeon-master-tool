@@ -175,7 +175,9 @@ class MarketplaceListingsRemoteDataSource {
   }) async {
     var query = _client
         .from(_table)
-        .select('*, profiles!marketplace_listings_owner_id_fkey(username)');
+        .select('*, profiles!marketplace_listings_owner_id_fkey(username)')
+        // RLS başkasınınkileri zaten gizler; bu kendi link snapshot'ların için.
+        .eq('unlisted', false);
     if (itemType != null) query = query.eq('item_type', itemType);
     if (language != null && language.isNotEmpty) query = query.eq('language', language);
     if (tag != null && tag.isNotEmpty) query = query.contains('tags', [tag]);
@@ -226,12 +228,31 @@ class MarketplaceListingsRemoteDataSource {
         'p_create': create,
       }) as String?;
 
-  /// Paylaşım kodunun gösterdiği listing id'si; link ölüyse null.
-  Future<String?> resolveShareLink(String code) async {
+  /// Paylaşım kodunun gösterdiği listing; link ölüyse null. "Yalnız link"
+  /// snapshot'ları tabloda görünmediği için satır da RPC'den gelir.
+  Future<MarketplaceListing?> fetchSharedListing(String code) async {
+    final params = {'p_code': code};
     final rows =
-        await _client.rpc('resolve_share_link', params: {'p_code': code});
-    final list = rows as List;
-    return list.isEmpty ? null : (list.first as Map)['listing_id'] as String?;
+        await _client.rpc('get_shared_listing', params: params) as List;
+    if (rows.isEmpty) return null;
+    final info =
+        await _client.rpc('resolve_share_link', params: params) as List;
+    final listing = _rowToListing((rows.first as Map).cast<String, dynamic>());
+    return listing.copyWith(
+      ownerUsername:
+          info.isEmpty ? null : (info.first as Map)['owner_username'] as String?,
+    );
+  }
+
+  /// [localId] için kendi "yalnız link" snapshot'ların.
+  Future<List<MarketplaceListing>> listOwnUnlisted(String localId) async {
+    final rows = await _client
+        .from(_table)
+        .select()
+        .eq('owner_id', _userId)
+        .eq('unlisted', true)
+        .eq('content_summary->>local_id', localId);
+    return rows.map(_rowToListing).toList();
   }
 
   /// Single listing fetch (preview dialog open from a deep link, etc).
@@ -266,6 +287,7 @@ class MarketplaceListingsRemoteDataSource {
       templateName: row['template_name'] as String?,
       contentSummary: (row['content_summary'] as Map?)?.cast<String, dynamic>(),
       contentRating: row['content_rating'] as String? ?? 'all',
+      unlisted: row['unlisted'] as bool? ?? false,
     );
   }
 

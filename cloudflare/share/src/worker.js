@@ -23,6 +23,7 @@ const TEXT = {
   en: {
     open: 'Open in Behind Goblin',
     about: 'What is Behind Goblin?',
+    addWorld: 'Add this world',
     get: 'Download the app',
     hint: "Don't have the app yet? Install it, then tap this link again.",
     goneTitle: 'This link is no longer available',
@@ -35,6 +36,7 @@ const TEXT = {
   tr: {
     open: "Behind Goblin'de aç",
     about: 'Behind Goblin nedir?',
+    addWorld: 'Bu dünyayı kendine ekle',
     get: 'Uygulamayı indir',
     hint: 'Uygulama yüklü değil mi? Kurduktan sonra bu linke tekrar dokun.',
     goneTitle: 'Bu link artık kullanılamıyor',
@@ -222,7 +224,9 @@ export default {
       description: item.description ?? '',
       image,
       kicker: `${kind}${by}${item.content_rating === 'mature' ? ' · 18+' : ''}`,
-      actions: `<a class="btn primary" href="${APP_SCHEME}://w/${code}">${t.open.replace('Behind Goblin', '<span lang="en">$&</span>')}</a>
+      actions: `<a class="btn primary" href="${APP_SCHEME}://w/${code}">${item.item_type === 'world'
+        ? t.addWorld
+        : t.open.replace('Behind Goblin', '<span lang="en">$&</span>')}</a>
 <a class="btn" href="${DOWNLOAD_URL}">${t.get}</a>
 <p class="hint">${t.hint}</p>`,
     });
