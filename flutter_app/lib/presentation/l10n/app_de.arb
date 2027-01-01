@@ -1894,7 +1894,6 @@
   "bmCoordinates": "Koordinaten",
   "bmTabView": "Ansicht",
   "bmOpenMapImage": "Kartenbild öffnen",
-  "bmNoMapTitle": "Noch keine Karte",
   "bmFreeMap": "Leere Karte",
   "bmFreeMapColor": "Kartenfarbe",
   "bmImageFormats": "PNG, JPG, WEBP, UVTT (.dd2vtt, .uvtt, .df2vtt)",
@@ -2786,12 +2785,15 @@
   "soundpadMute": "Stumm",
   "soundpadUnmute": "Ton an",
   "bmSaveBattle": "Kampf speichern",
-  "bmLoadBattle": "Kampf laden",
   "bmBattleName": "Name des Kampfes",
   "bmBattleSaved": "Kampf gespeichert: {name}",
-  "bmNoSavedBattles": "In dieser Welt gibt es noch keine gespeicherten Kämpfe. Richte eine Karte ein und wähle Kampf speichern.",
   "bmReplaceBattle": "Ein Kampf namens \"{name}\" ist bereits gespeichert. Ersetzen?",
   "bmReplace": "Ersetzen",
   "bmDeleteBattle": "Gespeicherten Kampf \"{name}\" löschen?",
-  "bmBattleTokens": "{count, plural, =0{Keine Token} =1{1 Token} other{{count} Token}}"
+  "bmBattleTokens": "{count, plural, =0{Keine Token} =1{1 Token} other{{count} Token}}",
+  "bmLoadBattleMap": "Battlemap laden",
+  "bmCloseBattle": "Battlemap schließen",
+  "bmCloseUnsaved": "Dieser Kampf hat ungespeicherte Änderungen. Vor dem Schließen speichern?",
+  "bmCloseDiscard": "Ohne Speichern schließen",
+  "bmNoSavedBattles": "Gespeicherte Kämpfe dieser Welt erscheinen hier."
 }

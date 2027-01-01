@@ -26,6 +26,7 @@ import '../../dialogs/entity_selector_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/battle_map/battle_map_controls.dart';
+import '../../widgets/battle_map/saved_battles.dart';
 import '../../widgets/battle_map/battle_map_style.dart';
 import '../../widgets/condition_badge.dart';
 import '../../widgets/hp_bar.dart';
@@ -274,6 +275,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   void _onCombatAction(String action) {
     switch (action) {
       case 'quick_add': _showQuickAddDialog();
+      case 'save_battle' || 'close_battle':
+        final id = ref.read(combatProvider).activeEncounter?.id;
+        if (id == null) return;
+        unawaited(action == 'save_battle'
+            ? showSaveBattleDialog(context, ref, id)
+            : closeBattleMap(context, ref, id));
       case 'add': _showAddDialog();
       case 'add_players': _showAddPlayersDialog();
       case 'reset_init': _promptResetInitiative();
@@ -364,6 +371,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         style: compact ? compactIcon : null,
         onSelected: _onCombatAction,
         itemBuilder: (_) => [
+          PopupMenuItem(value: 'save_battle', child: _popupItem(Icons.bookmark_add_outlined, l10n.bmSaveBattle, palette.tabActiveText)),
+          PopupMenuItem(value: 'close_battle', child: _popupItem(Icons.close, l10n.bmCloseBattle, palette.dangerBtnBg, labelColor: palette.dangerBtnBg)),
+          const PopupMenuDivider(),
           PopupMenuItem(value: 'reset_init', child: _popupItem(Icons.replay, l10n.sessionResetInitiative, palette.primaryBtnBg)),
           const PopupMenuDivider(),
           PopupMenuItem(value: 'clear_all', child: _popupItem(Icons.delete_sweep, l10n.sessionClearAll, palette.dangerBtnBg)),
@@ -522,12 +532,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     );
   }
 
-  Widget _popupItem(IconData icon, String label, Color iconColor) {
+  Widget _popupItem(IconData icon, String label, Color iconColor, {Color? labelColor}) {
     return Row(
       children: [
         Icon(icon, size: 18, color: iconColor),
         const SizedBox(width: 10),
-        Text(label, style: const TextStyle(fontSize: 13)),
+        Text(label, style: TextStyle(fontSize: 13, color: labelColor)),
       ],
     );
   }

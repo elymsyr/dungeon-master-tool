@@ -1894,7 +1894,6 @@
   "bmCoordinates": "Koordinatlar",
   "bmTabView": "Görünüm",
   "bmOpenMapImage": "Harita Görseli Aç",
-  "bmNoMapTitle": "Henüz harita yok",
   "bmFreeMap": "Boş harita",
   "bmFreeMapColor": "Harita rengi",
   "bmImageFormats": "PNG, JPG, WEBP, UVTT (.dd2vtt, .uvtt, .df2vtt)",
@@ -2786,12 +2785,15 @@
   "soundpadMute": "Sessize al",
   "soundpadUnmute": "Sesi aç",
   "bmSaveBattle": "Savaşı kaydet",
-  "bmLoadBattle": "Savaş yükle",
   "bmBattleName": "Savaşın adı",
   "bmBattleSaved": "Savaş kaydedildi: {name}",
-  "bmNoSavedBattles": "Bu dünyada henüz kayıtlı savaş yok. Haritayı kur ve Savaşı kaydet'i seç.",
   "bmReplaceBattle": "\"{name}\" adında bir savaş zaten kayıtlı. Üstüne yazılsın mı?",
   "bmReplace": "Üstüne yaz",
   "bmDeleteBattle": "\"{name}\" adlı kayıtlı savaş silinsin mi?",
-  "bmBattleTokens": "{count, plural, =0{Token yok} other{{count} token}}"
+  "bmBattleTokens": "{count, plural, =0{Token yok} other{{count} token}}",
+  "bmLoadBattleMap": "Battle map yükle",
+  "bmCloseBattle": "Battle map'i kapat",
+  "bmCloseUnsaved": "Bu savaşta kaydedilmemiş değişiklikler var. Kapatmadan kaydedilsin mi?",
+  "bmCloseDiscard": "Kaydetmeden kapat",
+  "bmNoSavedBattles": "Bu dünyanın kayıtlı savaşları burada görünür."
 }

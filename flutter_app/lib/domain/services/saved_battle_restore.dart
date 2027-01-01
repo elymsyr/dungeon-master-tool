@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../entities/session.dart';
 
 /// True when [e] has nothing worth keeping, so a loaded battle can take its
@@ -44,4 +46,24 @@ String freeEncounterName(String wanted, Iterable<String> taken) {
     name = '$wanted ($n)';
   }
   return name;
+}
+
+/// [e] without its ids and name, as comparable text: two encounters with the
+/// same signature hold the same battle.
+String battleSignature(Encounter e) {
+  var n = 0;
+  final plain = copyEncounter(e, id: '', name: '', newId: () => '${n++}');
+  Object? sorted(Object? v) {
+    if (v is Map) {
+      return {
+        for (final k in v.keys.map((k) => '$k').toList()..sort())
+          // Nothing and an empty text are the same: a map that was only
+          // looked at is not a changed one.
+          if (v[k] != null && v[k] != '') k: sorted(v[k]),
+      };
+    }
+    return v is List ? [for (final i in v) sorted(i)] : v;
+  }
+
+  return jsonEncode(sorted(jsonDecode(jsonEncode(plain.toJson()))));
 }

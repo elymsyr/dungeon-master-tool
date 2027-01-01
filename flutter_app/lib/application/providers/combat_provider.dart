@@ -315,6 +315,41 @@ class CombatNotifier extends StateNotifier<CombatState>
     ]);
   }
 
+  /// True when [encounterId] holds exactly what one of the saved battles
+  /// does, or nothing at all: closing it loses nothing.
+  bool isBattleSaved(String encounterId) {
+    final enc = state.encounters.where((e) => e.id == encounterId).firstOrNull;
+    if (enc == null || isBlankEncounter(enc)) return true;
+    final now = battleSignature(enc);
+    return state.savedBattles.any((b) => battleSignature(b.encounter) == now);
+  }
+
+  /// Clears the table: a blank encounter takes [encounterId]'s place.
+  void closeBattle(String encounterId) {
+    final at = state.encounters.indexWhere((e) => e.id == encounterId);
+    if (!_loaded || at < 0) return;
+    pushUndo(state);
+    final encounters = [...state.encounters];
+    final closed = encounters[at];
+    final others = [
+      for (final e in encounters)
+        if (e.id != encounterId) e.name,
+    ];
+    final blank = Encounter(
+      id: _uuid.v4(),
+      name: freeEncounterName('Encounter ${at + 1}', others),
+    );
+    encounters[at] = blank;
+    state = state.copyWith(
+      encounters: encounters,
+      activeEncounterId: state.activeEncounterId == encounterId
+          ? blank.id
+          : state.activeEncounterId,
+    );
+    _log('Closed battle: ${closed.name}');
+    _saveAndNotify();
+  }
+
   /// Puts a saved battle on the table: in place of the active encounter when
   /// that one is blank, as a new encounter otherwise, so nothing is lost.
   void loadBattle(String battleId) {
@@ -347,21 +382,6 @@ class CombatNotifier extends StateNotifier<CombatState>
     );
     _log('Loaded battle: ${battle.name}');
     _saveAndNotify();
-  }
-
-  void renameBattle(String battleId, String name) {
-    if (!_loaded || name.trim().isEmpty) return;
-    _setSavedBattles([
-      for (final b in state.savedBattles)
-        b.id == battleId
-            ? SavedBattle(
-                id: b.id,
-                name: name.trim(),
-                savedAt: b.savedAt,
-                data: b.data,
-              )
-            : b,
-    ]);
   }
 
   void deleteBattle(String battleId) {
@@ -1189,7 +1209,9 @@ class CombatNotifier extends StateNotifier<CombatState>
     int? tokenSize,
     List<String>? hiddenTokenIds,
   }) {
-    final enc = state.encounters.firstWhere((e) => e.id == encounterId, orElse: () => throw StateError('Encounter not found'));
+    // A write still on its way can outlive a closed or deleted encounter.
+    final enc = state.encounters.where((e) => e.id == encounterId).firstOrNull;
+    if (enc == null) return;
     _updateEncounter(enc.copyWith(
       mapPath: mapPath ?? enc.mapPath,
       tokenPositions: tokenPositions ?? enc.tokenPositions,
@@ -1240,7 +1262,9 @@ class CombatNotifier extends StateNotifier<CombatState>
     String? strokesData,
     String? sceneVectorJson,
   }) {
-    final enc = state.encounters.firstWhere((e) => e.id == encounterId, orElse: () => throw StateError('Encounter not found'));
+    // A write still on its way can outlive a closed or deleted encounter.
+    final enc = state.encounters.where((e) => e.id == encounterId).firstOrNull;
+    if (enc == null) return;
     _updateEncounter(enc.copyWith(
       fogData: fogData,
       annotationData: annotationData,
@@ -1267,7 +1291,9 @@ class CombatNotifier extends StateNotifier<CombatState>
     bool? hideTokenHud,
     bool? gridCoordinates,
   }) {
-    final enc = state.encounters.firstWhere((e) => e.id == encounterId, orElse: () => throw StateError('Encounter not found'));
+    // A write still on its way can outlive a closed or deleted encounter.
+    final enc = state.encounters.where((e) => e.id == encounterId).firstOrNull;
+    if (enc == null) return;
     _updateEncounter(enc.copyWith(
       gridSize: gridSize,
       gridCell: gridCell ?? enc.gridCell,

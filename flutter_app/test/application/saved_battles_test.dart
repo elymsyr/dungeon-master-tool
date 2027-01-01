@@ -107,16 +107,35 @@ void main() {
     n.saveBattle(id, 'ambush');
     n.saveBattle(id, 'Docks');
     expect(_state(n).savedBattles.map((b) => b.name), ['Docks', 'ambush']);
-    n.renameBattle(_state(n).savedBattles.last.id, 'Bridge');
     n.deleteBattle(_state(n).savedBattles.first.id);
 
     final stored = jsonDecode(jsonEncode(data)) as Map<String, dynamic>;
     final reopened = _notifier(stored);
-    expect(_state(reopened).savedBattles.single.name, 'Bridge');
+    expect(_state(reopened).savedBattles.single.name, 'ambush');
     expect(
       _state(reopened).savedBattles.single.encounter.combatants.single.name,
       'Goblin',
     );
+  });
+
+  test('closing clears the table; only unsaved changes count', () {
+    final n = _notifier({});
+    final id = _setUpBattle(n);
+    expect(n.isBattleSaved(id), isFalse);
+    n.saveBattle(id, 'Ambush');
+    expect(n.isBattleSaved(id), isTrue);
+
+    n.closeBattle(id);
+    final blank = _state(n).activeEncounter!;
+    expect(_state(n).encounters, hasLength(1));
+    expect(blank.mapPath, isNull);
+    expect(blank.combatants, isEmpty);
+
+    n.loadBattle(_state(n).savedBattles.single.id);
+    final loaded = _state(n).activeEncounter!;
+    expect(n.isBattleSaved(loaded.id), isTrue, reason: 'nothing changed');
+    n.modifyHp(loaded.combatants.single.id, -1);
+    expect(n.isBattleSaved(loaded.id), isFalse);
   });
 
   test('undo does not take a saved battle back', () {
