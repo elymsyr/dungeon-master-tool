@@ -48,6 +48,8 @@ import '../../widgets/compactable_button.dart';
 import '../../../core/config/supabase_config.dart';
 import '../../widgets/cloud_only_section.dart';
 import '../../widgets/dispose_on_unmount.dart';
+import '../../../application/providers/joined_world_provider.dart';
+import '../../../application/services/joined_world.dart';
 
 class WorldsTab extends ConsumerStatefulWidget {
   const WorldsTab({super.key});
@@ -123,6 +125,9 @@ class _WorldsTabState extends ConsumerState<WorldsTab> {
 
   @override
   Widget build(BuildContext context) {
+    final joined =
+        ref.watch(joinedWorldIdsProvider).valueOrNull ?? const <String>{};
+    final selectedJoined = joined.contains(_selectedWorld?.id);
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final l10n = L10n.of(context)!;
     final campaignInfoList = ref.watch(campaignInfoListProvider);
@@ -388,6 +393,7 @@ class _WorldsTabState extends ConsumerState<WorldsTab> {
                                   ],
                                   onShare: SupabaseConfig.isConfigured &&
                                           !info.isFree &&
+                                          !joined.contains(info.id) &&
                                           role != WorldRole.player
                                       ? () => shareItemLink(
                                             context,
@@ -400,7 +406,8 @@ class _WorldsTabState extends ConsumerState<WorldsTab> {
                                   onSettings: () =>
                                       showWorldSettingsDialog(
                                         context, ref, info.id, info.name,
-                                        readOnly: role == WorldRole.player,
+                                        readOnly: role == WorldRole.player ||
+                                            joined.contains(info.id),
                                       ),
                                   topRightOverlay: isOnlineMember
                                       ? [
@@ -440,15 +447,17 @@ class _WorldsTabState extends ConsumerState<WorldsTab> {
                   ),
                   const SizedBox(width: 8),
                   CompactableButton(
-                    onPressed: _selectedIndex >= 0 ? _copyWorld : null,
+                    onPressed: _selectedIndex >= 0 && !selectedJoined
+                        ? _copyWorld
+                        : null,
                     icon: const Icon(Icons.content_copy, size: 18),
                     label: L10n.of(context)!.charCopyToWorldAction,
                   ),
                   const SizedBox(width: 8),
                   ContentArchiveMenu(
                     type: ContentItemType.world,
-                    selectedId: _selectedWorld?.id,
-                    selectedName: _selectedWorld?.name,
+                    selectedId: selectedJoined ? null : _selectedWorld?.id,
+                    selectedName: selectedJoined ? null : _selectedWorld?.name,
                   ),
                   const SizedBox(width: 8),
                   CompactableButton(
@@ -661,7 +670,10 @@ class _WorldsTabState extends ConsumerState<WorldsTab> {
     final fresh = await ref.refresh(worldRoleProvider(worldId).future);
     if (!mounted) return;
     final role = fresh != WorldRole.none ? fresh : cached ?? WorldRole.none;
-    final isPlayer = role == WorldRole.player;
+    // Çevrimdışıyken rol `none` döner; yerel işaret oyuncuyu yine tanır.
+    final isPlayer = role == WorldRole.player ||
+        (ref.read(joinedWorldIdsProvider).valueOrNull?.contains(worldId) ??
+            false);
 
     // Marketplace listing kontrolü — offline-safe local index okuması.
     // Sadece DM-delete yolunda; player Leave dünyayı silmez, listing'i
@@ -943,6 +955,9 @@ Future<void> showWorldSettingsDialog(
   String worldName, {
   bool readOnly = false,
 }) async {
+  readOnly = readOnly ||
+      await isJoinedWorld(ref.read(appDatabaseProvider), worldId);
+  if (!context.mounted) return;
   final l10n = L10n.of(context)!;
   final palette = Theme.of(context).extension<DmToolColors>()!;
   // Açık dünya/paket/karakter ekranından çağrılabilir — bekleyen yazımlar

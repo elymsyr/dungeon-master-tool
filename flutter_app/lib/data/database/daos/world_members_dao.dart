@@ -23,6 +23,11 @@ class WorldMembersDao extends DatabaseAccessor<AppDatabase>
           .watch()
           .distinct();
 
+  /// Bu cihaza **oyuncu olarak** katıldığım dünyalar.
+  Selectable<String> playerWorldIds() => (select(worldMembers)
+        ..where((t) => t.role.equals('player')))
+      .map((m) => m.worldId);
+
   Future<WorldMember?> get(String worldId, String userId) =>
       (select(worldMembers)
             ..where(

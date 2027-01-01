@@ -30,6 +30,7 @@ import '../pending_write_buffer.dart';
 import '../srd_core_package_bootstrap.dart';
 import 'content_item.dart';
 import 'world_merge.dart';
+import '../joined_world.dart';
 
 /// İçerik aktarımının yerel yarısı: manifest üretimi, item okuma, item
 /// uygulama.
@@ -137,6 +138,12 @@ class ContentCodec {
     MediaFetchProgress? onMediaProgress,
   }) async {
     await _flushPending();
+    // Oyuncu olarak katıldığım dünyanın (ve oradan gelen paketin) içeriği
+    // dışarı verilmez.
+    if (await isNotMineToShare(_db, ref.type.name,
+        ref.type == ContentItemType.world ? ref.id : ref.name)) {
+      return null;
+    }
     final Map<String, dynamic> payload;
     var extras = const <String, dynamic>{};
     switch (ref.type) {

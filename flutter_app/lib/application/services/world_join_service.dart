@@ -10,6 +10,7 @@ import '../../domain/repositories/campaign_repository.dart';
 import 'srd_core_bootstrap.dart';
 import 'srd_core_package_bootstrap.dart';
 import 'world_meta_sync.dart';
+import 'joined_world.dart';
 
 /// "Join with code" akışını koordine eder:
 ///   1. RPC redeem_world_invite → (worldId, worldName, status). İlk seferde
@@ -123,6 +124,9 @@ class WorldJoinService {
         ),
       );
     }
+
+    final uid = supabase.auth.currentUser?.id;
+    if (uid != null) await markJoinedWorld(db, worldId, uid);
 
     if (meta != null) {
       try {
