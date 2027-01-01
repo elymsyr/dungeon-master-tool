@@ -9,6 +9,7 @@ import '../theme/dm_tool_colors.dart';
 import 'perf/image_cache_size.dart';
 import '../l10n/app_localizations.dart';
 import 'srd_text.dart';
+import 'dispose_on_unmount.dart';
 
 class ConditionBadge extends ConsumerWidget {
   final CombatCondition condition;
@@ -189,7 +190,9 @@ class ConditionBadge extends ConsumerWidget {
     final controller = TextEditingController(text: '${condition.duration ?? ''}');
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => DisposeOnUnmount(
+        owned: [controller],
+        child: AlertDialog(
         title: Text(L10n.of(context)!.condEditDuration, style: const TextStyle(fontSize: 14)),
         content: TextField(
           controller: controller,
@@ -211,6 +214,7 @@ class ConditionBadge extends ConsumerWidget {
           ),
         ],
       ),
-    ).whenComplete(controller.dispose);
+      ),
+    );
   }
 }

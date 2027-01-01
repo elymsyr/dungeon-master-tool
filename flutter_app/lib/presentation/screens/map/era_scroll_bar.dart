@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../domain/entities/map_data.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/dispose_on_unmount.dart';
 
 /// Vertical era bar — opens upward from bottom-left.
 /// Start at top, End at bottom. Fixed segment height per era.
@@ -210,7 +211,9 @@ class _EraScrollBarState extends State<EraScrollBar> {
     final ctrl = TextEditingController(text: current);
     showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => DisposeOnUnmount(
+        owned: [ctrl],
+        child: AlertDialog(
         backgroundColor: p.uiFloatingBg,
         title: Text(which == 'start' ? L10n.of(context)!.eraRenameStart : L10n.of(context)!.eraRenameEnd,
             style: TextStyle(fontSize: 14, color: p.uiFloatingText)),
@@ -238,6 +241,7 @@ class _EraScrollBarState extends State<EraScrollBar> {
           ),
         ],
       ),
+      ),
     ).then((newLabel) {
       if (newLabel == null) return;
       if (which == 'start') {
@@ -245,7 +249,7 @@ class _EraScrollBarState extends State<EraScrollBar> {
       } else {
         widget.onRenameBoundary?.call(widget.startLabel, newLabel);
       }
-    }).whenComplete(ctrl.dispose);
+    });
   }
 
   void _showWaypointContextMenu(Offset globalPos, int wpIndex) {

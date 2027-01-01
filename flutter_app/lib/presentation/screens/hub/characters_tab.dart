@@ -36,6 +36,7 @@ import '../../../application/services/content_transfer/content_item.dart';
 import '../../../application/providers/cloud_push_provider.dart';
 import '../../../application/services/cloud_pull_service.dart';
 import '../../../data/database/database_provider.dart';
+import '../../widgets/dispose_on_unmount.dart';
 
 /// View + manage all characters across worlds. Creation also available here;
 /// per-world creation lives in the campaign Characters sidebar.
@@ -638,7 +639,9 @@ class _CharactersTabState extends ConsumerState<CharactersTab> {
     });
     final newName = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => DisposeOnUnmount(
+        owned: [controller, focusNode],
+        child: AlertDialog(
         title: Text(L10n.of(context)!.copyCharacterTitle),
         content: TextField(
           controller: controller,
@@ -657,9 +660,8 @@ class _CharactersTabState extends ConsumerState<CharactersTab> {
           ),
         ],
       ),
+      ),
     );
-    controller.dispose();
-    focusNode.dispose();
     if (newName == null || newName.isEmpty) return;
     if (existingNames.contains(newName)) {
       if (mounted) {

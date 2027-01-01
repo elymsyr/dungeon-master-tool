@@ -16,6 +16,7 @@ import '../../widgets/profile_avatar.dart';
 import '../../widgets/supporter_badge.dart';
 import 'new_chat_picker_screen.dart';
 import 'social_shell.dart';
+import '../../widgets/dispose_on_unmount.dart';
 
 const double _kListMaxWidth = 640;
 
@@ -392,37 +393,36 @@ Future<void> _renameGroupFlow({
   final l10n = L10n.of(context)!;
   final ctrl = TextEditingController(text: conversation.title ?? '');
   final String? newTitle;
-  try {
-    newTitle = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.chatRenameTitle),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          maxLength: 100,
-          decoration: InputDecoration(
-            hintText: l10n.chatRenameHint,
-            counterText: '',
-            border: const OutlineInputBorder(),
-          ),
-          onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
+  newTitle = await showDialog<String>(
+    context: context,
+    builder: (ctx) => DisposeOnUnmount(
+      owned: [ctrl],
+      child: AlertDialog(
+      title: Text(l10n.chatRenameTitle),
+      content: TextField(
+        controller: ctrl,
+        autofocus: true,
+        maxLength: 100,
+        decoration: InputDecoration(
+          hintText: l10n.chatRenameHint,
+          counterText: '',
+          border: const OutlineInputBorder(),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(L10n.of(context)!.btnCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: Text(L10n.of(context)!.btnSave),
-          ),
-        ],
+        onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
       ),
-    );
-  } finally {
-    ctrl.dispose();
-  }
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: Text(L10n.of(context)!.btnCancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+          child: Text(L10n.of(context)!.btnSave),
+        ),
+      ],
+    ),
+    ),
+  );
   if (newTitle == null || newTitle.isEmpty || newTitle == conversation.title) {
     return;
   }
