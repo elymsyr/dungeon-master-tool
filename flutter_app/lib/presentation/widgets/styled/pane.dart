@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/utils/screen_type.dart';
 import '../../theme/dm_tool_colors.dart';
 import 'kit.dart';
 
@@ -12,15 +13,25 @@ class PaneHeader extends StatelessWidget {
   final double margin;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(margin, 12, margin - 6, 4),
-    child: Row(
-      children: [
-        Expanded(child: StyledTitle(title, size: 24)),
-        ?trailing,
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    // A whole page on a phone, a panel at the side elsewhere.
+    final page = isPhone(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(margin, 12, margin - 6, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: StyledTitle(title, size: page ? 30 : 24),
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
 }
 
 /// Someone at the table: a portrait, a name, what they are and what can be

@@ -511,8 +511,8 @@ class _ExportPackagePanelState extends ConsumerState<ExportPackagePanel> {
                     : const Icon(Icons.upload, size: 16),
                 label: Text(_exporting ? 'Exporting…' : 'Export'),
                 style: FilledButton.styleFrom(
-                    backgroundColor: palette.successBtnBg,
-                    foregroundColor: palette.successBtnText),
+                    backgroundColor: palette.isStyled ? palette.primaryFill : palette.successBtnBg,
+                    foregroundColor: palette.isStyled ? palette.onPrimaryFill : palette.successBtnText),
               ),
             ],
           ),

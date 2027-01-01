@@ -1256,8 +1256,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                 icon: const Icon(Icons.add, size: 16),
                 label: Text(quantity > 1 ? l10n.sessionAddWithQuantity(quantity) : l10n.sessionAdd, style: const TextStyle(fontSize: 12)),
                 style: FilledButton.styleFrom(
-                  backgroundColor: palette.successBtnBg,
-                  foregroundColor: palette.successBtnText,
+                  backgroundColor: palette.isStyled ? palette.primaryFill : palette.successBtnBg,
+                  foregroundColor: palette.isStyled ? palette.onPrimaryFill : palette.successBtnText,
                 ),
               ),
             ],

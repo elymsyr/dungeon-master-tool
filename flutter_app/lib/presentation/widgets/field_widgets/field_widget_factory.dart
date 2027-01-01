@@ -912,15 +912,10 @@ class _TextFieldWidgetState extends State<_TextFieldWidget> {
               key: ValueKey('${widget.schema.fieldKey}_text'),
               controller: _controller,
               style: _fieldValueStyle(context),
-              decoration: InputDecoration(
+              decoration: _fieldInput(context).copyWith(
                 hintText: widget.schema.placeholder.isNotEmpty
                     ? widget.schema.placeholder
                     : null,
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 4,
-                  vertical: 4,
-                ),
               ),
               onChanged: (v) => widget.onChanged(v),
             ),

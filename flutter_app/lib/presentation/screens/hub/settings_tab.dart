@@ -387,7 +387,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                 );
               }
             },
-            style: FilledButton.styleFrom(backgroundColor: palette.successBtnBg, foregroundColor: palette.successBtnText),
+            style: FilledButton.styleFrom(backgroundColor: palette.isStyled ? palette.primaryFill : palette.successBtnBg, foregroundColor: palette.isStyled ? palette.onPrimaryFill : palette.successBtnText),
             child: Text(l10n.btnRestore),
           ),
         ],

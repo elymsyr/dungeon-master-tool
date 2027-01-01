@@ -609,8 +609,8 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
               icon: const Icon(Icons.add, size: 16),
               label: Text(l10n.btnCreate),
               style: FilledButton.styleFrom(
-                  backgroundColor: palette.successBtnBg,
-                  foregroundColor: palette.successBtnText),
+                  backgroundColor: palette.isStyled ? palette.primaryFill : palette.successBtnBg,
+                  foregroundColor: palette.isStyled ? palette.onPrimaryFill : palette.successBtnText),
             ),
           ],
         )),
