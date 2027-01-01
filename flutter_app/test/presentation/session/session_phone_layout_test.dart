@@ -5,6 +5,7 @@ import 'package:dungeon_master_tool/application/providers/combat_provider.dart';
 import 'package:dungeon_master_tool/application/services/event_bus.dart';
 import 'package:dungeon_master_tool/core/config/app_paths.dart';
 import 'package:dungeon_master_tool/domain/entities/schema/default_dnd5e_schema.dart';
+import 'package:dungeon_master_tool/presentation/screens/battle_map/battle_map_notifier.dart';
 import 'package:dungeon_master_tool/presentation/l10n/app_localizations.dart';
 import 'package:dungeon_master_tool/presentation/screens/session/session_screen.dart';
 import 'package:dungeon_master_tool/presentation/theme/palettes.dart';
@@ -21,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   AppPaths.dataRoot = '/tmp/session_phone_test';
   AppPaths.worldsDir = '/tmp/session_phone_test/worlds';
+  AppPaths.cacheDir = '/tmp/session_phone_test/cache';
   // Set to a folder to keep screenshots.
   final shots = Platform.environment['SHOTS'];
 
@@ -127,6 +129,23 @@ void main() {
       await shot('more_sheet');
       await t.tapAt(const Offset(20, 20));
       await t.pumpAndSettle();
+
+      // A free map fills the canvas with the chosen colour.
+      await t.tap(find.text('Free map'));
+      // Drawing and writing the picture is real work, one step at a time.
+      for (var i = 0; i < 40; i++) {
+        if (c.read(combatProvider).activeEncounter!.mapPath != null) break;
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await t.pump();
+      }
+      await t.pumpAndSettle();
+      await shot('free_map');
+      final map = c.read(battleMapProvider(
+          c.read(combatProvider).activeEncounter!.id));
+      expect(map.backgroundImage?.width, 2048);
+      expect(c.read(combatProvider).activeEncounter!.mapPath, contains('free_map_'));
+      expect(find.text('No map yet'), findsNothing);
 
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 3));

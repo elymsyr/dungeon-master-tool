@@ -1581,3 +1581,4 @@ Kullanıcı gözlemi: "elle oluşturulan karakterde Resolved Grants alanı hiç 
 - 2027-01-01: Battle Map Universal VTT dosyalarını (.dd2vtt/.uvtt/.df2vtt) açıyor: harita + ızgara. [[uvtt_import]]
 - 2027-01-01 — Soundpad müzikleri (Samurai, Medieval Meditation, Salute) yeniden üretildi; `compose_music.py` artık MuseScore General soundfont kullanıyor, döngüler uzadı. [[world_soundpad]]
 - 2027-01-01 — Telefonda Battle Map: sıra çubuğu 40 px ve tek satıra sığıyor, log varsayılan kapalı, "Images" yerine "Map" alt sayfası, boş haritada açma kartı, More/Map sayfaları temaya uygun kartlar.
+- 2027-01-01 — Battle Map: açılış kartına ve Map menüsüne renk seçmeli Free map; format yazısında UVTT.

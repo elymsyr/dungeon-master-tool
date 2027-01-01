@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -319,7 +321,19 @@ class BattleMapBar extends ConsumerWidget {
       ];
 
       return [
-        _SheetCard(title: l.bmOpenMapImage, children: sources(add: false)),
+        _SheetCard(
+          title: l.bmOpenMapImage,
+          children: [
+            ...sources(add: false),
+            BattleMapFreeRow(
+              notifier: notifier,
+              onTap: () {
+                close();
+                if (context.mounted) unawaited(notifier.applyFreeMap(context));
+              },
+            ),
+          ],
+        ),
         if (hasMap)
           _SheetCard(title: l.bmAddMap, children: sources(add: true)),
         _SheetCard(
@@ -401,6 +415,43 @@ class BattleMapBar extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "Free map" with the colour it will have beside it.
+class BattleMapFreeRow extends StatelessWidget {
+  final BattleMapNotifier notifier;
+  final VoidCallback onTap;
+
+  const BattleMapFreeRow({
+    required this.notifier,
+    required this.onTap,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Theme.of(context).extension<DmToolColors>()!;
+    final l = L10n.of(context)!;
+    return Row(
+      children: [
+        Expanded(
+          child: BattleMapMenuRow(
+            icon: Icons.format_color_fill,
+            label: l.bmFreeMap,
+            onTap: onTap,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: PenColorButton(
+            color: notifier.freeMapColor,
+            palette: palette,
+            tooltip: l.bmFreeMapColor,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -648,6 +699,13 @@ class _MapPanel extends ConsumerWidget {
           icon: Icons.map_outlined,
           label: l.bmOpenMapImage,
           onTap: () => pick(add: false),
+        ),
+        BattleMapFreeRow(
+          notifier: notifier,
+          onTap: () {
+            close();
+            if (outer.mounted) unawaited(notifier.applyFreeMap(outer));
+          },
         ),
         BattleMapMenuRow(
           icon: Icons.add_photo_alternate_outlined,

@@ -127,7 +127,6 @@ Future<void> openBattlemapPicker(
   await (add ? notifier.addMapImage : notifier.applyMapImage)(context, picked);
 }
 
-
 /// [e]'in battlemap alanlarındaki görseller (yerleşikte Location'ın Maps
 /// grubu: `battlemaps` + `map` + `map_per_era`; free'de template ayarı,
 /// DESIGN §14.6). Sıra korunur, tekrar edenler atılır.
