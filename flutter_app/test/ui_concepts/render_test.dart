@@ -33,11 +33,27 @@ Future<void> _fonts() async {
 
 void main() {
   final shots = Platform.environment['SHOTS'] ?? '/tmp/ui_concepts';
-  const screens = <String, Widget>{
-    'a-book-1': BookWorlds(), 'a-book-2': BookMonster(), 'a-book-3': BookCombat(),
-    'b-table-1': TableWorlds(), 'b-table-2': TableMonster(), 'b-table-3': TableCombat(),
-    'c-gallery-1': GalleryWorlds(), 'c-gallery-2': GalleryMonster(), 'c-gallery-3': GalleryCombat(),
-    'd-goblin-1': GoblinWorlds(), 'd-goblin-2': GoblinMonster(), 'd-goblin-3': GoblinCombat(),
+  final screens = <String, Widget Function()>{
+    'b-table-1': () => const TableWorlds(), 'b-table-2': () => const TableMonster(),
+    'b-table-3': () => const TableCombat(),
+    'd-goblin-1': () => const GoblinWorlds(), 'd-goblin-2': () => const GoblinMonster(),
+    'd-goblin-3': () => const GoblinCombat(),
+    for (final (i, t) in bookThemes.indexed)
+      for (final (n, screen) in <Widget Function()>[
+        () => BookWorlds(), () => BookMonster(), () => BookCombat()
+      ].indexed)
+        'a-book-t$i-${n + 1}': () {
+          bookTheme = t;
+          return screen();
+        },
+    for (final (i, t) in galleryThemes.indexed)
+      for (final (n, screen) in <Widget Function()>[
+        () => GalleryWorlds(), () => GalleryMonster(), () => GalleryCombat()
+      ].indexed)
+        'c-gallery-t$i-${n + 1}': () {
+          galleryTheme = t;
+          return screen();
+        },
   };
 
   for (final MapEntry(:key, :value) in screens.entries) {
@@ -58,7 +74,7 @@ void main() {
       final boundary = GlobalKey();
       await t.pumpWidget(RepaintBoundary(
         key: boundary,
-        child: MaterialApp(debugShowCheckedModeBanner: false, home: Material(child: value)),
+        child: MaterialApp(debugShowCheckedModeBanner: false, home: Material(child: value())),
       ));
       await t.pumpAndSettle();
       await t.runAsync(() async {

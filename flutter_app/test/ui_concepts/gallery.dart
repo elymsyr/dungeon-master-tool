@@ -7,25 +7,61 @@ import 'package:flutter/material.dart';
 import 'data.dart';
 import 'kit.dart';
 
-const _black = Color(0xFF000000), _sheet = Color(0xFF121214), _line = Color(0xFF27272B);
-const _white = Color(0xFFF7F7F8), _mute = Color(0xFF9C9CA6), _accent = Color(0xFF4FD6C4);
-const _hp = Color(0xFFFF6B6B);
+class GalleryTheme {
+  const GalleryTheme(this.name, {required this.bg, required this.sheet, required this.line,
+    required this.text, required this.mute, required this.accent, required this.hp,
+    required this.chip, required this.glass, required this.onGlass,
+    required this.button, required this.card, required this.top});
+  final String name;
+  final Color bg, sheet, line, text, mute, accent, hp, chip, glass, onGlass;
+  /// Radius of buttons and floating bars, of pictures, and of the sheet.
+  final double button, card, top;
+}
+
+const galleryThemes = [
+  GalleryTheme('Siyah ve turkuaz, yuvarlak', bg: Color(0xFF000000), sheet: Color(0xFF121214),
+      line: Color(0xFF27272B), text: Color(0xFFF7F7F8), mute: Color(0xFF9C9CA6),
+      accent: Color(0xFF4FD6C4), hp: Color(0xFFFF6B6B), chip: Color(0xFF1E1E22),
+      glass: Color(0x80202026), onGlass: Color(0xFFF7F7F8), button: 99, card: 18, top: 30),
+  GalleryTheme('Kor, orta köşe', bg: Color(0xFF15100D), sheet: Color(0xFF211A15),
+      line: Color(0xFF3D3129), text: Color(0xFFFBF1E8), mute: Color(0xFFB7A595),
+      accent: Color(0xFFF2A03D), hp: Color(0xFFFF6F59), chip: Color(0xFF30251E),
+      glass: Color(0x8C2A1D15), onGlass: Color(0xFFFBF1E8), button: 10, card: 10, top: 14),
+  GalleryTheme('Açık ve mor, keskin köşe', bg: Color(0xFFF6F5FA), sheet: Color(0xFFFFFFFF),
+      line: Color(0xFFDEDCE8), text: Color(0xFF17151F), mute: Color(0xFF66627A),
+      accent: Color(0xFF5B45D6), hp: Color(0xFFD3303F), chip: Color(0xFFE9E7F2),
+      glass: Color(0xB3FFFFFF), onGlass: Color(0xFF17151F), button: 2, card: 2, top: 0),
+];
+GalleryTheme galleryTheme = galleryThemes.first;
+
+Color get _black => galleryTheme.bg;
+Color get _sheet => galleryTheme.sheet;
+Color get _line => galleryTheme.line;
+Color get _white => galleryTheme.text;
+Color get _mute => galleryTheme.mute;
+Color get _accent => galleryTheme.accent;
+Color get _hp => galleryTheme.hp;
+double get _rb => galleryTheme.button;
+double get _rc => galleryTheme.card;
 const _f = 'Manrope';
 
-Widget _glass(Widget child, {double r = 99, EdgeInsets p = const EdgeInsets.all(10)}) => ClipRRect(
+Widget _glass(Widget child, {EdgeInsets p = const EdgeInsets.all(10), double? r0}) {
+  final r = r0 ?? _rb;
+  return ClipRRect(
       borderRadius: BorderRadius.circular(r),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
         child: Container(
           padding: p,
           decoration: BoxDecoration(
-              color: const Color(0x80202026),
+              color: galleryTheme.glass,
               borderRadius: BorderRadius.circular(r),
               border: Border.all(color: const Color(0x33FFFFFF))),
           child: child,
         ),
       ),
     );
+}
 
 Widget _fade(double from, Color to) => Positioned.fill(
       child: DecoratedBox(
@@ -33,7 +69,8 @@ Widget _fade(double from, Color to) => Positioned.fill(
           gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              stops: [from, 1],
+              // A light page needs a longer fade to keep text on the art readable.
+              stops: [to.computeLuminance() > .5 ? from - .2 : from, to.computeLuminance() > .5 ? .93 : 1],
               colors: [to.withValues(alpha: 0), to]),
         ),
       ),
@@ -45,12 +82,12 @@ Widget _nav(List<(IconData, String)> items, int sel) => _glass(
           Expanded(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(it.$1, size: 23, color: i == sel ? _accent : _mute),
-              const SizedBox(height: 2),
+              SizedBox(height: 2),
               Text(it.$2, style: ts(_f, 10.5, i == sel ? _white : _mute, w: FontWeight.w700)),
             ]),
           ),
       ]),
-      p: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+      p: EdgeInsets.symmetric(vertical: 10, horizontal: 6),
     );
 
 Widget _segments(List<String> s, int sel) => Row(children: [
@@ -66,9 +103,10 @@ Widget _segments(List<String> s, int sel) => Row(children: [
 
 Widget _pill(String s, IconData i, {bool solid = false}) => Container(
       height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 9),
+      padding: EdgeInsets.symmetric(horizontal: 9),
       decoration: BoxDecoration(
-          color: solid ? _white : const Color(0xFF1E1E22), borderRadius: BorderRadius.circular(99)),
+          color: solid ? _white : galleryTheme.chip,
+          borderRadius: BorderRadius.circular(_rb)),
       child: Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
         Icon(i, size: 20, color: solid ? _black : _white),
         gap8,
@@ -99,11 +137,11 @@ class GalleryWorlds extends StatelessWidget {
             child: Row(children: [
               _glass(Image(image: art('logo.png'), width: 24)),
               const Spacer(),
-              _glass(const Icon(Icons.search, color: _white, size: 22)),
+              _glass(Icon(Icons.search, color: galleryTheme.onGlass, size: 22)),
               gap8,
-              _glass(const Icon(Icons.notifications_none, color: _white, size: 22)),
+              _glass(Icon(Icons.notifications_none, color: galleryTheme.onGlass, size: 22)),
               gap8,
-              _glass(const Icon(Icons.person_outline, color: _white, size: 22)),
+              _glass(Icon(Icons.person_outline, color: galleryTheme.onGlass, size: 22)),
             ]),
           ),
           Positioned(
@@ -122,8 +160,9 @@ class GalleryWorlds extends StatelessWidget {
                 Container(
                     width: 48,
                     height: 48,
-                    decoration: const BoxDecoration(color: Color(0xFF1E1E22), shape: BoxShape.circle),
-                    child: const Icon(Icons.more_horiz, color: _white)),
+                    decoration: BoxDecoration(
+                        color: galleryTheme.chip, borderRadius: BorderRadius.circular(_rb)),
+                    child: Icon(Icons.more_horiz, color: _white)),
               ]),
               gap24,
               Row(children: [
@@ -136,7 +175,7 @@ class GalleryWorlds extends StatelessWidget {
                 for (final w in worlds.skip(1)) ...[
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      cover(art(w.cover), h: 172, w: double.infinity, r: 18),
+                      cover(art(w.cover), h: 172, w: double.infinity, r: _rc),
                       gap8,
                       Text(w.name,
                           maxLines: 1,
@@ -151,9 +190,9 @@ class GalleryWorlds extends StatelessWidget {
                   child: Container(
                     height: 210,
                     decoration: BoxDecoration(
-                        border: Border.all(color: _line), borderRadius: BorderRadius.circular(18)),
+                        border: Border.all(color: _line), borderRadius: BorderRadius.circular(_rc)),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      const Icon(Icons.add, color: _white, size: 30),
+                      Icon(Icons.add, color: _white, size: 30),
                       gap8,
                       Text('New world', style: ts(_f, 13, _mute, w: FontWeight.w700)),
                     ]),
@@ -166,7 +205,7 @@ class GalleryWorlds extends StatelessWidget {
             left: 12,
             right: 12,
             bottom: 14,
-            child: _nav(const [
+            child: _nav([
               (Icons.public, 'Worlds'),
               (Icons.person_outline, 'Heroes'),
               (Icons.description_outlined, 'Templates'),
@@ -213,11 +252,11 @@ class GalleryMonster extends StatelessWidget {
             left: 16,
             right: 16,
             child: Row(children: [
-              _glass(const Icon(Icons.arrow_back, color: _white, size: 22)),
+              _glass(Icon(Icons.arrow_back, color: galleryTheme.onGlass, size: 22)),
               const Spacer(),
               for (final i in [Icons.push_pin_outlined, Icons.public, Icons.edit_outlined, Icons.more_horiz]) ...[
                 gap8,
-                _glass(Icon(i, color: _white, size: 22)),
+                _glass(Icon(i, color: galleryTheme.onGlass, size: 22)),
               ],
             ]),
           ),
@@ -227,9 +266,9 @@ class GalleryMonster extends StatelessWidget {
             right: 0,
             bottom: 0,
             child: Container(
-              decoration: const BoxDecoration(
-                  color: _sheet, borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              decoration: BoxDecoration(
+                  color: _sheet, borderRadius: BorderRadius.vertical(top: Radius.circular(galleryTheme.top))),
+              padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Center(
                     child: Container(
@@ -248,11 +287,11 @@ class GalleryMonster extends StatelessWidget {
                   _num('Swim', '40 ft'),
                 ]),
                 gap16,
-                _segments(const ['Stats', 'Actions', 'Traits', 'Lore'], 0),
+                _segments(['Stats', 'Actions', 'Traits', 'Lore'], 0),
                 gap16,
                 for (final e in abilities.entries)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
+                    padding: EdgeInsets.only(bottom: 6),
                     child: Row(children: [
                       SizedBox(width: 44, child: Text(e.key, style: ts(_f, 13, _mute, w: FontWeight.w700))),
                       SizedBox(width: 30, child: Text('${e.value}', style: ts(_f, 14, _white, w: FontWeight.w800))),
@@ -309,12 +348,12 @@ class GalleryCombat extends StatelessWidget {
           left: 16,
           right: 16,
           child: Row(children: [
-            _glass(Text('Round 3', style: ts(_f, 14, _white, w: FontWeight.w800)),
-                p: const EdgeInsets.symmetric(horizontal: 16, vertical: 11)),
+            _glass(Text('Round 3', style: ts(_f, 14, galleryTheme.onGlass, w: FontWeight.w800)),
+                p: EdgeInsets.symmetric(horizontal: 16, vertical: 11)),
             const Spacer(),
             for (final i in [Icons.map_outlined, Icons.cast, Icons.more_horiz]) ...[
               gap8,
-              _glass(Icon(i, color: _white, size: 22)),
+              _glass(Icon(i, color: galleryTheme.onGlass, size: 22)),
             ],
           ]),
         ),
@@ -329,7 +368,7 @@ class GalleryCombat extends StatelessWidget {
               const Spacer(),
               Text('${now.hp}', style: ts(_f, 38, _hp, w: FontWeight.w800)),
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: EdgeInsets.only(bottom: 8),
                 child: Text(' / ${now.max}', style: ts(_f, 15, _mute, w: FontWeight.w700)),
               ),
             ]),
@@ -350,9 +389,9 @@ class GalleryCombat extends StatelessWidget {
             gap16,
             for (final f in [fighters[2], fighters[3], fighters[0]])
               Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+                padding: EdgeInsets.only(bottom: 10),
                 child: Row(children: [
-                  cover(art(f.img), w: 48, h: 48, r: 14),
+                  cover(art(f.img), w: 48, h: 48, r: _rc),
                   gap12,
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
