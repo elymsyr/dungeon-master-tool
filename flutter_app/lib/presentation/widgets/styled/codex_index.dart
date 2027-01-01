@@ -2,6 +2,7 @@
 // contents with dotted leaders, or rows led by a picture. The same widget is
 // the Codex page of a phone and the index beside the page on wide screens.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
@@ -71,7 +72,7 @@ class CodexIndex extends StatelessWidget {
     final pad = MediaQuery.paddingOf(context);
     return CustomScrollView(
       controller: scroll,
-      cacheExtent: 500,
+      scrollCacheExtent: const ScrollCacheExtent.pixels(500),
       slivers: [
         SliverToBoxAdapter(
           child: Padding(

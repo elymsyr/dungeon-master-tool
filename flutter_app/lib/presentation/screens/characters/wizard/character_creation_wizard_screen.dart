@@ -36,9 +36,11 @@ import '../../../../domain/entities/schema/rule_config.dart';
 import '../../../../domain/entities/schema/world_schema.dart';
 import '../../../theme/dm_tool_colors.dart';
 import '../../../dialogs/entity_preview_dialog.dart';
-import '../../../widgets/expandable_markdown.dart';
-import '../../../widgets/source_badge.dart';
 import '../../../widgets/stepper_scroll.dart';
+import '../../../widgets/styled/ability_pick.dart';
+import '../../../widgets/styled/card_page.dart' show StyledAbilities;
+import '../../../widgets/styled/chapters.dart';
+import '../../../widgets/styled/option_row.dart';
 import '../../../widgets/perf/image_cache_size.dart';
 import '../../../../application/character_creation/caster_progression.dart';
 import '../../../../application/character_creation/level_up_planner.dart';
@@ -205,16 +207,7 @@ class _CharacterCreationWizardScreenState
       if (mounted) _pickActiveWorldIfAny();
     });
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(L10n.of(context)!.wizardTitle),
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: _committing ? null : () => context.pop(),
-        ),
-      ),
-      backgroundColor: palette.srdParchment,
-      body: templatesAsync.when(
+    final body = templatesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(L10n.of(context)!.wizardTemplateLoadError('$e'))),
         data: (templates) {
@@ -236,7 +229,26 @@ class _CharacterCreationWizardScreenState
           return campaignsAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => Center(child: Text(L10n.of(context)!.wizardWorldLoadError('$e'))),
-            data: (worlds) => SingleChildScrollView(
+            data: (worlds) {
+              final steps = _steps(draft, notifier, worlds, playerTemplates);
+              if (palette.isStyled) {
+                return StyledChapters(
+                  title: L10n.of(context)!.wizardTitle,
+                  finishLabel: L10n.of(context)!.btnCreate,
+                  current: _currentStep,
+                  busy: _committing,
+                  onClose: () => context.pop(),
+                  onSelect: (i) => _tapStep(i, draft),
+                  onNext: () => _next(draft, playerTemplates),
+                  onBack: _back,
+                  chapters: [
+                    for (final (i, (title, child)) in steps.indexed)
+                      Chapter(title, child,
+                          done: _validateStep(i, draft) == null),
+                  ],
+                );
+              }
+              return SingleChildScrollView(
               controller: _stepperScroll.controller,
               child: Align(
                 alignment: Alignment.topCenter,
@@ -247,36 +259,9 @@ class _CharacterCreationWizardScreenState
                     // Kaydırma dıştaki SingleChildScrollView'da (bkz. StepperScroll).
                     physics: const NeverScrollableScrollPhysics(),
                     currentStep: _currentStep,
-                    onStepTapped: (i) {
-                      final firstError = _firstErrorBefore(i, draft);
-                      if (firstError != null) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(firstError)),
-                        );
-                        return;
-                      }
-                      _goToStep(i);
-                    },
-                    onStepContinue: () {
-                      final err = _validateStep(_currentStep, draft);
-                      if (err != null) {
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(SnackBar(content: Text(err)));
-                        return;
-                      }
-                      if (_currentStep == _stepCount - 1) {
-                        _commit(draft, playerTemplates);
-                      } else {
-                        _goToStep(_currentStep + 1);
-                      }
-                    },
-                    onStepCancel: () {
-                      if (_currentStep == 0) {
-                        context.pop();
-                      } else {
-                        _goToStep(_currentStep - 1);
-                      }
-                    },
+                    onStepTapped: (i) => _tapStep(i, draft),
+                    onStepContinue: () => _next(draft, playerTemplates),
+                    onStepCancel: _back,
                     controlsBuilder: (ctx, details) {
                       final isLast = _currentStep == _stepCount - 1;
                       return Padding(
@@ -306,14 +291,81 @@ class _CharacterCreationWizardScreenState
                       );
                     },
                     steps: [
-                      Step(
-                        title: Text(L10n.of(context)!.wizardStepIdentity),
-                        isActive: _currentStep >= 0,
-                        state: _stateFor(0, draft),
-                        content: _StepBody(
-                          key: _stepperScroll.bodyKeys[0],
-                          active: _currentStep == 0,
-                          child: _IdentityStep(
+                      for (final (i, (title, child)) in steps.indexed)
+                        Step(
+                          title: Text(title),
+                          isActive: _currentStep >= i,
+                          state: _stateFor(i, draft),
+                          content: _StepBody(
+                            key: _stepperScroll.bodyKeys[i],
+                            active: _currentStep == i,
+                            child: child,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+            },
+          );
+        },
+      );
+    // The styled frame brings its own Scaffold.
+    if (palette.isStyled) return Material(color: palette.canvasBg, child: body);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(L10n.of(context)!.wizardTitle),
+        leading: IconButton(
+          icon: const Icon(Icons.close),
+          onPressed: _committing ? null : () => context.pop(),
+        ),
+      ),
+      backgroundColor: palette.srdParchment,
+      body: body,
+    );
+  }
+
+  void _tapStep(int i, CharacterDraft draft) {
+    final firstError = _firstErrorBefore(i, draft);
+    if (firstError != null) {
+      _snack(firstError);
+      return;
+    }
+    _goToStep(i);
+  }
+
+  void _next(CharacterDraft draft, List<WorldSchema> playerTemplates) {
+    final err = _validateStep(_currentStep, draft);
+    if (err != null) {
+      _snack(err);
+      return;
+    }
+    if (_currentStep == _stepCount - 1) {
+      _commit(draft, playerTemplates);
+    } else {
+      _goToStep(_currentStep + 1);
+    }
+  }
+
+  void _back() {
+    if (_currentStep == 0) {
+      context.pop();
+    } else {
+      _goToStep(_currentStep - 1);
+    }
+  }
+
+  /// The steps, whichever frame shows them.
+  List<(String, Widget)> _steps(
+    CharacterDraft draft,
+    CharacterDraftNotifier notifier,
+    List<CampaignInfo> worlds,
+    List<WorldSchema> playerTemplates,
+  ) => [
+    (
+      L10n.of(context)!.wizardStepIdentity,
+      _IdentityStep(
                             draft: draft,
                             notifier: notifier,
                             worlds: worlds,
@@ -331,145 +383,66 @@ class _CharacterCreationWizardScreenState
                               }
                             },
                           ),
-                        ),
-                      ),
-                      Step(
-                        title: Text(L10n.of(context)!.wizardStepSpecies),
-                        isActive: _currentStep >= 1,
-                        state: _stateFor(1, draft),
-                        content: _StepBody(
-                          key: _stepperScroll.bodyKeys[1],
-                          active: _currentStep == 1,
-                          child: _RaceStep(draft: draft, notifier: notifier),
-                        ),
-                      ),
-                      Step(
-                        title: Text(L10n.of(context)!.wizardStepClass),
-                        isActive: _currentStep >= 2,
-                        state: _stateFor(2, draft),
-                        content: _StepBody(
-                          key: _stepperScroll.bodyKeys[2],
-                          active: _currentStep == 2,
-                          child: _EntityPickStep(
+    ),
+    (
+      L10n.of(context)!.wizardStepSpecies,
+      _RaceStep(draft: draft, notifier: notifier),
+    ),
+    (
+      L10n.of(context)!.wizardStepClass,
+      _EntityPickStep(
                             title: L10n.of(context)!.wizardStepClass,
                             slugs: const ['class'],
                             selectedId: draft.classId,
                             onChanged: notifier.setClass,
                           ),
-                        ),
-                      ),
-                      Step(
-                        title: Text(L10n.of(context)!.wizardStepSubclass),
-                        isActive: _currentStep >= 3,
-                        state: _stateFor(3, draft),
-                        content: _StepBody(
-                          key: _stepperScroll.bodyKeys[3],
-                          active: _currentStep == 3,
-                          child:
-                              SubclassStep(draft: draft, notifier: notifier),
-                        ),
-                      ),
-                      Step(
-                        title: Text(L10n.of(context)!.wizardStepBackground),
-                        isActive: _currentStep >= 4,
-                        state: _stateFor(4, draft),
-                        content: _StepBody(
-                          key: _stepperScroll.bodyKeys[4],
-                          active: _currentStep == 4,
-                          child: _EntityPickStep(
+    ),
+    (
+      L10n.of(context)!.wizardStepSubclass,
+      SubclassStep(draft: draft, notifier: notifier),
+    ),
+    (
+      L10n.of(context)!.wizardStepBackground,
+      _EntityPickStep(
                             title: L10n.of(context)!.wizardStepBackground,
                             slugs: const ['background'],
                             selectedId: draft.backgroundId,
                             onChanged: notifier.setBackground,
                             optional: true,
                           ),
-                        ),
-                      ),
-                      Step(
-                        title: Text(L10n.of(context)!.wizardStepAbilities),
-                        isActive: _currentStep >= 5,
-                        state: _stateFor(5, draft),
-                        content: _StepBody(
-                          key: _stepperScroll.bodyKeys[5],
-                          active: _currentStep == 5,
-                          child:
-                              _AbilitiesStep(draft: draft, notifier: notifier),
-                        ),
-                      ),
-                      Step(
-                        title: Text(L10n.of(context)!.wizardStepFeats),
-                        isActive: _currentStep >= 6,
-                        state: _stateFor(6, draft),
-                        content: _StepBody(
-                          key: _stepperScroll.bodyKeys[6],
-                          active: _currentStep == 6,
-                          child: FeatsStep(draft: draft, notifier: notifier),
-                        ),
-                      ),
-                      Step(
-                        title: Text(L10n.of(context)!.wizardStepProficiencies),
-                        isActive: _currentStep >= 7,
-                        state: _stateFor(7, draft),
-                        content: _StepBody(
-                          key: _stepperScroll.bodyKeys[7],
-                          active: _currentStep == 7,
-                          child: ProficienciesStep(
+    ),
+    (
+      L10n.of(context)!.wizardStepAbilities,
+      _AbilitiesStep(draft: draft, notifier: notifier),
+    ),
+    (
+      L10n.of(context)!.wizardStepFeats,
+      FeatsStep(draft: draft, notifier: notifier),
+    ),
+    (
+      L10n.of(context)!.wizardStepProficiencies,
+      ProficienciesStep(
                               draft: draft, notifier: notifier),
-                        ),
-                      ),
-                      Step(
-                        title: Text(L10n.of(context)!.wizardStepSpells),
-                        isActive: _currentStep >= 8,
-                        state: _stateFor(8, draft),
-                        content: _StepBody(
-                          key: _stepperScroll.bodyKeys[8],
-                          active: _currentStep == 8,
-                          child:
-                              SpellsStep(draft: draft, notifier: notifier),
-                        ),
-                      ),
-                      Step(
-                        title: Text(L10n.of(context)!.wizardStepEquipment),
-                        isActive: _currentStep >= 9,
-                        state: _stateFor(9, draft),
-                        content: _StepBody(
-                          key: _stepperScroll.bodyKeys[9],
-                          active: _currentStep == 9,
-                          child:
-                              EquipmentStep(draft: draft, notifier: notifier),
-                        ),
-                      ),
-                      Step(
-                        title: Text(L10n.of(context)!.wizardStepPersonality),
-                        isActive: _currentStep >= 10,
-                        state: _stateFor(10, draft),
-                        content: _StepBody(
-                          key: _stepperScroll.bodyKeys[10],
-                          active: _currentStep == 10,
-                          child: PersonalityStep(
+    ),
+    (
+      L10n.of(context)!.wizardStepSpells,
+      SpellsStep(draft: draft, notifier: notifier),
+    ),
+    (
+      L10n.of(context)!.wizardStepEquipment,
+      EquipmentStep(draft: draft, notifier: notifier),
+    ),
+    (
+      L10n.of(context)!.wizardStepPersonality,
+      PersonalityStep(
                               draft: draft, notifier: notifier),
-                        ),
-                      ),
-                      Step(
-                        title: Text(L10n.of(context)!.wizardStepReview),
-                        isActive: _currentStep >= 11,
-                        state: _stateFor(11, draft),
-                        content: _StepBody(
-                          key: _stepperScroll.bodyKeys[11],
-                          active: _currentStep == 11,
-                          child: _ReviewStep(draft: draft),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
+    ),
+    (
+      L10n.of(context)!.wizardStepReview,
+      _ReviewStep(draft: draft),
+    ),
+  ];
+
 
   static const _stepCount = 12;
 
@@ -497,8 +470,19 @@ class _CharacterCreationWizardScreenState
       5 => AbilityScoreValidator.validate(
               method: draft.abilityMethod,
               scores: draft.baseAbilities,
-            ) ??
-            AbilityScoreValidator.validateBackgroundAsi(draft.racialBonuses),
+            ) ==
+            null
+        ? AbilityScoreValidator.validateBackgroundAsi(draft.racialBonuses)
+        : switch (draft.abilityMethod) {
+            AbilityScoreMethod.standardArray =>
+              L10n.of(context)!.wizardArrayError,
+            AbilityScoreMethod.pointBuy =>
+              L10n.of(context)!.wizardPointsError('$kPointBuyBudget'),
+            AbilityScoreMethod.random =>
+              L10n.of(context)!.wizardRangeError('3', '18'),
+            AbilityScoreMethod.manual =>
+              L10n.of(context)!.wizardRangeError('3', '20'),
+          },
       6 => validateFeatsStep(draft, _wizardEntities()),
       7 => _validateProficiencies(draft),
       8 => _validateSpells(draft),
@@ -1949,10 +1933,7 @@ class _IdentityStep extends StatelessWidget {
             Expanded(
               child: Text(
                 L10n.of(context)!.wizardPortraitHint,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: palette.sidebarLabelSecondary,
-                ),
+                style: hintStyle(palette, 12),
               ),
             ),
           ],
@@ -2007,25 +1988,16 @@ class _SourcePackagePicker extends ConsumerWidget {
               const SizedBox(width: 6),
               Text(
                 L10n.of(context)!.wizardContentSources,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: palette.tabActiveText,
-                ),
+                style: headStyle(palette, 12),
               ),
             ],
           ),
           const SizedBox(height: 6),
           Text(
             worldActive
-                ? 'A world is selected above — its content is used. Clear the '
-                    'world (pick "Built-in SRD") to add packages instead.'
-                : 'Built-in SRD is always available. Tick extra packages to '
-                    'add their species, classes, spells and more.',
-            style: TextStyle(
-              fontSize: 11,
-              color: palette.sidebarLabelSecondary,
-            ),
+                ? L10n.of(context)!.wizardSourcesWorld
+                : L10n.of(context)!.wizardSourcesPick,
+            style: hintStyle(palette, 11),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -2130,21 +2102,14 @@ class _HigherLevelStartPanel extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 L10n.of(context)!.wizardHigherLevels('$level'),
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: palette.tabActiveText,
-                ),
+                style: headStyle(palette, 12),
               ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
             L10n.of(context)!.wizardHigherLevelsIntro,
-            style: TextStyle(
-              fontSize: 11,
-              color: palette.sidebarLabelSecondary,
-            ),
+            style: hintStyle(palette, 11),
           ),
           const SizedBox(height: 4),
           Text(
@@ -2246,6 +2211,35 @@ class _RaceStep extends ConsumerWidget {
         draft.raceId == null ? null : entities[draft.raceId];
     final choices = _subspeciesChoices(raceEntity, entities);
 
+    final lineage = <Widget>[
+          if (choices.isNotEmpty)
+          StepHeading(_subspeciesPickerLabel(raceEntity)),
+          for (final c in choices)
+            _maybePreviewable(
+              // Legacy `subspecies_options` rows key on the option name, not an
+              // entity id — those stay preview-less, there is no card to open.
+              entities[c.id],
+              entities,
+              OptionRow(
+                // SRD içerik çevirisi: kart satırı kendi kategorisinde,
+                // eski `subspecies_options` satırı `species` kapsamında.
+                title: srdText(
+                    context, entities[c.id]?.categorySlug ?? 'species', c.title),
+                description: c.description.isEmpty
+                    ? ''
+                    : srdText(
+                        context,
+                        entities[c.id]?.categorySlug ?? 'species',
+                        c.description),
+                image: entities[c.id]?.imagePath ?? '',
+                selected: draft.subspeciesId == c.id,
+                onTap: () => notifier.setSubspecies(c.id),
+              ),
+            ),
+        ];
+    // The styled lists are long: the lineages open right under the species.
+    final inList = Theme.of(context).extension<DmToolColors>()!.isStyled;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -2254,39 +2248,11 @@ class _RaceStep extends ConsumerWidget {
           slugs: const ['species', 'race'],
           selectedId: draft.raceId,
           onChanged: notifier.setRace,
+          underSelected: inList ? lineage : const [],
         ),
-        if (choices.isNotEmpty) ...[
+        if (!inList && choices.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text(
-            _subspeciesPickerLabel(raceEntity),
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          for (final c in choices)
-            _maybePreviewable(
-              // Legacy `subspecies_options` rows key on the option name, not an
-              // entity id — those stay preview-less, there is no card to open.
-              entities[c.id],
-              entities,
-              RadioListTile<String?>(
-                value: c.id,
-                // ignore: deprecated_member_use
-                groupValue: draft.subspeciesId,
-                // ignore: deprecated_member_use
-                onChanged: notifier.setSubspecies,
-                dense: true,
-                // SRD içerik çevirisi: kart satırı kendi kategorisinde,
-                // eski `subspecies_options` satırı `species` kapsamında.
-                title: Text(srdText(
-                    context, entities[c.id]?.categorySlug ?? 'species', c.title)),
-                subtitle: c.description.isEmpty
-                    ? null
-                    : ExpandableMarkdown(
-                        data: srdText(
-                            context,
-                            entities[c.id]?.categorySlug ?? 'species',
-                            c.description)),
-              ),
-            ),
+          ...lineage,
         ],
       ],
     );
@@ -2351,12 +2317,16 @@ class _EntityPickStep extends ConsumerWidget {
   final ValueChanged<String?> onChanged;
   final bool optional;
 
+  /// Choices that follow from the picked one, shown right under it.
+  final List<Widget> underSelected;
+
   const _EntityPickStep({
     required this.title,
     required this.slugs,
     required this.selectedId,
     required this.onChanged,
     this.optional = false,
+    this.underSelected = const [],
   });
 
   @override
@@ -2389,37 +2359,34 @@ class _EntityPickStep extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (optional)
-          RadioListTile<String?>(
-            value: null,
-            // ignore: deprecated_member_use
-            groupValue: selectedId,
-            // ignore: deprecated_member_use
-            onChanged: onChanged,
-            dense: true,
-            title: Text(L10n.of(context)!.lblNone),
+          OptionRow(
+            title: L10n.of(context)!.lblNone,
+            selected: selectedId == null,
+            onTap: () => onChanged(null),
           ),
-        ...candidates.map((e) => EntityPreviewLongPress(
-              entity: e,
-              entities: entities,
-              child: RadioListTile<String?>(
-                value: e.id,
-                // ignore: deprecated_member_use
-                groupValue: selectedId,
-                // ignore: deprecated_member_use
-                onChanged: onChanged,
-                dense: true,
-                title: Row(
-                  children: [
-                    Flexible(child: Text(srdName(context, e))),
-                    const SizedBox(width: 6),
-                    Flexible(child: SourceBadge(e.source)),
-                  ],
-                ),
-                subtitle: e.description.isEmpty
-                    ? null
-                    : ExpandableMarkdown(data: srdDescription(context, e)),
+        for (final e in candidates) ...[
+          EntityPreviewLongPress(
+            entity: e,
+            entities: entities,
+            child: OptionRow(
+              title: srdName(context, e),
+              source: e.source,
+              description:
+                  e.description.isEmpty ? '' : srdDescription(context, e),
+              image: e.imagePath,
+              selected: selectedId == e.id,
+              onTap: () => onChanged(e.id),
+            ),
+          ),
+          if (selectedId == e.id && underSelected.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 20, bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: underSelected,
               ),
-            )),
+            ),
+        ],
       ],
     );
   }
@@ -2435,6 +2402,21 @@ class _AbilitiesStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final asiTotal = _asiTotal(draft);
+    if (palette.isStyled) {
+      return AbilityPick(
+        method: draft.abilityMethod,
+        base: draft.baseAbilities,
+        bonus: draft.racialBonuses,
+        onMethod: notifier.setAbilityMethod,
+        onBase: draft.abilityMethod == AbilityScoreMethod.standardArray
+            ? notifier.swapAbility
+            : notifier.setAbility,
+        onBonus: notifier.setRacialBonus,
+        onRoll: notifier.rollRandomAbilities,
+        pointsSpent: AbilityScoreValidator.pointBuyCost(draft.baseAbilities),
+        modifierOf: abilityModifier,
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -2442,7 +2424,7 @@ class _AbilitiesStep extends StatelessWidget {
           spacing: 8,
           children: AbilityScoreMethod.values
               .map((m) => ChoiceChip(
-                    label: Text(m.label),
+                    label: Text(abilityMethodLabel(L10n.of(context)!, m)),
                     selected: draft.abilityMethod == m,
                     onSelected: (_) => notifier.setAbilityMethod(m),
                   ))
@@ -2456,10 +2438,7 @@ class _AbilitiesStep extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               L10n.of(context)!.wizardStandardArrayHint,
-              style: TextStyle(
-                fontSize: 12,
-                color: palette.sidebarLabelSecondary,
-              ),
+              style: hintStyle(palette, 12),
             ),
           ),
         if (draft.abilityMethod == AbilityScoreMethod.random)
@@ -2476,10 +2455,7 @@ class _AbilitiesStep extends StatelessWidget {
                 Expanded(
                   child: Text(
                     L10n.of(context)!.wizardRerollHint,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: palette.sidebarLabelSecondary,
-                    ),
+                    style: hintStyle(palette, 12),
                   ),
                 ),
               ],
@@ -2553,10 +2529,7 @@ class _PointBuyHeader extends StatelessWidget {
           const SizedBox(width: 12),
           Text(
             L10n.of(context)!.wizardPointBuyRange,
-            style: TextStyle(
-              fontSize: 11,
-              color: palette.sidebarLabelSecondary,
-            ),
+            style: hintStyle(palette, 11),
           ),
         ],
       ),
@@ -2583,11 +2556,7 @@ class _BackgroundAsiHeader extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           L10n.of(context)!.wizardBackgroundAsi('$total'),
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: palette.tabActiveText,
-          ),
+          style: headStyle(palette, 12),
         ),
         const Spacer(),
         if (total > 0)
@@ -2750,6 +2719,7 @@ class _ReviewStep extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
+    final l10n = L10n.of(context)!;
     final entities = ref.watch(wizardEntitiesProvider);
     final worldLabel = (ref.watch(campaignInfoListProvider).valueOrNull ??
                 const <CampaignInfo>[])
@@ -2805,25 +2775,27 @@ class _ReviewStep extends ConsumerWidget {
       }
     }
 
+    final styled = palette.isStyled;
     Widget row(String label, String value) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
+          padding: EdgeInsets.symmetric(vertical: styled ? 5 : 3),
           child: Row(
             children: [
               SizedBox(
                 width: 130,
                 child: Text(
                   label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: palette.sidebarLabelSecondary,
-                  ),
+                  style: hintStyle(palette, 12),
                 ),
               ),
               Expanded(
                 child: Text(
                   value,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: !styled
+                        ? 13
+                        : palette.isBook
+                        ? 17
+                        : 14.5,
                     color: palette.tabActiveText,
                     fontWeight: FontWeight.w500,
                   ),
@@ -2833,7 +2805,9 @@ class _ReviewStep extends ConsumerWidget {
           ),
         );
 
-    Widget heading(String t) => Padding(
+    Widget heading(String t) => styled
+        ? StepHeading(t, top: 6)
+        : Padding(
           padding: const EdgeInsets.only(top: 12, bottom: 4),
           child: Text(
             t,
@@ -2857,17 +2831,23 @@ class _ReviewStep extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading('Identity'),
-        row('Name', draft.name),
-        row('World', worldLabel),
-        row('Template', draft.templateName),
-        row('Level', '${draft.level}'),
-        row('Alignment', draft.alignment.isEmpty ? '—' : draft.alignment),
-        row('Race', nameOf(draft.raceId)),
-        row('Class', nameOf(draft.classId)),
-        row('Subclass', nameOf(draft.subclassId)),
-        row('Background', nameOf(draft.backgroundId)),
-        heading('Ability Scores'),
+        heading(l10n.wizardStepIdentity),
+        row(l10n.sessionName, draft.name),
+        row(l10n.charCreateWorldLabel, worldLabel),
+        row(l10n.itemTypeTemplate, draft.templateName),
+        row(l10n.lblLevel, '${draft.level}'),
+        row(l10n.wizardAlignment, draft.alignment.isEmpty ? '—' : draft.alignment),
+        row(l10n.wizardRace, nameOf(draft.raceId)),
+        row(l10n.wizardStepClass, nameOf(draft.classId)),
+        row(l10n.wizardStepSubclass, nameOf(draft.subclassId)),
+        row(l10n.wizardStepBackground, nameOf(draft.backgroundId)),
+        heading(l10n.wizardStepAbilities),
+        if (styled)
+          StyledAbilities([
+            for (final k in kAbilityKeys)
+              (k, stat[k] ?? 10, abilityModifier(stat[k] ?? 10)),
+          ])
+        else
         Wrap(
           spacing: 12,
           runSpacing: 4,
@@ -2877,41 +2857,37 @@ class _ReviewStep extends ConsumerWidget {
             return chip('$k $v (${mod >= 0 ? '+' : ''}$mod)');
           }).toList(),
         ),
-        heading('Derived Stats'),
-        row('Hit Points', '$maxHp'),
-        row('Armor Class', '${10 + dexMod} (unarmored)'),
-        row('Initiative', dexMod >= 0 ? '+$dexMod' : '$dexMod'),
-        row('Speed', '$speedFt ft'),
-        row('Proficiency Bonus', '+$profBonus'),
-        row('Passive Perception', '${10 + wisMod}'),
+        heading(l10n.reviewDerived),
+        row(l10n.levelUpHitPoints, '$maxHp'),
+        row(l10n.reviewArmorClass, l10n.reviewUnarmored('${10 + dexMod}')),
+        row(l10n.battleInitiative, dexMod >= 0 ? '+$dexMod' : '$dexMod'),
+        row(l10n.reviewSpeed, '$speedFt ft'),
+        row(l10n.levelUpProficiencyBonus, '+$profBonus'),
+        row(l10n.reviewPassivePerception, '${10 + wisMod}'),
         if (castingMod != null) ...[
-          row(
-            'Spell Save DC',
+          row(l10n.reviewSpellDc,
             '${8 + profBonus + castingMod}',
           ),
-          row(
-            'Spell Attack Bonus',
+          row(l10n.reviewSpellAttack,
             '+${profBonus + castingMod}',
           ),
         ],
-        heading('Proficiencies & Languages'),
-        row('Skills', namesOf(draft.skillChoiceIds)),
-        row('Tools', namesOf(draft.toolChoiceIds)),
-        row('Languages', namesOf(draft.languageChoiceIds)),
+        heading(l10n.wizardStepProficiencies),
+        row(l10n.featsSkills, namesOf(draft.skillChoiceIds)),
+        row(l10n.featsTools, namesOf(draft.toolChoiceIds)),
+        row(l10n.slLanguages, namesOf(draft.languageChoiceIds)),
         if (draft.cantripIds.isNotEmpty ||
             draft.preparedSpellIds.isNotEmpty) ...[
-          heading('Spells'),
-          row('Cantrips', namesOf(draft.cantripIds)),
-          row(
-            'Prepared / Known',
+          heading(l10n.wizardStepSpells),
+          row(l10n.spellsCantrips, namesOf(draft.cantripIds)),
+          row(l10n.reviewPrepared,
             namesOf(draft.preparedSpellIds),
           ),
         ],
         if (draft.equipmentChoices.isNotEmpty) ...[
-          heading('Equipment'),
-          row(
-            'Picks',
-            '${draft.equipmentChoices.length} option(s) selected',
+          heading(l10n.wizardStepEquipment),
+          row(l10n.reviewPicks,
+            '${draft.equipmentChoices.length}',
           ),
         ],
         if (draft.personalityTraits.isNotEmpty ||
@@ -2920,15 +2896,15 @@ class _ReviewStep extends ConsumerWidget {
             draft.flaws.isNotEmpty ||
             draft.backstory.isNotEmpty ||
             draft.trinket.isNotEmpty) ...[
-          heading('Personality & Flavor'),
+          heading(l10n.wizardStepPersonality),
           if (draft.personalityTraits.isNotEmpty)
-            row('Traits', draft.personalityTraits),
-          if (draft.ideals.isNotEmpty) row('Ideals', draft.ideals),
-          if (draft.bonds.isNotEmpty) row('Bonds', draft.bonds),
-          if (draft.flaws.isNotEmpty) row('Flaws', draft.flaws),
+            row(l10n.slTraits, draft.personalityTraits),
+          if (draft.ideals.isNotEmpty) row(l10n.persIdeals, draft.ideals),
+          if (draft.bonds.isNotEmpty) row(l10n.persBonds, draft.bonds),
+          if (draft.flaws.isNotEmpty) row(l10n.persFlaws, draft.flaws),
           if (draft.backstory.isNotEmpty)
-            row('Backstory', draft.backstory),
-          if (draft.trinket.isNotEmpty) row('Trinket', draft.trinket),
+            row(l10n.persBackstory, draft.backstory),
+          if (draft.trinket.isNotEmpty) row(l10n.persTrinket, draft.trinket),
         ],
       ],
     );

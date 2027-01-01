@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../theme/markdown_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../application/character_creation/character_draft.dart';
@@ -9,11 +8,10 @@ import '../../../../../application/services/builtin_srd_entities.dart';
 import '../../../../../domain/entities/entity.dart';
 import '../../../../dialogs/entity_preview_dialog.dart';
 import '../../../../widgets/class_level_up_table.dart';
-import '../../../../widgets/expandable_markdown.dart';
 import '../../../../widgets/expandable_section.dart';
-import '../../../../widgets/source_badge.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../widgets/srd_text.dart';
+import '../../../../widgets/styled/option_row.dart';
 
 /// Subclass picker. Always shown when the chosen class has at least one
 /// subclass entity referencing it via `parent_class_ref`. Selection is
@@ -135,54 +133,19 @@ class _SubclassRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locked = grantedAtLevel > draftLevel;
-    final lockedHint = 'Unlocks at level $grantedAtLevel';
+    final lockedHint = L10n.of(context)!.wizardUnlocksAt('$grantedAtLevel');
     return EntityPreviewLongPress(
       entity: entity,
       entities: entities,
-      child: RadioListTile<bool>(
-        value: true,
-        // ignore: deprecated_member_use
-        groupValue: selected ? true : null,
-        // ignore: deprecated_member_use
-        onChanged: locked ? null : (_) => onTap(),
-        dense: true,
-        title: Row(
-          children: [
-            Flexible(
-              child: Text(
-                srdName(context, entity),
-                style: locked
-                    ? TextStyle(color: Theme.of(context).disabledColor)
-                    : null,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Flexible(child: SourceBadge(entity.source)),
-            const Spacer(),
-            if (locked)
-              Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: Text(
-                  lockedHint,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontStyle: FontStyle.italic,
-                    color: Theme.of(context).disabledColor,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        subtitle: entity.description.isEmpty
-            ? null
-            : ExpandableMarkdown(
-                data: entity.description,
-                styleSheet: dmMarkdownStyle(context).copyWith(
-                  p: locked
-                      ? TextStyle(color: Theme.of(context).disabledColor)
-                      : null,
-                ),
-              ),
+      child: OptionRow(
+        title: srdName(context, entity),
+        source: entity.source,
+        description: entity.description,
+        image: entity.imagePath,
+        note: locked ? lockedHint : null,
+        locked: locked,
+        selected: selected,
+        onTap: onTap,
       ),
     );
   }

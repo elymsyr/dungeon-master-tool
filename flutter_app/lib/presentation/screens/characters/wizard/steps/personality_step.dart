@@ -6,6 +6,7 @@ import '../../../../../application/character_creation/character_draft.dart';
 import '../../../../../application/character_creation/character_draft_notifier.dart';
 import '../../../../../application/character_creation/srd_trinkets.dart';
 import '../../../../theme/dm_tool_colors.dart';
+import '../../../../widgets/styled/option_row.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// Wizard step that collects the SRD §1 "Imagine Your Past and Present"
@@ -40,10 +41,7 @@ class PersonalityStep extends StatelessWidget {
       children: [
         Text(
           L10n.of(context)!.persIntro,
-          style: TextStyle(
-            fontSize: 12,
-            color: palette.sidebarLabelSecondary,
-          ),
+          style: hintStyle(palette, 12),
         ),
         const SizedBox(height: 8),
         _Field(
@@ -77,10 +75,7 @@ class PersonalityStep extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           L10n.of(context)!.persPrompts,
-          style: TextStyle(
-            fontSize: 12,
-            color: palette.sidebarLabelSecondary,
-          ),
+          style: hintStyle(palette, 12),
         ),
         const SizedBox(height: 4),
         for (final p in _backstoryPrompts)
@@ -110,11 +105,7 @@ class PersonalityStep extends StatelessWidget {
             Expanded(
               child: Text(
                 L10n.of(context)!.persTrinket,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: palette.tabActiveText,
-                ),
+                style: headStyle(palette, 13),
               ),
             ),
             TextButton.icon(

@@ -6,6 +6,8 @@ import '../../../../../application/character_creation/character_draft_notifier.d
 import '../../../../../application/services/builtin_srd_entities.dart';
 import '../../../../../domain/entities/entity.dart';
 import '../../../../theme/dm_tool_colors.dart';
+import '../../../../widgets/styled/option_row.dart';
+import '../../../../widgets/field_widgets/field_card.dart';
 import '../../../../widgets/expandable_markdown.dart';
 import '../../../../widgets/field_widgets/entity_link.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -56,9 +58,9 @@ class EquipmentStep extends ConsumerWidget {
     // equipment pick — both apply. Group keys are scoped by source entity
     // id so identical group_ids (e.g. two 'A's) don't collide and
     // cross-select.
-    collect(draft.classId, 'Class');
+    collect(draft.classId, L10n.of(context)!.wizardStepClass);
     collect(draft.subclassId, 'Subclass');
-    collect(draft.backgroundId, 'Background');
+    collect(draft.backgroundId, L10n.of(context)!.wizardStepBackground);
 
     // Imported (Open5e) backgrounds carry no structured `equipment_choice_groups`
     // — their starting equipment lives only as prose in the description. Surface
@@ -139,7 +141,7 @@ class _EquipmentProseNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -154,7 +156,9 @@ class _EquipmentProseNote extends StatelessWidget {
                 Expanded(
                   child: Text(
                     L10n.of(context)!.equipBackgroundFrom(sourceName),
-                    style: Theme.of(context).textTheme.titleSmall,
+                    style: palette.isStyled
+                        ? headStyle(palette, 14)
+                        : Theme.of(context).textTheme.titleSmall,
                   ),
                 ),
               ],
@@ -212,7 +216,9 @@ class _ItemChips extends StatelessWidget {
             ref: item.id == null ? null : ref,
             entities: entities,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              padding: palette.isStyled
+                  ? const EdgeInsets.symmetric(horizontal: 9, vertical: 5)
+                  : const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
                 border: Border.all(color: palette.featureCardBorder),
                 borderRadius: context.dmRadius(4),
@@ -246,7 +252,7 @@ class _DefaultsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -261,7 +267,9 @@ class _DefaultsCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     L10n.of(context)!.equipGranted(source),
-                    style: Theme.of(context).textTheme.titleSmall,
+                    style: palette.isStyled
+                        ? headStyle(palette, 14)
+                        : Theme.of(context).textTheme.titleSmall,
                   ),
                 ),
               ],
@@ -323,7 +331,8 @@ class _GroupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    final palette = Theme.of(context).extension<DmToolColors>()!;
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -335,7 +344,9 @@ class _GroupCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     '${group.source}: ${group.label}',
-                    style: Theme.of(context).textTheme.titleSmall,
+                    style: palette.isStyled
+                        ? headStyle(palette, 14)
+                        : Theme.of(context).textTheme.titleSmall,
                   ),
                 ),
               ],
@@ -420,6 +431,17 @@ class _OptionTile extends StatelessWidget {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final label = option['label']?.toString() ?? 'Option';
     final goldGp = option['gold_gp'];
+    if (palette.isStyled) {
+      return OptionRow(
+        title: label,
+        note: goldGp is int && goldGp > 0 ? '+$goldGp GP' : null,
+        selected: selected,
+        onTap: onTap,
+        child: items.isEmpty
+            ? null
+            : _ItemChips(items: items, entities: entities, ref: ref),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Material(

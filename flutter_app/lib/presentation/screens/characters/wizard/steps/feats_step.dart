@@ -9,6 +9,8 @@ import '../../../../../application/services/builtin_srd_entities.dart';
 import '../../../../../domain/entities/entity.dart';
 import '../../../../../domain/services/entity_ref.dart';
 import '../../../../theme/dm_tool_colors.dart';
+import '../../../../widgets/styled/option_row.dart';
+import '../../../../widgets/field_widgets/field_card.dart';
 import '../../../../dialogs/entity_preview_dialog.dart';
 import '../../../../widgets/expandable_markdown.dart';
 import '../../../../widgets/source_badge.dart';
@@ -164,7 +166,7 @@ class _GrantedFeatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -337,12 +339,16 @@ class _FeatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: palette.featureCardBg,
-        borderRadius: context.dmRadius(4),
-        border: Border.all(color: palette.featureCardBorder),
-      ),
+      padding: EdgeInsets.all(palette.isBook ? 0 : 12),
+      decoration: palette.isBook
+          ? null
+          : BoxDecoration(
+              color: palette.featureCardBg,
+              borderRadius: context.dmRadius(palette.isGallery ? 12 : 4),
+              border: palette.isGallery
+                  ? null
+                  : Border.all(color: palette.featureCardBorder),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -354,11 +360,7 @@ class _FeatCard extends StatelessWidget {
                   entities: entities,
                   child: Text(
                     srdName(context, feat),
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: palette.tabActiveText,
-                    ),
+                    style: headStyle(palette, 14),
                   ),
                 ),
               ),
@@ -373,10 +375,7 @@ class _FeatCard extends StatelessWidget {
               data: feat.description,
               styleSheet:
                   dmMarkdownStyle(context).copyWith(
-                p: TextStyle(
-                  fontSize: 11,
-                  color: palette.sidebarLabelSecondary,
-                ),
+                p: hintStyle(palette, 11),
               ),
             ),
           ],
@@ -439,17 +438,13 @@ class _ChoiceGroupSection extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: palette.tabActiveText,
-                  ),
+                  style: headStyle(palette, 13),
                 ),
               ),
               Text(
                 pick > 1
                     ? '${current.length} / $pick'
-                    : (current.isEmpty ? 'pick 1' : 'picked'),
+                    : '${current.length} / 1',
                 style: TextStyle(
                   fontSize: 11,
                   color: current.length >= pick
@@ -463,10 +458,7 @@ class _ChoiceGroupSection extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               prompt,
-              style: TextStyle(
-                fontSize: 11,
-                color: palette.sidebarLabelSecondary,
-              ),
+              style: hintStyle(palette, 11),
             ),
           ],
           const SizedBox(height: 6),
@@ -771,7 +763,7 @@ class _ChipPicker extends StatelessWidget {
     final atCap = picked.length >= pick;
     return Wrap(
       spacing: 6,
-      runSpacing: 4,
+      runSpacing: palette.isStyled ? 6 : 4,
       children: [
         for (final o in options)
           _withPreview(
@@ -818,6 +810,16 @@ class _OptionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (palette.isStyled) {
+      return StyledPill(
+        label,
+        suffix: suffix,
+        selected: selected,
+        disabled: disabled,
+        tooltip: disabledHint.isNotEmpty ? disabledHint : description,
+        onTap: onTap,
+      );
+    }
     final bg = selected
         ? palette.featureCardAccent
         : palette.featureCardBg;
@@ -1026,10 +1028,7 @@ class _OptionRow extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           description,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: palette.sidebarLabelSecondary,
-                          ),
+                          style: hintStyle(palette, 11),
                         ),
                       ],
                     ],

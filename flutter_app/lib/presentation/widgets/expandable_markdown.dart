@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import '../l10n/app_localizations.dart';
+import '../theme/dm_tool_colors.dart';
 import '../theme/markdown_theme.dart';
 import '../../application/services/mention_text.dart';
 import 'markdown_text_area.dart';
@@ -106,11 +108,13 @@ class _ExpandableMarkdownState extends State<ExpandableMarkdown> {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),
               child: Text(
-                _expanded ? 'Show less' : 'Show more',
+                _expanded
+                    ? L10n.of(context)?.lblShowLess ?? 'Show less'
+                    : L10n.of(context)?.lblShowMore ?? 'Show more',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: Theme.of(context).colorScheme.primary,
+                  color: _linkColor(context),
                 ),
               ),
             ),
@@ -139,6 +143,13 @@ class _ExpandableMarkdownState extends State<ExpandableMarkdown> {
       h6: heading,
       blockSpacing: 6,
     );
+  }
+
+  static Color _linkColor(BuildContext context) {
+    final p = Theme.of(context).extension<DmToolColors>();
+    return p != null && p.isStyled
+        ? p.accentInk
+        : Theme.of(context).colorScheme.primary;
   }
 
   /// Collapse markdown to a readable single-flow preview: drop heading hashes,

@@ -10,6 +10,7 @@ import '../../../../../application/services/builtin_srd_entities.dart';
 import '../../../../../domain/entities/entity.dart';
 import '../../../../dialogs/entity_preview_dialog.dart';
 import '../../../../theme/dm_tool_colors.dart';
+import '../../../../widgets/styled/option_row.dart';
 import '../../../../widgets/expandable_markdown.dart';
 import '../../../../widgets/source_badge.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -93,10 +94,7 @@ class SpellsStep extends ConsumerWidget {
       children: [
         Text(
           L10n.of(context)!.spellsCastingSummary(classEntity.name, _kindLabel(kind), _castingAbilityLabel(entities, classEntity)),
-          style: TextStyle(
-            fontSize: 12,
-            color: palette.sidebarLabelSecondary,
-          ),
+          style: hintStyle(palette, 12),
         ),
         if (fallbackInUse)
           Padding(
@@ -140,10 +138,7 @@ class SpellsStep extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Text(
               L10n.of(context)!.spellsNoPicksAtLevel('${draft.level}'),
-              style: TextStyle(
-                fontSize: 12,
-                color: palette.sidebarLabelSecondary,
-              ),
+              style: hintStyle(palette, 12),
             ),
           ),
       ],
@@ -213,19 +208,16 @@ class _SpellSection extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: palette.tabActiveText,
-                  ),
+                  style: headStyle(palette, 13),
                 ),
               ),
               Text(
                 remaining > 0
-                    ? '$pickedCount / $cap (pick $remaining more)'
+                    ? L10n.of(context)!.wizardPickMore(
+                        '$pickedCount', '$cap', '$remaining')
                     : '$pickedCount / $cap',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: palette.isStyled ? 14 : 11,
                   color: remaining > 0
                       ? palette.sidebarLabelSecondary
                       : palette.successBtnBg,
@@ -237,10 +229,7 @@ class _SpellSection extends StatelessWidget {
           if (spells.isEmpty)
             Text(
               L10n.of(context)!.spellsNoMatching,
-              style: TextStyle(
-                fontSize: 11,
-                color: palette.sidebarLabelSecondary,
-              ),
+              style: hintStyle(palette, 11),
             )
           else
             Column(
@@ -289,6 +278,21 @@ class _SpellRow extends StatelessWidget {
         ? entity.fields['level'] as int
         : int.tryParse(entity.fields['level']?.toString() ?? '') ?? 0;
     final description = entity.description.trim();
+    if (palette.isStyled) {
+      return OptionRow(
+        title: srdName(context, entity),
+        description: description,
+        source: entity.source,
+        image: entity.imagePath,
+        note: showLevelChip ? '${L10n.of(context)!.lblLevel} $level' : null,
+        multi: true,
+        selected: selected,
+        disabled: disabled,
+        onTap: onTap,
+        onLongPress: () =>
+            showEntityPreview(context, entity, entities: entities),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Material(
@@ -380,10 +384,7 @@ class _SpellRow extends StatelessWidget {
                       styleSheet:
                           dmMarkdownStyle(context)
                               .copyWith(
-                        p: TextStyle(
-                          fontSize: 11,
-                          color: palette.sidebarLabelSecondary,
-                        ),
+                        p: hintStyle(palette, 11),
                       ),
                     ),
                   ],

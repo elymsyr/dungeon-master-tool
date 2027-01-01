@@ -12,6 +12,7 @@ import '../../../../theme/dm_tool_colors.dart';
 import 'skill_mod_helper.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../widgets/srd_text.dart';
+import '../../../../widgets/styled/option_row.dart';
 
 /// Wizard step that asks the player to spend the proficiency / language
 /// "choice slots" their class and background grant, and to lock in the L1
@@ -501,29 +502,16 @@ class _OrderChoiceSection extends StatelessWidget {
         children: [
           Text(
             categoryName,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: palette.tabActiveText,
-            ),
+            style: headStyle(palette, 13),
           ),
           const SizedBox(height: 4),
           for (final f in feats)
-            RadioListTile<String?>(
-              value: f.id,
-              // ignore: deprecated_member_use
-              groupValue: pickedId,
-              // ignore: deprecated_member_use
-              onChanged: onPick,
-              dense: true,
-              title: Text(srdName(context, f)),
-              subtitle: f.description.isEmpty
-                  ? null
-                  : Text(
-                      srdDescription(context, f),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+            OptionRow(
+              title: srdName(context, f),
+              description:
+                  f.description.isEmpty ? '' : srdDescription(context, f),
+              selected: pickedId == f.id,
+              onTap: () => onPick(f.id),
             ),
         ],
       ),
@@ -557,22 +545,14 @@ class _SingleChoiceSection extends StatelessWidget {
         children: [
           Text(
             title,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: palette.tabActiveText,
-            ),
+            style: headStyle(palette, 13),
           ),
           const SizedBox(height: 4),
           for (final e in options)
-            RadioListTile<String?>(
-              value: e.id,
-              // ignore: deprecated_member_use
-              groupValue: pickedId,
-              // ignore: deprecated_member_use
-              onChanged: onPick,
-              dense: true,
-              title: Text(srdName(context, e)),
+            OptionRow(
+              title: srdName(context, e),
+              selected: pickedId == e.id,
+              onTap: () => onPick(e.id),
             ),
         ],
       ),
@@ -612,18 +592,23 @@ class _GrantedSection extends StatelessWidget {
         children: [
           Text(
             title,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: palette.sidebarLabelSecondary,
-            ),
+            style: palette.isStyled
+                ? headStyle(palette, 12)
+                : TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: palette.sidebarLabelSecondary,
+                  ),
           ),
           const SizedBox(height: 4),
           Wrap(
             spacing: 6,
-            runSpacing: 4,
+            runSpacing: palette.isStyled ? 6 : 4,
             children: [
               for (final r in rows)
+                if (palette.isStyled)
+                  StyledPill(r.name, suffix: suffixForId?.call(r.id) ?? '')
+                else
                 Container(
                   padding: const EdgeInsets.symmetric(
                       horizontal: 8, vertical: 3),
@@ -714,19 +699,16 @@ class _PickerSection extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: palette.tabActiveText,
-                  ),
+                  style: headStyle(palette, 13),
                 ),
               ),
               Text(
                 remaining > 0
-                    ? '$pickedCount / $cap (pick $remaining more)'
+                    ? L10n.of(context)!.wizardPickMore(
+                        '$pickedCount', '$cap', '$remaining')
                     : '$pickedCount / $cap',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: palette.isStyled ? 14 : 11,
                   color: remaining > 0
                       ? palette.sidebarLabelSecondary
                       : palette.successBtnBg,
@@ -738,15 +720,12 @@ class _PickerSection extends StatelessWidget {
           if (sortedOptions.isEmpty)
             Text(
               L10n.of(context)!.profNoOptionsForEntity,
-              style: TextStyle(
-                fontSize: 11,
-                color: palette.sidebarLabelSecondary,
-              ),
+              style: hintStyle(palette, 11),
             )
           else
             Wrap(
               spacing: 6,
-              runSpacing: 4,
+              runSpacing: palette.isStyled ? 6 : 4,
               children: [
                 for (final id in sortedOptions)
                   _OptionChip(
@@ -791,6 +770,16 @@ class _OptionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (palette.isStyled) {
+      return StyledPill(
+        label,
+        suffix: suffix,
+        selected: selected,
+        disabled: disabled,
+        tooltip: disabledHint,
+        onTap: onTap,
+      );
+    }
     final bg = selected
         ? palette.featureCardAccent
         : palette.featureCardBg;
