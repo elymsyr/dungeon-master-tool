@@ -13,7 +13,7 @@
         "170_samurai_0.wav",
         "170_samurai_1.wav"
       ],
-      "sizeBytes": 7969415
+      "sizeBytes": 15950075
     },
     {
       "id": "meditation",
@@ -31,7 +31,7 @@
         "140_dark_boss_1.wav",
         "140_dark_boss_2.wav"
       ],
-      "sizeBytes": 28063526
+      "sizeBytes": 56160842
     },
     {
       "id": "salute",
@@ -46,7 +46,7 @@
         "120_salute_1.wav",
         "120_salute_2.wav"
       ],
-      "sizeBytes": 8467597
+      "sizeBytes": 25419295
     },
     {
       "id": "amb-rain",

@@ -8,7 +8,9 @@ import '../../application/providers/ui_state_provider.dart';
 import '../../core/utils/screen_type.dart';
 import '../../data/services/soundpad_engine.dart';
 import '../../domain/entities/audio/audio_models.dart';
+import '../../domain/entities/audio/world_soundpad.dart';
 import '../l10n/app_localizations.dart';
+import '../screens/soundpad/soundpad_library_screen.dart';
 import '../theme/dm_tool_colors.dart';
 import 'dice/dice_fab.dart';
 import 'world_sound_widgets.dart';
@@ -304,10 +306,14 @@ class _SfxSection extends ConsumerWidget {
         if (library.sfx.isEmpty) {
           return Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-            child: Text(
-              L10n.of(context)!.sfxNoneAvailable,
-              style: TextStyle(
-                  fontSize: 12, color: palette.tabText.withValues(alpha: 0.5)),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () =>
+                    SoundpadLibraryScreen.open(context, WorldSoundKind.sfx),
+                icon: const Icon(Icons.add, size: 16),
+                label: Text(L10n.of(context)!.soundpadAddSfx),
+              ),
             ),
           );
         }
@@ -433,7 +439,17 @@ class _AmbienceSection extends ConsumerWidget {
                   onClear: () => notifier.setAmbienceSlot(idx, null),
                 );
               }),
-              if (canAdd) ...[
+              if (library.ambience.isEmpty)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => SoundpadLibraryScreen.open(
+                        context, WorldSoundKind.ambience),
+                    icon: const Icon(Icons.add, size: 16),
+                    label: Text(L10n.of(context)!.soundpadAddAmbience),
+                  ),
+                )
+              else if (canAdd) ...[
                 _AddAmbienceButton(
                   ambienceList: library.ambience,
                   usedIds: filled

@@ -4,7 +4,7 @@ Every file in this folder is listed here. Do not add audio without adding its so
 
 ## Music (`samurai/`, `meditation/`, `salute/`)
 
-Original compositions written for this project in 2026; no third-party melody or recording. Source: `flutter_app/tool/soundpad/compose_music.py`. Rendered with the FluidR3 GM soundfont (Frank Wen, MIT licence, Ubuntu `fluid-soundfont-gm` 3.1).
+Original compositions written for this project in 2026; no third-party melody or recording. Source: `flutter_app/tool/soundpad/compose_music.py`. Plucked strings, drums and the bamboo flute are synthesised by that script; the other instruments come from the MuseScore General soundfont (MIT licence, parts public domain or CC0; Ubuntu `musescore-general-soundfont` 0.2.1).
 
 | File | Piece |
 |---|---|

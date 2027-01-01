@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/providers/soundpack_catalog_provider.dart';
 import '../../core/utils/error_format.dart';
 import '../../domain/entities/audio/soundpack_catalog.dart';
+import '../../domain/entities/audio/world_soundpad.dart';
 import '../l10n/app_localizations.dart';
 import '../screens/social/social_shell.dart';
 import '../theme/dm_tool_colors.dart';
 import 'connection_error_view.dart';
+import 'sound_card.dart';
 
 /// Renders the curated GitHub soundpack catalog as a column of cards, each with
 /// a Get / Downloading… / Installed action. Embeddable inside an existing
@@ -45,10 +47,7 @@ class SoundpackCatalogView extends ConsumerWidget {
         return Column(
           children: [
             for (final pack in packs)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _SoundpackCard(pack: pack, palette: palette),
-              ),
+              _SoundpackCard(pack: pack, palette: palette),
           ],
         );
       },
@@ -73,63 +72,35 @@ class _SoundpackCard extends ConsumerWidget {
         soundpackDownloadProvider.select((m) => m[pack.id])) ??
         const SoundpackDownloadStatus();
 
-    return SocialCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: palette.featureCardAccent.withValues(alpha: 0.12),
-              borderRadius: palette.br,
-            ),
-            child: Icon(_iconForPack(pack),
-                size: 22, color: palette.featureCardAccent),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  pack.name.isEmpty ? pack.id : pack.name,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: palette.tabActiveText,
-                  ),
-                ),
-                if (pack.description != null &&
-                    pack.description!.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    pack.description!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 12, color: palette.sidebarLabelSecondary),
-                  ),
-                ],
-                const SizedBox(height: 6),
-                Text(
-                  _meta(),
-                  style: TextStyle(
-                      fontSize: 11, color: palette.sidebarLabelSecondary),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          _action(context, ref, l10n, installed, status),
-        ],
-      ),
+    final preview = ref.watch(soundPreviewProvider);
+    final mine = preview.packId == pack.id;
+    return SoundCard(
+      kind: _kindOf(pack),
+      name: pack.name.isEmpty ? pack.id : pack.name,
+      meta: _meta(),
+      description: pack.description ?? '',
+      coverAsset: soundpackCoverAsset(pack.id),
+      playing: mine && !preview.loading,
+      loading: mine && preview.loading,
+      // Paketin ilk sesini indirmeden dinletir.
+      onListen: () async {
+        final messenger = ScaffoldMessenger.of(context);
+        final error =
+            await ref.read(soundPreviewProvider.notifier).toggle(pack);
+        if (error != null) {
+          messenger
+              .showSnackBar(SnackBar(content: Text(formatError(error))));
+        }
+      },
+      actions: [_action(context, ref, l10n, installed, status)],
     );
   }
 
   String _meta() {
     final parts = <String>[];
-    if (pack.author != null && pack.author!.isNotEmpty) parts.add(pack.author!);
-    if (pack.sizeBytes > 0) parts.add(_humanSize(pack.sizeBytes));
+    final author = displayPackAuthor(pack.author);
+    if (author != null) parts.add(author);
+    if (pack.sizeBytes > 0) parts.add(humanSize(pack.sizeBytes));
     return parts.join(' · ');
   }
 
@@ -151,7 +122,7 @@ class _SoundpackCard extends ConsumerWidget {
               style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: palette.featureCardAccent)),
+                  color: palette.tabText)),
         ],
       );
     }
@@ -164,7 +135,7 @@ class _SoundpackCard extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: palette.br,
               child: LinearProgressIndicator(
                 value: status.progress > 0 ? status.progress : null,
                 minHeight: 5,
@@ -188,9 +159,14 @@ class _SoundpackCard extends ConsumerWidget {
           .download(pack),
       style: ElevatedButton.styleFrom(
         backgroundColor:
-            isError ? palette.dangerBtnBg : palette.featureCardAccent,
-        foregroundColor: Colors.white,
-        visualDensity: VisualDensity.compact,
+            isError ? palette.dangerBtnBg : palette.primaryBtnBg,
+        foregroundColor:
+            isError ? palette.dangerBtnText : palette.primaryBtnText,
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        minimumSize: const Size(0, kSoundActionSize),
+        visualDensity: VisualDensity.standard,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         shape: RoundedRectangleBorder(borderRadius: palette.br),
       ),
       child: Text(isError ? l10n.soundpackRetry : l10n.soundpackGet,
@@ -198,17 +174,10 @@ class _SoundpackCard extends ConsumerWidget {
     );
   }
 
-  static IconData _iconForPack(SoundpackCatalogEntry pack) {
-    if (pack.kind == SoundpackKind.theme) return Icons.music_note;
-    final cats = pack.entries.map((e) => e.category).toSet();
-    if (cats.length == 1 && cats.first == 'ambience') return Icons.water;
-    if (cats.length == 1 && cats.first == 'sfx') return Icons.graphic_eq;
-    return Icons.library_music_outlined;
-  }
-
-  static String _humanSize(int bytes) {
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  static WorldSoundKind _kindOf(SoundpackCatalogEntry pack) {
+    if (pack.kind == SoundpackKind.theme) return WorldSoundKind.theme;
+    return pack.entries.every((e) => e.category == 'sfx')
+        ? WorldSoundKind.sfx
+        : WorldSoundKind.ambience;
   }
 }

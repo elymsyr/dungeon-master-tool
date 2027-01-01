@@ -512,7 +512,7 @@ class _TemplateCard extends StatelessWidget {
           ),
         ),
         child: MetadataListTile(
-          icon: Icons.dashboard_customize_outlined,
+          icon: Icons.description,
           name: schema.name,
           subtitle: builtin
               ? _summary(context, schema)

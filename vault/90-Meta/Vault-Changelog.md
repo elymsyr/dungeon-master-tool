@@ -1575,4 +1575,7 @@ Kullanıcı gözlemi: "elle oluşturulan karakterde Resolved Grants alanı hiç 
 - 2026-12-31 — Ortak Soundpad: migration 133 `world_soundpad`, "Soundpad'im" sayfası, dünyaya ses ekleme, oyuncuda indirme ve çalma. [[world_soundpad]]
 - 2027-01-01 — Soundpad ekranları uygulama tarzına geçti (PillTabBar, panel başlığı); + ile ses paketi alınır, online dünyada listede olmayan ses çalınca kendiliğinden eklenir. [[world_soundpad]]
 - 2027-01-01 — Soundpad kontrolü: oyuncu kopan kanala geri bağlanır, silinen ortam sesi DM'de durur, telefon/tablette oyuncu Soundpad düğmesi. [[world_soundpad]]
+- 2027-01-01 — Soundpad geri bildirimleri: dünya sesleri sekmeli, müzik ekleme ekranı sade, mağazada indirmeden dinleme, yazar adı Behind Goblin. [[world_soundpad]]
+- 2027-01-01 — Soundpad kartları ve kapakları (10 katalog kapağı, kendi sesine kapak/açıklama); kapaksız kartlarda hub sekmesinin simgesi. [[world_soundpad]]
 - 2027-01-01: Linkle paylaşma artık otomatik yayınlamıyor; online dünyalar mağazada görünmeyen snapshot ile paylaşılıyor (migration 134).
+- 2027-01-01 — Soundpad müzikleri (Samurai, Medieval Meditation, Salute) yeniden üretildi; `compose_music.py` artık MuseScore General soundfont kullanıyor, döngüler uzadı. [[world_soundpad]]

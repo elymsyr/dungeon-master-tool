@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:logger/logger.dart';
@@ -222,7 +223,7 @@ class SoundpadLoader {
 
       final yamlBuf = StringBuffer();
       yamlBuf.writeln('id: "$id"');
-      yamlBuf.writeln('name: "$name"');
+      yamlBuf.writeln('name: ${jsonEncode(name)}');
       yamlBuf.writeln('states:');
 
       for (final stateEntry in stateMap.entries) {
