@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../widgets/styled_layouts.dart';
+import '../../widgets/styled/battle.dart';
+import '../../widgets/styled/kit.dart';
+import '../../widgets/field_widgets/entity_link.dart' show navigateToEntity;
 import '../../../application/providers/character_provider.dart';
 import '../../../application/providers/combat_provider.dart';
 import '../../../application/providers/entity_provider.dart';
@@ -64,7 +66,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final phone = getScreenType(context) == ScreenType.phone;
     // Rulebook and Gallery give the turn order a whole phone screen.
-    final turnScreen = phone && palette.layout != LayoutStyle.klasik;
+    final styled = palette.isStyled;
+    final turnScreen = phone && styled;
     final open = _encounterOpen ?? (!phone || turnScreen);
     final logVisible = _logVisible ?? !phone;
 
@@ -105,12 +108,16 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               width: panelWidth,
               child: Material(
                 color: Theme.of(context).scaffoldBackgroundColor,
-                shape: Border(right: BorderSide(color: palette.sidebarDivider)),
+                shape: turnScreen
+                    ? null
+                    : Border(right: BorderSide(color: palette.sidebarDivider)),
                 child: Consumer(builder: (context, ref, _) {
                   final (encounters, enc) = ref.watch(combatProvider.select(
                     (s) => (s.encounters, s.activeEncounter),
                   ));
-                  return _buildEncounterPanel(palette, encounters, enc, phone: phone);
+                  return styled
+                      ? _styledBattle(palette, encounters, enc, phone: phone)
+                      : _buildEncounterPanel(palette, encounters, enc, phone: phone);
                 }),
               ),
             ),
@@ -136,7 +143,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               width: chatWidth,
               child: const _SessionChat(),
             ),
-          if (!(turnScreen && open))
+          // The styled panel carries these in its own header.
+          if (!(styled && open))
           Positioned(
             left: mapLeft + 8,
             bottom: barBottom,
@@ -190,50 +198,11 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                   ),
                 ),
               ),
-              // The turn screen covers the map and its bar, so their
-              // buttons move up here.
-              if (phone && palette.layout != LayoutStyle.klasik) ...[
-                IconButton(
-                  icon: const Icon(Icons.map_outlined, size: 20),
-                  onPressed: () => setState(() => _encounterOpen = false),
-                  tooltip: l10n.tabMap,
-                ),
-                if (canRollEncounter(ref.watch(worldSchemaProvider)))
-                  IconButton(
-                    icon: const Icon(Icons.casino, size: 20),
-                    onPressed: _promptRollInitiative,
-                    tooltip: l10n.sessionRollInitiative,
-                  ),
-                IconButton(
-                  icon: const Icon(Icons.person_add, size: 20),
-                  onPressed: _showAddDialog,
-                  tooltip: l10n.sessionAddFromDatabase,
-                ),
-              ],
               IconButton(
                 icon: const Icon(Icons.add, size: 20),
                 onPressed: () => ref.read(combatProvider.notifier).createEncounter('Encounter ${encounters.length + 1}'),
                 tooltip: l10n.sessionNewEncounter,
               ),
-              if (phone && palette.layout != LayoutStyle.klasik)
-                PopupMenuButton<VoidCallback>(
-                  onSelected: (f) => f(),
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      enabled: enc != null,
-                      value: () => _renameEncounter(enc!),
-                      child: Text(l10n.sessionRename),
-                    ),
-                    PopupMenuItem(
-                      enabled: encounters.length > 1 && enc != null,
-                      value: () => ref
-                          .read(combatProvider.notifier)
-                          .deleteEncounter(enc!.id),
-                      child: Text(l10n.btnDelete),
-                    ),
-                  ],
-                )
-              else ...[
               IconButton(
                 icon: const Icon(Icons.edit, size: 18),
                 onPressed: enc == null ? null : () => _renameEncounter(enc),
@@ -244,7 +213,6 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                 onPressed: encounters.length > 1 && enc != null ? () => ref.read(combatProvider.notifier).deleteEncounter(enc.id) : null,
                 tooltip: l10n.btnDelete,
               ),
-              ],
             ],
           ),
         ),
@@ -262,9 +230,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                 children: [
                   enc == null || enc.combatants.isEmpty
                       ? Center(child: Text(phone ? l10n.sessionNoCombatantsShort : l10n.sessionNoCombatants, textAlign: TextAlign.center, style: TextStyle(color: palette.sidebarLabelSecondary, fontSize: 12)))
-                      : phone && palette.layout != LayoutStyle.klasik
-                          ? _buildStyledTurnList(palette, enc)
-                          : phone
+                      : phone
                           ? _buildMobileCombatList(palette, enc)
                           : _buildCombatTable(palette, enc),
                   if (candidateData.isNotEmpty)
@@ -869,67 +835,270 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     );
   }
 
-  Widget _buildStyledTurnList(DmToolColors palette, Encounter enc) {
+  /// Rulebook and Gallery: the turn order with everything the classic panel
+  /// and its bar can do.
+  Widget _styledBattle(
+    DmToolColors palette,
+    List<Encounter> encounters,
+    Encounter? enc, {
+    required bool phone,
+  }) {
     final l10n = L10n.of(context)!;
-    final cfg = encounterConfigOf(ref.read(worldSchemaProvider));
-    final entities = ref.read(entityProvider);
     final notifier = ref.read(combatProvider.notifier);
-    int num(Object? v) => int.tryParse(v?.toString() ?? '') ?? 0;
-    final list = [
-      for (final c in enc.combatants)
-        StyledCombatant(
-          id: c.id,
-          name: srdCombatantName(context, c),
-          imagePath: () {
-            final e = entities[c.entityId];
-            if (e == null) return '';
-            if (e.imagePath.isNotEmpty) return e.imagePath;
-            return e.images.isEmpty ? '' : e.images.first;
-          }(),
-          info: [
-            if (c.stats['ac'] != null) 'AC ${c.stats['ac']}',
-            ...c.conditions.map((x) => x.name),
-          ].join(', '),
-          init: c.init,
-          hp: num(c.stats['hp']),
-          maxHp: num(c.stats['max_hp'] ?? c.stats['hp']),
+    final logVisible = _logVisible ?? !phone;
+    final log = phone
+        ? ref.watch(combatProvider.select((s) => s.eventLog))
+        : null;
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (d) => notifier.canAddToEncounter(d.data),
+      onAcceptWithDetails: (d) => notifier.addCombatantFromEntity(d.data),
+      builder: (context, candidates, _) => DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: candidates.isEmpty
+              ? null
+              : Border.all(color: palette.accentInk, width: 2),
         ),
-    ];
-    Future<void> change(int i, int sign, String title) async {
-      final amount = await askHpAmount(
-        context,
-        title: title,
-        cancel: l10n.btnCancel,
-      );
-      if (amount == null || !mounted) return;
-      final c = enc.combatants[i];
-      _modifyStat(
-        c,
-        'hp',
-        sign * amount,
-        Map<String, dynamic>.from(c.stats),
-        cfg,
-      );
-    }
-
-    return StyledTurnList(
-      combatants: list,
-      turn: enc.turnIndex,
-      roundLabel: l10n.sessionRound(enc.round),
-      nextLabel: l10n.sessionNextTurn,
-      damageLabel: l10n.combatDamage,
-      healLabel: l10n.combatHeal,
-      conditionLabel: l10n.combatCondition,
-      removeLabel: l10n.btnDelete,
-      emptyText: l10n.sessionNoCombatantsShort,
-      onNext: notifier.nextTurn,
-      onDamage: (i) => change(i, -1, l10n.combatDamage),
-      onHeal: (i) => change(i, 1, l10n.combatHeal),
-      onCondition: (i) =>
-          showAddConditionDialog(context, ref, enc.combatants[i].id),
-      onRemove: (i) => notifier.deleteCombatant(enc.combatants[i].id),
+        child: StyledBattle(
+          compact: !phone,
+          round: enc?.round ?? 1,
+          turn: enc?.turnIndex ?? -1,
+          fighters: [
+            if (enc != null)
+              for (final c in enc.combatants) _fighter(palette, c),
+          ],
+          encounter: enc?.name ?? l10n.sessionNoActiveEncounter,
+          encounters: [
+            for (final e in encounters)
+              StyledAction(
+                e.id == enc?.id ? Icons.check : Icons.flag_outlined,
+                e.name,
+                () => notifier.switchEncounter(e.id),
+              ),
+            StyledAction(
+              Icons.add,
+              l10n.sessionNewEncounter,
+              () => notifier.createEncounter(
+                'Encounter ${encounters.length + 1}',
+              ),
+            ),
+            if (enc != null)
+              StyledAction(
+                Icons.edit_outlined,
+                l10n.sessionRename,
+                () => _renameEncounter(enc),
+              ),
+            if (enc != null && encounters.length > 1)
+              StyledAction(
+                Icons.delete_outline,
+                l10n.btnDelete,
+                () => notifier.deleteEncounter(enc.id),
+                danger: true,
+              ),
+          ],
+          add: [
+            StyledAction(
+              Icons.menu_book_outlined,
+              l10n.sessionAddFromDatabase,
+              _showAddDialog,
+            ),
+            StyledAction(
+              Icons.bolt,
+              l10n.sessionQuickAdd,
+              () => _onCombatAction('quick_add'),
+            ),
+            StyledAction(
+              Icons.group_add_outlined,
+              l10n.sessionAddPlayersMenu,
+              () => _onCombatAction('add_players'),
+            ),
+          ],
+          // A free template without anything to roll has no roll button (V18).
+          onRoll: canRollEncounter(ref.watch(worldSchemaProvider))
+              ? _promptRollInitiative
+              : null,
+          tools: [
+            IconButton(
+              icon: Icon(phone ? Icons.map_outlined : Icons.menu_open),
+              tooltip: phone ? l10n.tabMap : l10n.mainCloseSidebar,
+              onPressed: () => setState(() => _encounterOpen = false),
+            ),
+            if (enc != null) BattleMapCastButton(encounterId: enc.id),
+            if (!phone)
+              IconButton(
+                icon: Icon(
+                  logVisible
+                      ? Icons.speaker_notes_outlined
+                      : Icons.speaker_notes_off_outlined,
+                ),
+                tooltip: l10n.sessionEventLog,
+                onPressed: () => setState(() => _logVisible = !logVisible),
+              ),
+          ],
+          more: [
+            StyledAction(
+              Icons.bookmark_add_outlined,
+              l10n.bmSaveBattle,
+              () => _onCombatAction('save_battle'),
+            ),
+            StyledAction(
+              Icons.replay,
+              l10n.sessionResetInitiative,
+              () => _onCombatAction('reset_init'),
+            ),
+            StyledAction(
+              Icons.close,
+              l10n.bmCloseBattle,
+              () => _onCombatAction('close_battle'),
+              danger: true,
+            ),
+            StyledAction(
+              Icons.delete_sweep_outlined,
+              l10n.sessionClearAll,
+              () => _onCombatAction('clear_all'),
+              danger: true,
+            ),
+          ],
+          emptyText: phone
+              ? l10n.sessionNoCombatantsShort
+              : l10n.sessionNoCombatants,
+          onNext: notifier.nextTurn,
+          onReorder: isFreeTemplate(ref.read(worldSchemaProvider))
+              ? notifier.reorderCombatant
+              : null,
+          log: log,
+          onLog: phone ? notifier.addLog : null,
+        ),
+      ),
     );
   }
+
+  BattleFighter _fighter(DmToolColors palette, Combatant c) {
+    final l10n = L10n.of(context)!;
+    final schema = ref.read(worldSchemaProvider);
+    final cfg = encounterConfigOf(schema);
+    final cols = _effectiveColumns(cfg);
+    final free = isFreeTemplate(schema);
+    final notifier = ref.read(combatProvider.notifier);
+    final entity = ref.read(entityProvider)[c.entityId];
+    int num(Object? v) => int.tryParse(v?.toString() ?? '') ?? 0;
+    final hp = num(c.stats['hp']);
+
+    void edit(String label, String key, String initial) => _editText(
+      label: label,
+      initial: initial,
+      onSubmit: (v) => _setStat(c, key, v, cfg),
+    );
+
+    late final BattleFighter fighter;
+    return fighter = BattleFighter(
+      id: c.id,
+      name: srdCombatantName(context, c),
+      art: ArtSource(
+        path: entity == null
+            ? ''
+            : entity.imagePath.isNotEmpty
+            ? entity.imagePath
+            : (entity.images.firstOrNull ?? ''),
+        icon: Icons.person,
+      ),
+      init: free && cfg.initiativeSubField.isEmpty ? null : c.init,
+      hp: hp,
+      maxHp: num(c.stats['max_hp'] ?? c.stats['hp']),
+      stats: [
+        for (final col in cols)
+          if (col.subFieldKey != 'hp' &&
+              col.subFieldKey != cfg.initiativeSubField &&
+              col.subFieldKey != 'initiative' &&
+              col.subFieldKey != conditionsColumnKey)
+            BattleStat(
+              col.label,
+              c.stats[col.subFieldKey]?.toString() ?? '',
+              () => edit(
+                col.label,
+                col.subFieldKey,
+                c.stats[col.subFieldKey]?.toString() ?? '',
+              ),
+            ),
+      ],
+      conditionNames: [
+        for (final x in c.conditions) srdConditionName(context, x.name),
+      ],
+      conditions: [
+        for (final x in c.conditions)
+          ConditionBadge(
+            condition: x,
+            combatantId: c.id,
+            palette: palette,
+            conditionStats: () {
+              final raw = ref
+                  .read(entityProvider)[x.entityId]
+                  ?.fields[cfg.conditionStatsFieldKey];
+              return raw is Map ? Map<String, dynamic>.from(raw) : null;
+            }(),
+            conditionStatsSubFields: _conditionSubFields(schema),
+            onRemove: () => notifier.removeCondition(c.id, x.name),
+            onUpdateDuration: (d) =>
+                notifier.updateConditionDuration(c.id, x.name, d),
+          ),
+      ],
+      onHp: () async {
+        final change = await showHpPad(
+          context,
+          fighter: fighter,
+          onEdit: () => _editHp(c, entity, cfg),
+        );
+        if (change != null) notifier.modifyHp(c.id, change);
+      },
+      onInit: () => edit(
+        l10n.battleInitiative,
+        cfg.initiativeSubField.isEmpty ? 'initiative' : cfg.initiativeSubField,
+        '',
+      ),
+      onCondition: free && !_hasConditionsColumn(cols)
+          ? null
+          : () => showAddConditionDialog(context, ref, c.id),
+      onOpen: entity == null
+          ? null
+          : () => navigateToEntity(ref, entity.id, context: context),
+      actions: [
+        StyledAction(
+          Icons.favorite_border,
+          l10n.editNamed('HP'),
+          () => _editHp(c, entity, cfg),
+        ),
+        StyledAction(
+          Icons.person_remove_outlined,
+          l10n.battleRemove,
+          () => notifier.deleteCombatant(c.id),
+          danger: true,
+        ),
+      ],
+    );
+  }
+
+  void _editHp(Combatant c, Entity? entity, EncounterConfig cfg) =>
+      showHpEditDialog(
+        context,
+        ref,
+        c,
+        cfg,
+        Map<String, dynamic>.from(c.stats),
+        hpDiceSpecOf(c.stats, entity),
+        'HP',
+        _setStat,
+      );
+
+  void _editText({
+    required String label,
+    required String initial,
+    required void Function(String value) onSubmit,
+  }) => showInlineEdit(
+    context,
+    label: label,
+    initial: initial,
+    onSubmit: onSubmit,
+  );
 
   // ============================================================
   // HELPERS
@@ -1357,7 +1526,7 @@ class _CombatantRow extends ConsumerWidget {
     final hpEntity = ref.watch(
       entityProvider.select((m) => c.entityId != null ? m[c.entityId] : null),
     );
-    final hpDiceSpec = _hpDiceSpec(statsMap, hpEntity);
+    final hpDiceSpec = hpDiceSpecOf(statsMap, hpEntity);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -1420,8 +1589,8 @@ class _CombatantRow extends ConsumerWidget {
                     Expanded(
                       child: GestureDetector(
                         onTap: () => col.subFieldKey == 'hp'
-                            ? _showHpEditDialog(context, ref, c, cfg, statsMap, hpDiceSpec, col.label)
-                            : _showInlineEdit(
+                            ? showHpEditDialog(context, ref, c, cfg, statsMap, hpDiceSpec, col.label, onSetStat)
+                            : showInlineEdit(
                                 context,
                                 label: col.label,
                                 initial: val,
@@ -1456,10 +1625,10 @@ class _CombatantRow extends ConsumerWidget {
               child: InkWell(
                 onTap: () {
                   if (col.subFieldKey == 'hp') {
-                    _showHpEditDialog(context, ref, c, cfg, statsMap, hpDiceSpec, col.label);
+                    showHpEditDialog(context, ref, c, cfg, statsMap, hpDiceSpec, col.label, onSetStat);
                     return;
                   }
-                  _showInlineEdit(
+                  showInlineEdit(
                     context,
                     label: col.label,
                     // Initiative opens empty — the dice spec it would prefill
@@ -1565,140 +1734,142 @@ class _CombatantRow extends ConsumerWidget {
       ],
     );
   }
+}
 
-  /// HP editor: current + max HP fields, plus a roll button that renews max
-  /// HP from the creature's `hp_dice` spec and fills the bar by setting HP
-  /// equal to it. Both values are committed on Save via [onSetStat].
-  void _showHpEditDialog(
-    BuildContext context,
-    WidgetRef ref,
-    Combatant c,
-    EncounterConfig cfg,
-    Map<String, dynamic> statsMap,
-    String? hpDiceSpec,
-    String label,
-  ) {
-    final hpController =
-        TextEditingController(text: statsMap['hp']?.toString() ?? '');
-    final maxHpController =
-        TextEditingController(text: statsMap['max_hp']?.toString() ?? '');
-    final l10n = L10n.of(context)!;
+/// HP editor: current + max HP fields, plus a roll button that renews max
+/// HP from the creature's `hp_dice` spec and fills the bar by setting HP
+/// equal to it. Both values are committed on Save via [onSetStat].
+void showHpEditDialog(
+  BuildContext context,
+  WidgetRef ref,
+  Combatant c,
+  EncounterConfig cfg,
+  Map<String, dynamic> statsMap,
+  String? hpDiceSpec,
+  String label,
+  void Function(Combatant c, String key, String value, EncounterConfig cfg)
+      onSetStat,
+) {
+  final hpController =
+      TextEditingController(text: statsMap['hp']?.toString() ?? '');
+  final maxHpController =
+      TextEditingController(text: statsMap['max_hp']?.toString() ?? '');
+  final l10n = L10n.of(context)!;
 
-    void applyRoll() {
-      final rolled = ref.read(combatProvider.notifier).rollHpDice(c.id);
-      if (rolled == null) return;
-      hpController.text = '$rolled';
-      maxHpController.text = '$rolled';
-    }
+  void applyRoll() {
+    final rolled = ref.read(combatProvider.notifier).rollHpDice(c.id);
+    if (rolled == null) return;
+    hpController.text = '$rolled';
+    maxHpController.text = '$rolled';
+  }
 
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => DisposeOnUnmount(
-        owned: [hpController, maxHpController],
-        child: AlertDialog(
-        title: Text(L10n.of(context)!.editNamed(label), style: const TextStyle(fontSize: 14)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: hpController,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(labelText: label),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: maxHpController,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(
-                labelText: l10n.sessionMaxHp,
-                suffixIcon: hpDiceSpec != null
-                    ? Tooltip(
-                        message: l10n.sessionRollHpDice,
-                        child: IconButton(
-                          icon: const Icon(Icons.casino),
-                          onPressed: applyRoll,
-                        ),
-                      )
-                    : null,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(l10n.btnCancel),
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => DisposeOnUnmount(
+      owned: [hpController, maxHpController],
+      child: AlertDialog(
+      title: Text(L10n.of(context)!.editNamed(label), style: const TextStyle(fontSize: 14)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: hpController,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: InputDecoration(labelText: label),
           ),
-          FilledButton(
-            onPressed: () {
-              final hp = hpController.text.trim();
-              final maxHp = maxHpController.text.trim();
-              // Max first so the hp clamp below never fights the new max.
-              if (maxHp.isNotEmpty) onSetStat(c, 'max_hp', maxHp, cfg);
-              if (hp.isNotEmpty) onSetStat(c, 'hp', hp, cfg);
-              Navigator.pop(ctx);
-            },
-            child: Text(l10n.btnSave),
+          const SizedBox(height: 8),
+          TextField(
+            controller: maxHpController,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: InputDecoration(
+              labelText: l10n.sessionMaxHp,
+              suffixIcon: hpDiceSpec != null
+                  ? Tooltip(
+                      message: l10n.sessionRollHpDice,
+                      child: IconButton(
+                        icon: const Icon(Icons.casino),
+                        onPressed: applyRoll,
+                      ),
+                    )
+                  : null,
+            ),
           ),
         ],
       ),
-      ),
-    );
-  }
-
-  /// Pops a tiny inline-edit dialog with a single text field. Used for
-  /// every editable cell in the encounter table — the user types a value
-  /// and the new string is written back to the entity's combat_stats via
-  /// [onSetStat].
-  void _showInlineEdit(
-    BuildContext context, {
-    required String label,
-    required String initial,
-    required void Function(String value) onSubmit,
-  }) {
-    final controller = TextEditingController(text: initial);
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(L10n.of(context)!.editNamed(label)),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(labelText: label),
-          onSubmitted: (v) {
-            onSubmit(v);
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: Text(l10n.btnCancel),
+        ),
+        FilledButton(
+          onPressed: () {
+            final hp = hpController.text.trim();
+            final maxHp = maxHpController.text.trim();
+            // Max first so the hp clamp below never fights the new max.
+            if (maxHp.isNotEmpty) onSetStat(c, 'max_hp', maxHp, cfg);
+            if (hp.isNotEmpty) onSetStat(c, 'hp', hp, cfg);
             Navigator.pop(ctx);
           },
+          child: Text(l10n.btnSave),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(L10n.of(context)!.btnCancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              onSubmit(controller.text);
-              Navigator.pop(ctx);
-            },
-            child: Text(L10n.of(context)!.btnSave),
-          ),
-        ],
-      ),
-    );
-  }
+      ],
+    ),
+    ),
+  );
+}
 
-  /// Resolve the HP dice spec shown on the row's roll button: the snapshot's
-  /// `hp_dice` copy first, then the source entity's flat `hp_dice` field.
-  /// Null → no roll button (nothing to roll).
-  String? _hpDiceSpec(Map<String, dynamic> statsMap, Entity? entity) {
-    final snapshot = statsMap['hp_dice']?.toString() ?? '';
-    if (snapshot.trim().isNotEmpty) return snapshot;
-    final v = entity?.fields['hp_dice'];
-    return v?.toString();
-  }
+/// Pops a tiny inline-edit dialog with a single text field. Used for
+/// every editable cell in the encounter table — the user types a value
+/// and the new string is written back to the entity's combat_stats via
+/// [onSetStat].
+void showInlineEdit(
+  BuildContext context, {
+  required String label,
+  required String initial,
+  required void Function(String value) onSubmit,
+}) {
+  final controller = TextEditingController(text: initial);
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(L10n.of(context)!.editNamed(label)),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        decoration: InputDecoration(labelText: label),
+        onSubmitted: (v) {
+          onSubmit(v);
+          Navigator.pop(ctx);
+        },
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: Text(L10n.of(context)!.btnCancel),
+        ),
+        FilledButton(
+          onPressed: () {
+            onSubmit(controller.text);
+            Navigator.pop(ctx);
+          },
+          child: Text(L10n.of(context)!.btnSave),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Resolve the HP dice spec shown on the row's roll button: the snapshot's
+/// `hp_dice` copy first, then the source entity's flat `hp_dice` field.
+/// Null → no roll button (nothing to roll).
+String? hpDiceSpecOf(Map<String, dynamic> statsMap, Entity? entity) {
+  final snapshot = statsMap['hp_dice']?.toString() ?? '';
+  if (snapshot.trim().isNotEmpty) return snapshot;
+  final v = entity?.fields['hp_dice'];
+  return v?.toString();
 }
 
 /// Battle map of the active encounter, under the combatant list on desktop

@@ -99,6 +99,9 @@ class _MainScreenState extends ConsumerState<MainScreen>
 
   // Left sidebar state
   bool _sidebarOpen = true;
+  /// Kural Kitabı / Vitrin: Kodeks dışındaki sekmelerde dizin kapalı başlar,
+  /// sayfa haritaya kalır; sürükleyip bırakmak için açılabilir.
+  bool _indexElsewhere = false;
   double _sidebarWidth = 280;
   static const double _minSidebarWidth = 200;
   static const double _maxSidebarWidth = 450;
@@ -1470,10 +1473,16 @@ class _MainScreenState extends ConsumerState<MainScreen>
             more: more,
             body: tabStack,
             index: wide ? _resizableIndex(palette, index) : null,
-            indexOpen: _sidebarOpen,
+            indexOpen: _tabIndex == 0 ? _sidebarOpen : _indexElsewhere,
             onToggleIndex: wide
                 ? () {
-                    setState(() => _sidebarOpen = !_sidebarOpen);
+                    setState(() {
+                      if (_tabIndex == 0) {
+                        _sidebarOpen = !_sidebarOpen;
+                      } else {
+                        _indexElsewhere = !_indexElsewhere;
+                      }
+                    });
                     _persistUiState();
                   }
                 : null,

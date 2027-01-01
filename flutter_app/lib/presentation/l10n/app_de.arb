@@ -2893,5 +2893,17 @@
   "cardNoBattle": "Erstelle zuerst eine Begegnung",
   "cardSourceLine": "Quelle: {source}",
   "cardShowAll": "alle",
-  "cardFromPackage": "aus einem Paket"
+  "cardFromPackage": "aus einem Paket",
+  "battleStart": "Kampf beginnen",
+  "battleNext": "Als Nächstes: {name}",
+  "battleNow": "Jetzt am Zug",
+  "battleRoll": "Initiative würfeln",
+  "battleHp": "Trefferpunkte",
+  "battleOpenCard": "Karte öffnen",
+  "battleInitiative": "Initiative",
+  "battleRemove": "Aus dem Kampf nehmen",
+  "battleLog": "Was geschah",
+  "battleLogHint": "Notiz schreiben...",
+  "battleEditHp": "(ändern)",
+  "battleFirst": "Ist zuerst dran"
 }

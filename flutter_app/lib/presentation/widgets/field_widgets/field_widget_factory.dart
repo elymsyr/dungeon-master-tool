@@ -638,6 +638,10 @@ class _LabeledFieldRow extends StatelessWidget {
   }
 }
 
+/// Rulebook or Gallery; false as well where a host has no palette.
+bool _isStyled(BuildContext context) =>
+    Theme.of(context).extension<DmToolColors>()?.isStyled ?? false;
+
 /// Long text in read mode; the Rulebook and the Gallery set it larger.
 TextStyle _readingStyle(DmToolColors? p, Color ink) =>
     p == null || !p.isStyled
@@ -1673,7 +1677,7 @@ class _StatBlockFieldWidgetState extends State<_StatBlockFieldWidget> {
   @override
   Widget build(BuildContext context) {
     final stats = _stats;
-    if (widget.readOnly && paletteOf(context).isStyled) {
+    if (widget.readOnly && _isStyled(context)) {
       return StyledAbilities([
         for (final key in _keys)
           (
@@ -2444,7 +2448,7 @@ class _ReferenceListFieldWidgetState extends State<_ReferenceListFieldWidget> {
       ];
     }
 
-    if (readOnly && !showEquip && paletteOf(context).isStyled) {
+    if (readOnly && !showEquip && _isStyled(context)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -4538,7 +4542,7 @@ class _ProficiencyTableFieldWidget extends ConsumerWidget {
     // save_bonuses / saving_throws: the rest are skills.
     final isSave = schema.fieldKey.startsWith('sav');
 
-    if (readOnly && paletteOf(context).isStyled) {
+    if (readOnly && _isStyled(context)) {
       return _StyledChecks(
         label: schema.label,
         rows: [

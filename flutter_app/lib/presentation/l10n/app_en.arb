@@ -4397,5 +4397,18 @@
   "cardSourceLine": "Source: {source}",
   "@cardSourceLine": {"placeholders": {"source": {"type": "String"}}},
   "cardShowAll": "all",
-  "cardFromPackage": "from a package"
+  "cardFromPackage": "from a package",
+  "battleStart": "Start the battle",
+  "battleNext": "Next: {name}",
+  "@battleNext": {"placeholders": {"name": {"type": "String"}}},
+  "battleNow": "Playing now",
+  "battleRoll": "Roll initiative",
+  "battleHp": "Hit points",
+  "battleOpenCard": "Open card",
+  "battleInitiative": "Initiative",
+  "battleRemove": "Remove from battle",
+  "battleLog": "What happened",
+  "battleLogHint": "Write a note...",
+  "battleEditHp": "(edit)",
+  "battleFirst": "Goes first"
 }

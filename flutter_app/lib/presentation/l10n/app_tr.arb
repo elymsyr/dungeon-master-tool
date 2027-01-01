@@ -2893,5 +2893,17 @@
   "cardNoBattle": "Önce bir karşılaşma oluştur",
   "cardSourceLine": "Kaynak: {source}",
   "cardShowAll": "tümü",
-  "cardFromPackage": "paketten"
+  "cardFromPackage": "paketten",
+  "battleStart": "Savaşı başlat",
+  "battleNext": "Sırada: {name}",
+  "battleNow": "Şimdi oynuyor",
+  "battleRoll": "Öncelik at",
+  "battleHp": "Can",
+  "battleOpenCard": "Sayfasını aç",
+  "battleInitiative": "Öncelik",
+  "battleRemove": "Savaştan çıkar",
+  "battleLog": "Ne oldu",
+  "battleLogHint": "Not yaz...",
+  "battleEditHp": "(düzenle)",
+  "battleFirst": "İlk sırada"
 }

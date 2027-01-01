@@ -2893,5 +2893,17 @@
   "cardNoBattle": "Créez d'abord une rencontre",
   "cardSourceLine": "Source : {source}",
   "cardShowAll": "tout",
-  "cardFromPackage": "issue d'un paquet"
+  "cardFromPackage": "issue d'un paquet",
+  "battleStart": "Commencer le combat",
+  "battleNext": "Ensuite : {name}",
+  "battleNow": "Joue maintenant",
+  "battleRoll": "Lancer l'initiative",
+  "battleHp": "Points de vie",
+  "battleOpenCard": "Ouvrir la fiche",
+  "battleInitiative": "Initiative",
+  "battleRemove": "Retirer du combat",
+  "battleLog": "Ce qui s'est passé",
+  "battleLogHint": "Écrire une note...",
+  "battleEditHp": "(modifier)",
+  "battleFirst": "Commence"
 }
