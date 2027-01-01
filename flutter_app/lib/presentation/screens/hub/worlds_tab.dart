@@ -491,7 +491,13 @@ class _WorldsTabState extends ConsumerState<WorldsTab> {
                     onProgress: onProgress,
                   );
                 },
-                onDownloaded: () => ref.invalidate(campaignInfoListProvider),
+                onDownloaded: () {
+                  ref.invalidate(campaignInfoListProvider);
+                  // İnen dünya online: rol rozeti, oyuncu ekranı ve paylaş
+                  // düğmesinin gizlenmesi bu kümeye bakıyor. DM isteği
+                  // onayladığında küme kendiliğinden güncellenmiyor.
+                  ref.read(onlineWorldIdsProvider.notifier).refresh();
+                },
               ),
             ],
           ),
