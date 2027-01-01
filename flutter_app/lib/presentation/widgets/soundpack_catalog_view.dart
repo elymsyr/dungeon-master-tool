@@ -122,7 +122,7 @@ class _SoundpackCard extends ConsumerWidget {
               style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: palette.featureCardAccent)),
+                  color: palette.tabText)),
         ],
       );
     }
@@ -135,7 +135,7 @@ class _SoundpackCard extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: palette.br,
               child: LinearProgressIndicator(
                 value: status.progress > 0 ? status.progress : null,
                 minHeight: 5,
@@ -159,9 +159,14 @@ class _SoundpackCard extends ConsumerWidget {
           .download(pack),
       style: ElevatedButton.styleFrom(
         backgroundColor:
-            isError ? palette.dangerBtnBg : palette.featureCardAccent,
-        foregroundColor: Colors.white,
-        visualDensity: VisualDensity.compact,
+            isError ? palette.dangerBtnBg : palette.primaryBtnBg,
+        foregroundColor:
+            isError ? palette.dangerBtnText : palette.primaryBtnText,
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        minimumSize: const Size(0, kSoundActionSize),
+        visualDensity: VisualDensity.standard,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         shape: RoundedRectangleBorder(borderRadius: palette.br),
       ),
       child: Text(isError ? l10n.soundpackRetry : l10n.soundpackGet,

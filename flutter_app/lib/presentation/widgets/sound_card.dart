@@ -13,6 +13,41 @@ IconData soundKindIcon(WorldSoundKind kind) => switch (kind) {
       WorldSoundKind.sfx => Icons.volume_up,
     };
 
+/// Karttaki düğmelerin kutu boyu; hub kartlarındaki simge kutularıyla aynı.
+const double kSoundActionSize = 32;
+
+/// Kart üstü simge düğmesi: hub kartlarındaki paylaş/ayar düğmeleri gibi
+/// 32x32 kutu, 16 px simge.
+class SoundCardAction extends StatelessWidget {
+  const SoundCardAction({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.color,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Theme.of(context).extension<DmToolColors>()!;
+    return IconButton(
+      tooltip: tooltip,
+      icon: Icon(icon, size: 16, color: color ?? palette.tabText),
+      onPressed: onPressed,
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(
+          minWidth: kSoundActionSize, minHeight: kSoundActionSize),
+      style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+    );
+  }
+}
+
 String soundKindLabel(L10n l10n, WorldSoundKind kind) => switch (kind) {
       WorldSoundKind.theme => l10n.soundpadTabMusic,
       WorldSoundKind.ambience => l10n.soundpadTabAmbience,
@@ -145,10 +180,11 @@ class SoundCard extends StatelessWidget {
                     OutlinedButton.icon(
                       onPressed: onListen,
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: palette.featureCardAccent,
-                        side: BorderSide(color: palette.featureCardAccent),
                         shape: RoundedRectangleBorder(borderRadius: palette.br),
-                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        minimumSize: const Size(0, kSoundActionSize),
+                        visualDensity: VisualDensity.standard,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       icon: loading
                           ? const SizedBox(

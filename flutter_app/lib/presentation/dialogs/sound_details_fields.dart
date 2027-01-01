@@ -54,10 +54,22 @@ class CoverPickField extends StatelessWidget {
                     Positioned(
                       top: 4,
                       right: 4,
-                      child: IconButton.filledTonal(
+                      child: IconButton(
                         tooltip: l10n.btnRemove,
-                        icon: const Icon(Icons.clear, size: 16),
+                        icon: Icon(Icons.clear,
+                            size: 16, color: palette.tabActiveText),
+                        padding: EdgeInsets.zero,
                         visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(
+                            minWidth: 32, minHeight: 32),
+                        style: IconButton.styleFrom(
+                          backgroundColor:
+                              palette.tabBg.withValues(alpha: 0.85),
+                          side: BorderSide(color: palette.featureCardBorder),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: palette.br),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
                         onPressed: () => onChanged(null),
                       ),
                     ),

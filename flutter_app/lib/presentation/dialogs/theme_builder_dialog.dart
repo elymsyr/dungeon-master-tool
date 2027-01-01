@@ -109,11 +109,17 @@ class _ThemeBuilderDialogState extends State<ThemeBuilderDialog> {
               ),
             ),
             if (path.isEmpty)
-              const SizedBox(width: 40, height: 40)
+              const SizedBox(width: 32, height: 32)
             else
               IconButton(
-                icon: const Icon(Icons.clear, size: 18),
+                icon: const Icon(Icons.clear, size: 16),
                 tooltip: l10n.btnRemove,
+                padding: EdgeInsets.zero,
+                visualDensity: VisualDensity.compact,
+                constraints:
+                    const BoxConstraints(minWidth: 32, minHeight: 32),
+                style: const ButtonStyle(
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                 onPressed: () => _clearFile(trackKey),
               ),
           ],

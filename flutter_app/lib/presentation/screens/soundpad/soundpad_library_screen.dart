@@ -129,7 +129,7 @@ class _SoundpadLibraryScreenState extends ConsumerState<SoundpadLibraryScreen> {
     // Hub listelerindeki küçük çerçeveli düğmeler.
     final buttonStyle = OutlinedButton.styleFrom(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      minimumSize: const Size(32, 32),
+      minimumSize: const Size(0, 32),
       visualDensity: VisualDensity.compact,
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
@@ -191,7 +191,13 @@ class _SoundpadLibraryScreenState extends ConsumerState<SoundpadLibraryScreen> {
                             message: add,
                             child: OutlinedButton(
                               onPressed: onAdd,
-                              style: buttonStyle,
+                              // Yalnız simge: kare kutu.
+                              style: buttonStyle.copyWith(
+                                padding: const WidgetStatePropertyAll(
+                                    EdgeInsets.zero),
+                                minimumSize: const WidgetStatePropertyAll(
+                                    Size(32, 32)),
+                              ),
                               child: const Icon(Icons.add, size: 16),
                             ),
                           ),
@@ -506,15 +512,15 @@ class _LibraryCard extends ConsumerWidget {
       onListen: onListen,
       actions: [
         if (pack == null)
-          IconButton(
+          SoundCardAction(
+            icon: Icons.edit_outlined,
             tooltip: l10n.btnEdit,
-            icon: Icon(Icons.edit_outlined, size: 18, color: palette.tabText),
             onPressed: () => onEdit(sound),
           ),
-        IconButton(
+        SoundCardAction(
+          icon: Icons.delete_outline,
           tooltip: l10n.btnRemove,
-          icon: Icon(Icons.delete_outline,
-              size: 18, color: palette.dangerBtnBg),
+          color: palette.dangerBtnBg,
           onPressed: onDelete,
         ),
       ],
