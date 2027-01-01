@@ -37,8 +37,9 @@ void main() {
     }
   }
 
-  for (final width in [393.0, 360.0]) {
-    testWidgets('phone ${width.round()}: bars fit and nothing overlaps', (t) async {
+  for (final (width, locale) in [(393.0, 'en'), (360.0, 'en'), (360.0, 'tr')]) {
+    testWidgets('phone ${width.round()} $locale: bars fit and nothing overlaps',
+        (t) async {
       // Real letters: the test font's square ones are wider than a phone's.
       await t.runAsync(loadFonts);
       t.view.physicalSize = Size(width * 2, 760 * 2);
@@ -68,6 +69,7 @@ void main() {
           container: c,
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
+            locale: Locale(locale),
             localizationsDelegates: L10n.localizationsDelegates,
             supportedLocales: L10n.supportedLocales,
             theme: base.copyWith(
@@ -103,6 +105,13 @@ void main() {
       // The combat bar clears the map's own bar.
       expect(combatBar().bottom,
           lessThanOrEqualTo(t.getRect(find.byType(BattleMapBar)).top));
+
+      if (locale != 'en') {
+        await t.pumpWidget(const SizedBox());
+        await t.pump(const Duration(seconds: 3));
+        c.dispose();
+        return;
+      }
 
       // The event log starts hidden on a phone and opens above the bar.
       expect(find.byType(TextField), findsNothing);

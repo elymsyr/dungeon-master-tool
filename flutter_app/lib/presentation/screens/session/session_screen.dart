@@ -237,9 +237,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   /// background of their own.
   Widget _buildCombatBar(DmToolColors palette, int round, {required bool open, required bool phone}) {
     final l10n = L10n.of(context)!;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
+    final row = Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
             icon: Icon(open ? Icons.menu_open : Icons.menu, size: 18),
@@ -264,8 +263,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               return id == null ? const SizedBox.shrink() : BattleMapCastButton(encounterId: id);
             }),
         ],
-      ),
-    );
+      );
+    // A phone shrinks the row rather than hiding a button off its edge
+    // ("Sıradaki" is much wider than "Next").
+    return phone
+        ? FittedBox(fit: BoxFit.scaleDown, child: row)
+        : SingleChildScrollView(scrollDirection: Axis.horizontal, child: row);
   }
 
   void _onCombatAction(String action) {
