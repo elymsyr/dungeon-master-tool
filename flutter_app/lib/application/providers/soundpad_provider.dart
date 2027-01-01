@@ -426,6 +426,12 @@ class SoundpadNotifier extends StateNotifier<SoundpadState> {
   }
 
   Future<(bool, String)> removeSound(String category, String soundId) async {
+    // Çalan ortam sesini siliyorsak durdur (yoksa DM'de çalmaya devam eder).
+    for (var i = 0; i < state.ambienceSlots.length; i++) {
+      if (state.ambienceSlots[i].ambienceId == soundId) {
+        _playAmbienceSlot(i, null, 0, 0);
+      }
+    }
     final result = await SoundpadLoader.removeFromLibrary(_soundpadRoot, category, soundId);
     if (result.$1) {
       _ref.invalidate(soundpadLibraryProvider);
