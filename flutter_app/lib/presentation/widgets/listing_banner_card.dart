@@ -12,6 +12,7 @@ import '../../domain/entities/marketplace_listing.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import 'moderation_menu.dart';
+import 'styled/kit.dart';
 import 'supporter_badge.dart';
 import 'banner_metrics.dart';
 
@@ -36,6 +37,7 @@ class ListingBannerCard extends StatelessWidget {
   final VoidCallback? onClose;
 
   /// Compact mod alanları.
+  final VoidCallback? onClear;
   final String? compactTitle;
   final String? compactItemType; // 'world' | 'template' | 'package' | 'character' | 'gameListing'
   final String? compactSystem;
@@ -52,6 +54,7 @@ class ListingBannerCard extends StatelessWidget {
         gameListing = null,
         onEdit = null,
         onClose = null,
+        onClear = null,
         compactTitle = null,
         compactItemType = null,
         compactSystem = null;
@@ -66,6 +69,7 @@ class ListingBannerCard extends StatelessWidget {
   })  : _variant = _Variant.gameFull,
         marketplaceListing = null,
         gameListing = listing,
+        onClear = null,
         compactTitle = null,
         compactItemType = null,
         compactSystem = null;
@@ -76,6 +80,7 @@ class ListingBannerCard extends StatelessWidget {
     required String itemType,
     String? system,
     this.onTap,
+    this.onClear,
   })  : _variant = _Variant.compact,
         marketplaceListing = null,
         gameListing = null,
@@ -106,6 +111,7 @@ class ListingBannerCard extends StatelessWidget {
           itemType: compactItemType!,
           system: compactSystem,
           onTap: onTap,
+          onClear: onClear,
         ),
     };
   }
@@ -410,12 +416,143 @@ class _GameFullCard extends StatelessWidget {
     this.onDelete,
   });
 
+  /// A notice on the tavern board: when, for whom, and the chairs left.
+  Widget _styled(
+      BuildContext context, L10n l10n, DmToolColors p, bool hasActions) {
+    final total = listing.seatsTotal;
+    final free = total == null ? 0 : total - listing.seatsFilled;
+    final tags = [
+      if (listing.gameLanguage != null)
+        worldLanguageNative(listing.gameLanguage!),
+      ...listing.tags.take(4),
+    ];
+    return Material(
+      color: p.isBook ? Colors.transparent : p.featureCardBg,
+      borderRadius: p.isBook ? null : p.cbr,
+      clipBehavior: p.isBook ? Clip.none : Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: p.isBook
+              ? const EdgeInsets.symmetric(vertical: 16)
+              : const EdgeInsets.fromLTRB(16, 14, 8, 16),
+          decoration: BoxDecoration(
+            border: p.isBook
+                ? Border(bottom: BorderSide(color: p.sidebarDivider))
+                : null,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        StyledTitle(listing.title, size: p.isBook ? 24 : 19),
+                        const SizedBox(height: 3),
+                        StyledCaption(
+                          [?listing.schedule, ?listing.system].join(' · '),
+                          color: p.accentInk,
+                          strong: true,
+                          maxLines: 2,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (hasActions)
+                    _OwnerMenuButton(
+                      onEdit: onEdit,
+                      onClose: listing.isOpen ? onClose : null,
+                      onDelete: onDelete,
+                    )
+                  else
+                    ModerationMenuButton(
+                      target: ReportTarget.gameListing,
+                      targetId: listing.id,
+                      ownerId: listing.ownerId,
+                      ownerName: listing.ownerUsername,
+                    ),
+                ],
+              ),
+              if (listing.description?.isNotEmpty ?? false)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, right: 8),
+                  child: Text(
+                    listing.description!,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: p.isBook ? 16.5 : 14.5,
+                      height: 1.4,
+                      color: p.tabActiveText,
+                    ),
+                  ),
+                ),
+              if (tags.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: StyledCaption(tags.join(' · '), maxLines: 2),
+                ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: OwnerLink(
+                            userId: listing.ownerId,
+                            label: '@${listing.ownerUsername ?? '?'}',
+                            fontSize: p.isBook ? 15 : 13,
+                          ),
+                        ),
+                        SupporterBadge(userId: listing.ownerId),
+                      ],
+                    ),
+                  ),
+                  if (!listing.isOpen)
+                    StyledCaption(l10n.listingClosedBadge, strong: true)
+                  else if (total != null) ...[
+                    for (var i = 0; i < total && total <= 8; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 2),
+                        child: Icon(
+                          i < listing.seatsFilled
+                              ? Icons.person
+                              : Icons.person_outline,
+                          size: 18,
+                          color: i < listing.seatsFilled
+                              ? p.sidebarLabelSecondary
+                              : p.accentInk,
+                        ),
+                      ),
+                    const SizedBox(width: 6),
+                    StyledCaption(
+                      free > 0 ? l10n.seatsFree('$free') : l10n.seatsFull,
+                      strong: true,
+                      color: free > 0 ? p.tabActiveText : null,
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context)!;
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final hasActions = onEdit != null || onClose != null || onDelete != null;
     final ownerName = listing.ownerUsername ?? 'unknown';
+    if (palette.isStyled) return _styled(context, l10n, palette, hasActions);
 
     return _outerShell(
       palette: palette,
@@ -555,17 +692,70 @@ class _CompactAttachmentCard extends StatelessWidget {
   final String itemType;
   final String? system;
   final VoidCallback? onTap;
+  final VoidCallback? onClear;
 
   const _CompactAttachmentCard({
     required this.title,
     required this.itemType,
     this.system,
     this.onTap,
+    this.onClear,
   });
 
   @override
   Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
+    if (palette.isStyled) {
+      final p = palette;
+      final type = itemType == 'gameListing'
+          ? (system ?? '')
+          : labelForListingType(L10n.of(context)!, itemType);
+      return Material(
+        color: p.isBook ? Colors.transparent : p.sidebarFilterBg,
+        shape: RoundedRectangleBorder(
+          borderRadius: p.r(10),
+          side: p.isBook
+              ? BorderSide(color: p.sidebarDivider)
+              : BorderSide.none,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
+            child: Row(
+              children: [
+                StyledPlate(
+                  ArtSource(icon: iconForListingType(itemType)),
+                  width: 46,
+                  height: 46,
+                  radius: 8,
+                  iconSize: 22,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      StyledTitle(title,
+                          size: p.isBook ? 18 : 15, maxLines: 1),
+                      if (type.isNotEmpty) StyledCaption(type),
+                    ],
+                  ),
+                ),
+                if (onClear != null)
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 20),
+                    onPressed: onClear,
+                  )
+                else
+                  Icon(Icons.chevron_right, color: p.sidebarLabelSecondary),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return InkWell(
       borderRadius: palette.cbr,
       onTap: onTap,

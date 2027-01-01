@@ -11,6 +11,9 @@ import '../theme/dm_tool_colors.dart';
 import 'listing_banner_card.dart'
     show iconForListingType, labelForListingType;
 import 'metadata_list_tile.dart';
+import 'styled/kit.dart';
+import 'styled/library.dart';
+import 'styled/shelf.dart';
 
 /// Renders a first-party "Official" catalog section as a column of cards, each
 /// with an Install / Installing… / Installed action. Embeddable inside an
@@ -42,6 +45,32 @@ class OfficialPackagesCatalogView extends ConsumerWidget {
       error: (e, _) => const SizedBox.shrink(),
       data: (entries) {
         if (entries.isEmpty) return const SizedBox.shrink();
+        if (palette.isStyled) {
+          final l10n = L10n.of(context)!;
+          final worlds = entries.first.itemType == 'world';
+          return Padding(
+            padding: const EdgeInsets.only(top: 28),
+            child: StyledShelf(
+              title: worlds
+                  ? l10n.marketOfficialWorlds
+                  : l10n.marketOfficialShelf,
+              items: [
+                for (final entry in entries)
+                  LibraryItem(
+                    title: entry.title.isEmpty ? entry.slug : entry.title,
+                    subtitle: officialMeta(l10n, entry),
+                    description: entry.description,
+                    art: ArtSource(
+                      url: officialCoverUrl(entry),
+                      icon: iconForListingType(entry.itemType),
+                    ),
+                    onOpen: () =>
+                        OfficialPackageDialog.show(context, entry: entry),
+                  ),
+              ],
+            ),
+          );
+        }
         // No section header — official cards flow inline in the same feed as
         // the user-shared listings, looking identical aside from the verified
         // "Official" line.
@@ -58,6 +87,27 @@ class OfficialPackagesCatalogView extends ConsumerWidget {
       },
     );
   }
+}
+
+/// Meta line mirroring the user card order — template name, then "Official"
+/// (next to the verified checkmark) replacing `@owner`, then license + entity
+/// count. Publisher/username intentionally omitted.
+String officialMeta(L10n l10n, CatalogEntry entry) {
+  // No "Official" text — the verified checkmark (subtitleLeading) already
+  // marks the card as official.
+  final parts = <String>[];
+  if (entry.gameSystem.isNotEmpty) parts.add(entry.gameSystem);
+  if (entry.license.isNotEmpty) {
+    parts.add(switch (entry.license) {
+      'cc-by-40' => 'CC BY 4.0',
+      'ogl-10a' => 'OGL 1.0a',
+      final other => other,
+    });
+  }
+  if (entry.totalEntities > 0) {
+    parts.add(l10n.packageEntityCount(entry.totalEntities));
+  }
+  return parts.join(' · ');
 }
 
 class _OfficialPackageCard extends StatelessWidget {
@@ -87,7 +137,7 @@ class _OfficialPackageCard extends StatelessWidget {
         child: MetadataListTile(
           icon: iconForListingType(entry.itemType),
           name: entry.title.isEmpty ? entry.slug : entry.title,
-          subtitle: _meta(l10n),
+          subtitle: officialMeta(l10n, entry),
           subtitleLeading: Icon(Icons.verified,
               size: 12, color: palette.featureCardAccent),
           description: '',
@@ -108,21 +158,6 @@ class _OfficialPackageCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  /// Meta line mirroring the user card order — template name, then "Official"
-  /// (next to the verified checkmark) replacing `@owner`, then license + entity
-  /// count. Publisher/username intentionally omitted.
-  String _meta(L10n l10n) {
-    // No "Official" text — the verified checkmark (subtitleLeading) already
-    // marks the card as official.
-    final parts = <String>[];
-    if (entry.gameSystem.isNotEmpty) parts.add(entry.gameSystem);
-    if (entry.license.isNotEmpty) parts.add(entry.license);
-    if (entry.totalEntities > 0) {
-      parts.add(l10n.packageEntityCount(entry.totalEntities));
-    }
-    return parts.join(' · ');
   }
 }
 

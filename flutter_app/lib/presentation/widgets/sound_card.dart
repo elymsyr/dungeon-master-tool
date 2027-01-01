@@ -6,6 +6,7 @@ import '../../domain/entities/audio/world_soundpad.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import 'banner_metrics.dart';
+import 'styled/kit.dart';
 
 IconData soundKindIcon(WorldSoundKind kind) => switch (kind) {
       WorldSoundKind.theme => Icons.music_note,
@@ -101,6 +102,7 @@ class SoundCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context)!;
     final palette = Theme.of(context).extension<DmToolColors>()!;
+    if (palette.isStyled) return _row(context, l10n, palette);
     final fallback = Center(
       child: Icon(soundKindIcon(kind),
           size: 40, color: palette.sidebarLabelSecondary),
@@ -206,6 +208,84 @@ class SoundCard extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  /// A track in a list: the cover is the play button.
+  Widget _row(BuildContext context, L10n l10n, DmToolColors p) {
+    final art = coverFile != null
+        ? Image.file(File(coverFile!), fit: BoxFit.cover, cacheWidth: 300,
+            errorBuilder: (_, _, _) => const StyledArt(ArtSource(icon: null)))
+        : StyledArt(ArtSource(asset: coverAsset, icon: null), cacheWidth: 300);
+    return Container(
+      padding: EdgeInsets.symmetric(vertical: p.isBook ? 12 : 8),
+      decoration: BoxDecoration(
+        border: p.isBook
+            ? Border(bottom: BorderSide(color: p.sidebarDivider))
+            : null,
+      ),
+      child: Row(
+        children: [
+          Tooltip(
+            message: playing ? l10n.soundpadStopPreview : l10n.soundpadListen,
+            child: ClipRRect(
+              borderRadius: p.r(10),
+              child: SizedBox(
+                width: 84,
+                height: 60,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    art,
+                    Center(
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: p.canvasBg.withValues(alpha: 0.85),
+                          borderRadius: p.corner == CornerStyle.none
+                              ? null
+                              : BorderRadius.circular(17),
+                        ),
+                        child: loading
+                            ? const Padding(
+                                padding: EdgeInsets.all(9),
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2),
+                              )
+                            : Icon(playing ? Icons.stop : Icons.play_arrow,
+                                size: 22, color: p.tabActiveText),
+                      ),
+                    ),
+                    Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(onTap: onListen),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                StyledTitle(name, size: p.isBook ? 19 : 15, maxLines: 1),
+                const SizedBox(height: 2),
+                StyledCaption(
+                  [soundKindLabel(l10n, kind), if (meta.isNotEmpty) meta]
+                      .join(' · '),
+                ),
+                if (description.isNotEmpty)
+                  StyledCaption(description, color: p.tabActiveText),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          ...actions,
         ],
       ),
     );

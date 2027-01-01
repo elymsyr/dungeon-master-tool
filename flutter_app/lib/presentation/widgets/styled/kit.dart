@@ -1,5 +1,6 @@
 // Parts shared by every screen of the Rulebook (kitap) and Gallery (vitrin)
 // layouts. Colours, radii and fonts come from DmToolColors only.
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -18,12 +19,26 @@ const double kStyledTopBar = 64;
 /// What to draw where a picture belongs: a local or cloud ref, a bundled
 /// asset, or a glyph on a tinted ground when there is none.
 class ArtSource {
-  const ArtSource({this.path = '', this.asset, this.icon = Icons.public});
+  const ArtSource({
+    this.path = '',
+    this.asset,
+    this.url,
+    this.bytes,
+    this.icon = Icons.public,
+  });
   final String path;
   final String? asset;
-  final IconData icon;
 
-  bool get isEmpty => path.isEmpty && (asset?.isEmpty ?? true);
+  /// A cover that lives on the catalogue server, or came inside a listing.
+  final String? url;
+  final Uint8List? bytes;
+  final IconData? icon;
+
+  bool get isEmpty =>
+      path.isEmpty &&
+      (asset?.isEmpty ?? true) &&
+      (url?.isEmpty ?? true) &&
+      bytes == null;
 }
 
 class StyledArt extends StatelessWidget {
@@ -75,6 +90,28 @@ class StyledArt extends StatelessWidget {
         alignment: alignment,
         cacheWidth: cacheWidth,
         errorBuilder: (_, _, _) => blank,
+      );
+    }
+    if (source.bytes != null) {
+      return Image.memory(
+        source.bytes!,
+        fit: BoxFit.cover,
+        alignment: alignment,
+        cacheWidth: cacheWidth,
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) => blank,
+      );
+    }
+    final url = source.url;
+    if (url != null && url.isNotEmpty) {
+      return Image.network(
+        url,
+        fit: BoxFit.cover,
+        alignment: alignment,
+        cacheWidth: cacheWidth,
+        errorBuilder: (_, _, _) => blank,
+        loadingBuilder: (_, child, progress) =>
+            progress == null ? child : blank,
       );
     }
     if (source.path.isEmpty) return blank;
@@ -376,7 +413,7 @@ class StyledTitle extends StatelessWidget {
         fontFamily: p.headingFont,
         fontSize: size ?? (p.isBook ? 40 : 32),
         height: p.isBook ? 1.0 : 1.12,
-        letterSpacing: p.isBook ? 0 : -0.8,
+        letterSpacing: p.isBook ? 0 : -0.022 * (size ?? 32),
         fontWeight: FontWeight.bold,
         color: color ?? p.tabActiveText,
       ),
@@ -490,14 +527,15 @@ class StyledBigButton extends StatelessWidget {
         onTap: onTap,
         child: Container(
           height: height,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          width: label.isEmpty ? height : null,
+          padding: EdgeInsets.symmetric(horizontal: label.isEmpty ? 0 : 20),
           child: Row(
             mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon, size: 20, color: p.canvasBg),
-              const SizedBox(width: 8),
-              Flexible(
+              if (label.isNotEmpty) const SizedBox(width: 8),
+              if (label.isNotEmpty) Flexible(
                 child: Text(
                   label,
                   maxLines: 1,

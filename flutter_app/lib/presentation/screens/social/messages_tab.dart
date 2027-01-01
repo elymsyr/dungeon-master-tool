@@ -16,6 +16,8 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/connection_error_view.dart';
 import '../../widgets/profile_avatar.dart';
+import '../../widgets/styled/kit.dart';
+import '../../widgets/styled/relative_day.dart';
 import '../../widgets/supporter_badge.dart';
 import 'new_chat_picker_screen.dart';
 import 'social_shell.dart';
@@ -565,25 +567,16 @@ Future<void> _kickMemberFlow({
 
 const double _kChatMaxWidth = 760;
 
-String _relativeTime(DateTime dt) {
-  final now = DateTime.now();
-  final diff = now.difference(dt);
-  if (diff.inSeconds < 45) return 'now';
-  if (diff.inMinutes < 60) return '${diff.inMinutes}m';
-  if (diff.inHours < 24) return '${diff.inHours}h';
-  if (diff.inDays < 7) return '${diff.inDays}d';
-  return DateFormat.MMMd().format(dt.toLocal());
-}
-
-String _dateSeparatorLabel(DateTime date) {
+String _dateSeparatorLabel(L10n l10n, DateTime date) {
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
-  final msgDate = DateTime(date.year, date.month, date.day);
-  final diff = today.difference(msgDate).inDays;
-  if (diff == 0) return 'Today';
-  if (diff == 1) return 'Yesterday';
-  if (diff < 7) return DateFormat.EEEE().format(date);
-  return DateFormat.yMMMd().format(date);
+  final diff = today
+      .difference(DateTime(date.year, date.month, date.day))
+      .inDays;
+  final label = diff > 1 && diff < 7
+      ? DateFormat.EEEE(l10n.localeName).format(date)
+      : relativeDay(l10n, date);
+  return label[0].toUpperCase() + label.substring(1);
 }
 
 /// For a DM conversation, returns the other person's username (excluding [myId]).
@@ -697,7 +690,14 @@ class MessagesTab extends ConsumerWidget {
                         ],
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(8, 8, 8, 96),
+                        padding: palette.isStyled
+                            ? EdgeInsets.fromLTRB(
+                                20,
+                                6,
+                                20,
+                                96 + MediaQuery.paddingOf(context).bottom,
+                              )
+                            : const EdgeInsets.fromLTRB(8, 8, 8, 96),
                         itemCount: convs.length,
                         itemBuilder: (_, i) =>
                             _ConvTile(conversation: convs[i]),
@@ -707,10 +707,25 @@ class MessagesTab extends ConsumerWidget {
           ),
         ),
         Positioned(
-          right: 16,
-          bottom: 16,
+          right: palette.isStyled ? 20 : 16,
+          bottom:
+              16 +
+              (palette.isStyled ? MediaQuery.paddingOf(context).bottom : 0),
           child: Builder(
-            builder: (fabCtx) => FloatingActionButton(
+            builder: (fabCtx) => palette.isStyled
+                ? StyledBigButton(
+                    icon: Icons.edit_outlined,
+                    label: l10n.messagesComposeTooltip,
+                    expand: false,
+                    onTap: () {
+                      final box = fabCtx.findRenderObject() as RenderBox;
+                      _openCompose(
+                        context,
+                        box.localToGlobal(Offset(box.size.width, 0)),
+                      );
+                    },
+                  )
+                : FloatingActionButton(
               heroTag: 'messages_tab_compose_fab',
               tooltip: l10n.messagesComposeTooltip,
               backgroundColor: palette.featureCardAccent,
@@ -895,6 +910,7 @@ class _ConvTile extends ConsumerWidget {
     final preview = conversation.lastMessageBody ?? l10n.messagesNoMessagesYet;
     final previewIsPlaceholder = conversation.lastMessageBody == null;
     final hasUnread = conversation.unreadCount > 0;
+    final styled = palette.isStyled;
 
     return GestureDetector(
       onLongPressStart: (details) => _showConversationContextMenu(
@@ -921,12 +937,21 @@ class _ConvTile extends ConsumerWidget {
                   ChatScreen(conversation: conversation, myUserId: myId),
             ),
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          child: Container(
+            padding: styled
+                ? const EdgeInsets.symmetric(vertical: 13)
+                : const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            decoration: palette.isBook
+                ? BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: palette.sidebarDivider),
+                    ),
+                  )
+                : null,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                ProfileAvatar(fallbackText: fallback, size: 44),
+                ProfileAvatar(fallbackText: fallback, size: styled ? 50 : 44),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -939,7 +964,12 @@ class _ConvTile extends ConsumerWidget {
                               displayTitle,
                               userId: _dmOtherId(conversation, myId),
                               style: TextStyle(
-                                fontSize: 14.5,
+                                fontFamily: styled ? palette.headingFont : null,
+                                fontSize: palette.isBook
+                                    ? 20
+                                    : styled
+                                    ? 16
+                                    : 14.5,
                                 fontWeight: hasUnread
                                     ? FontWeight.w700
                                     : FontWeight.w600,
@@ -950,11 +980,16 @@ class _ConvTile extends ConsumerWidget {
                           if (conversation.lastMessageAt != null) ...[
                             const SizedBox(width: 8),
                             Text(
-                              _relativeTime(conversation.lastMessageAt!),
+                              relativeTime(l10n, conversation.lastMessageAt!),
                               style: TextStyle(
-                                fontSize: 11,
+                                fontFamily: styled ? palette.uiFont : null,
+                                fontSize: palette.isBook
+                                    ? 14
+                                    : styled
+                                    ? 12.5
+                                    : 11,
                                 color: hasUnread
-                                    ? palette.featureCardAccent
+                                    ? palette.accentInk
                                     : palette.sidebarLabelSecondary,
                                 fontWeight: hasUnread
                                     ? FontWeight.w600
@@ -973,7 +1008,12 @@ class _ConvTile extends ConsumerWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 12.5,
+                                fontFamily: styled ? palette.uiFont : null,
+                                fontSize: palette.isBook
+                                    ? 16
+                                    : styled
+                                    ? 14
+                                    : 12.5,
                                 color: hasUnread
                                     ? palette.tabActiveText
                                     : palette.sidebarLabelSecondary,
@@ -986,7 +1026,31 @@ class _ConvTile extends ConsumerWidget {
                               ),
                             ),
                           ),
-                          if (hasUnread) ...[
+                          if (hasUnread && styled)
+                            Container(
+                              height: 20,
+                              constraints: const BoxConstraints(minWidth: 20),
+                              margin: const EdgeInsets.only(left: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                              ),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: palette.accentInk,
+                                borderRadius: palette.r(10),
+                              ),
+                              child: Text(
+                                '${conversation.unreadCount}',
+                                style: TextStyle(
+                                  fontFamily: palette.uiFont,
+                                  fontSize: 12.5,
+                                  height: 1,
+                                  fontWeight: FontWeight.bold,
+                                  color: inkOn(palette.accentInk),
+                                ),
+                              ),
+                            )
+                          else if (hasUnread) ...[
                             const SizedBox(width: 8),
                             Container(
                               width: 8,
@@ -1138,8 +1202,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         widget.conversation,
                         widget.myUserId,
                       ),
-                      style: const TextStyle(
-                        fontSize: 15,
+                      style: TextStyle(
+                        fontFamily: palette.isStyled
+                            ? palette.headingFont
+                            : null,
+                        fontSize: palette.isBook
+                            ? 21
+                            : palette.isStyled
+                            ? 17
+                            : 15,
+                        height: palette.isStyled ? 1.15 : null,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1150,7 +1222,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontFamily: palette.isStyled ? palette.uiFont : null,
+                          fontSize: palette.isStyled ? 13 : 11,
+                          fontWeight: palette.isStyled
+                              ? FontWeight.normal
+                              : null,
                           color: palette.sidebarLabelSecondary,
                         ),
                       ),
@@ -1201,7 +1277,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     return ListView.builder(
                       controller: _scroll,
                       reverse: true,
-                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                      padding: palette.isStyled
+                          ? const EdgeInsets.fromLTRB(20, 12, 20, 12)
+                          : const EdgeInsets.all(12),
                       itemCount: reversed.length,
                       itemBuilder: (ctx, i) {
                         final m = reversed[i];
@@ -1233,6 +1311,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             if (showDateSeparator)
                               _DateSeparator(
                                 label: _dateSeparatorLabel(
+                                  l10n,
                                   m.createdAt.toLocal(),
                                 ),
                                 palette: palette,
@@ -1277,6 +1356,21 @@ class _DateSeparator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (palette.isStyled) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          children: [
+            const Expanded(child: BookRule()),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: StyledCaption(label),
+            ),
+            const Expanded(child: BookRule()),
+          ],
+        ),
+      );
+    }
     return Center(
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 12),
@@ -1345,14 +1439,41 @@ class _MessageBubble extends ConsumerWidget {
         ? palette.featureCardAccent
         : palette.featureCardBg;
     final timeStr = DateFormat.Hm().format(message.createdAt.toLocal());
+    final styled = palette.isStyled;
+    // Rulebook: what others say is set on the page, what you say is ruled off
+    // in a tinted box. Gallery: two soft fills.
+    final mineFill = styled
+        ? Color.alphaBlend(
+            palette.accentInk.withValues(alpha: 0.18), palette.canvasBg)
+        : bubbleColor;
+    final ink = !styled && mine ? Colors.white : palette.tabActiveText;
+    final big = palette.rad(18);
+    Radius corner(bool tight) => Radius.circular(tight ? palette.rad(5) : big);
 
     final bubble = ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 460),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(10, 7, 8, 7),
+        padding: !styled
+            ? const EdgeInsets.fromLTRB(10, 7, 8, 7)
+            : palette.isBook && !mine
+            ? const EdgeInsets.symmetric(vertical: 4)
+            : const EdgeInsets.fromLTRB(14, 9, 12, 9),
         decoration: BoxDecoration(
-          color: bubbleColor,
-          borderRadius: bubbleRadius,
+          color: !styled
+              ? bubbleColor
+              : mine
+              ? mineFill
+              : palette.isBook
+              ? null
+              : palette.featureCardBg,
+          borderRadius: !styled
+              ? bubbleRadius
+              : BorderRadius.only(
+                  topLeft: corner(!mine && topTight),
+                  topRight: corner(mine && topTight),
+                  bottomLeft: corner(!mine),
+                  bottomRight: corner(mine),
+                ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1362,9 +1483,13 @@ class _MessageBubble extends ConsumerWidget {
               child: Text(
                 message.body,
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: palette.isBook
+                      ? 17.5
+                      : styled
+                      ? 15.5
+                      : 13.5,
                   height: 1.3,
-                  color: mine ? Colors.white : palette.tabActiveText,
+                  color: ink,
                 ),
               ),
             ),
@@ -1374,8 +1499,9 @@ class _MessageBubble extends ConsumerWidget {
               child: Text(
                 timeStr,
                 style: TextStyle(
-                  fontSize: 10,
-                  color: mine
+                  fontFamily: styled ? palette.uiFont : null,
+                  fontSize: styled ? 12 : 10,
+                  color: !styled && mine
                       ? Colors.white.withValues(alpha: 0.7)
                       : palette.sidebarLabelSecondary,
                 ),
@@ -1400,14 +1526,26 @@ class _MessageBubble extends ConsumerWidget {
           children: [
             if (showAuthor && message.authorUsername != null)
               Padding(
-                padding: const EdgeInsets.only(left: 10, bottom: 3),
+                padding: EdgeInsets.only(
+                  left: palette.isBook ? 0 : 10,
+                  bottom: palette.isBook ? 0 : 3,
+                ),
                 child: BadgedName(
-                  '@${message.authorUsername}',
+                  styled
+                      ? message.authorUsername!
+                      : '@${message.authorUsername}',
                   userId: message.authorId,
                   style: TextStyle(
-                    fontSize: 10.5,
+                    fontFamily: styled ? palette.headingFont : null,
+                    fontSize: palette.isBook
+                        ? 17
+                        : styled
+                        ? 13
+                        : 10.5,
                     fontWeight: FontWeight.w600,
-                    color: palette.sidebarLabelSecondary,
+                    color: styled
+                        ? palette.headInk
+                        : palette.sidebarLabelSecondary,
                   ),
                 ),
               ),
@@ -1451,7 +1589,9 @@ class _Composer extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+        padding: palette.isStyled
+            ? const EdgeInsets.fromLTRB(16, 8, 16, 12)
+            : const EdgeInsets.fromLTRB(10, 6, 10, 10),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -1461,18 +1601,23 @@ class _Composer extends StatelessWidget {
                   minHeight: 40,
                   maxHeight: 140,
                 ),
-                decoration: BoxDecoration(
-                  color: palette.featureCardBg,
-                  borderRadius: palette.cbr,
-                ),
+                decoration: palette.isStyled
+                    ? null
+                    : BoxDecoration(
+                        color: palette.featureCardBg,
+                        borderRadius: palette.cbr,
+                      ),
                 child: TextField(
                   controller: controller,
                   minLines: 1,
                   maxLines: 5,
                   textInputAction: TextInputAction.newline,
+                  style: palette.isStyled
+                      ? TextStyle(fontSize: palette.isBook ? 18 : 15.5)
+                      : null,
                   decoration: InputDecoration(
                     hintText: hint,
-                    border: InputBorder.none,
+                    border: palette.isStyled ? null : InputBorder.none,
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -1482,7 +1627,16 @@ class _Composer extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 6),
+            SizedBox(width: palette.isStyled ? 10 : 6),
+            if (palette.isStyled)
+              StyledBigButton(
+                icon: sending ? Icons.hourglass_empty : Icons.arrow_upward,
+                label: '',
+                height: 46,
+                expand: false,
+                onTap: canSend ? onSend : null,
+              )
+            else
             AnimatedScale(
               scale: canSend ? 1.0 : 1.0,
               duration: const Duration(milliseconds: 140),

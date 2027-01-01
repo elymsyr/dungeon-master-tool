@@ -2980,5 +2980,13 @@
   "paletteMono": "Mono",
   "paletteCarmine": "Karmin",
   "palettesDark": "Dunkel",
-  "palettesLight": "Hell"
+  "palettesLight": "Hell",
+  "marketOfficialShelf": "Von den Verlagen",
+  "marketOfficialWorlds": "Fertige Welten",
+  "marketCommunityShelf": "Aus der Community",
+  "timeNow": "gerade eben",
+  "timeMinutesAgo": "vor {n} Min.",
+  "timeHoursAgo": "vor {n} Std.",
+  "seatsFree": "{n} Plätze frei",
+  "seatsFull": "Tisch ist voll"
 }

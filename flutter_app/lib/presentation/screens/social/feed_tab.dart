@@ -27,6 +27,11 @@ import '../../theme/dm_tool_colors.dart';
 import '../../widgets/connection_error_view.dart';
 import '../../widgets/listing_banner_card.dart';
 import '../../widgets/profile_avatar.dart';
+import '../../widgets/styled/kit.dart';
+import '../../widgets/styled/option_row.dart';
+import '../../widgets/styled/people.dart';
+import '../../widgets/styled/relative_day.dart';
+import '../../widgets/styled/shelf.dart';
 import '../../widgets/supporter_badge.dart';
 import 'social_shell.dart';
 
@@ -157,12 +162,92 @@ class _FeedTabState extends ConsumerState<FeedTab> {
     if (picked != null) setState(() => _attached = picked);
   }
 
+  /// One line until it is used; the tools come with the first tap.
+  Widget _styledComposer(DmToolColors p, L10n l10n, bool sending) {
+    final open =
+        _composerFocused || _bodyCtrl.text.isNotEmpty || _attached != null;
+    final ready = _bodyCtrl.text.trim().isNotEmpty || _attached != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _bodyCtrl,
+          minLines: open ? 3 : 1,
+          maxLines: 8,
+          maxLength: 2000,
+          onTap: () => setState(() => _composerFocused = true),
+          onChanged: (_) => setState(() {}),
+          style: TextStyle(fontSize: p.isBook ? 18 : 15.5, height: 1.4),
+          decoration: InputDecoration(
+            hintText: l10n.feedComposerHint,
+            counterText: '',
+            suffixIcon: open ? null : const Icon(Icons.edit_outlined),
+          ),
+        ),
+        if (_attached case final a?)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: ListingBannerCard.compact(
+              title: a.title,
+              itemType: _attachedType(a),
+              onClear: () => setState(() => _attached = null),
+            ),
+          ),
+        if (open)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(
+              children: [
+                StyledSoftButton(
+                  icon: Icons.storefront_outlined,
+                  tooltip: l10n.feedComposerAttachListing,
+                  height: 44,
+                  onTap: _pickListing,
+                ),
+                const SizedBox(width: 8),
+                StyledSoftButton(
+                  icon: Icons.close,
+                  tooltip: l10n.btnCancel,
+                  height: 44,
+                  onTap: () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    setState(() {
+                      _bodyCtrl.clear();
+                      _attached = null;
+                      _composerFocused = false;
+                    });
+                  },
+                ),
+                const Spacer(),
+                StyledBigButton(
+                  icon: Icons.send_outlined,
+                  label: l10n.feedBtnPost,
+                  height: 44,
+                  expand: false,
+                  onTap: sending || !ready ? null : _submit,
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final l10n = L10n.of(context)!;
     final scope = ref.watch(feedScopeProvider);
-    final hPad = isPhone(context) ? 12.0 : 24.0;
+    final styled = palette.isStyled;
+    final hPad = styled
+        ? 20.0
+        : isPhone(context)
+        ? 12.0
+        : 24.0;
+    final pad = styled
+        ? EdgeInsets.fromLTRB(
+            hPad, 14, hPad, 24 + MediaQuery.paddingOf(context).bottom)
+        : EdgeInsets.fromLTRB(hPad, 20, hPad, 24);
 
     if (scope == FeedScope.discover) {
       return RefreshIndicator(
@@ -171,7 +256,7 @@ class _FeedTabState extends ConsumerState<FeedTab> {
           ref.invalidate(discoverPeopleProvider);
         },
         child: ListView(
-          padding: EdgeInsets.fromLTRB(hPad, 20, hPad, 24),
+          padding: pad,
           children: [
             _FeedScopeTabs(scope: scope, palette: palette),
             const SizedBox(height: 16),
@@ -191,11 +276,14 @@ class _FeedTabState extends ConsumerState<FeedTab> {
       },
       child: ListView(
         controller: _scrollCtrl,
-        padding: EdgeInsets.fromLTRB(hPad, 20, hPad, 24),
+        padding: pad,
         children: [
           _FeedScopeTabs(scope: scope, palette: palette),
           const SizedBox(height: 16),
           // Composer
+          if (styled)
+            _styledComposer(palette, l10n, composerState is AsyncLoading)
+          else
           SocialCard(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Column(
@@ -299,7 +387,7 @@ class _FeedTabState extends ConsumerState<FeedTab> {
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: styled ? 10 : 20),
           feedAsync.when(
             skipLoadingOnRefresh: true,
             loading: () => const Padding(
@@ -368,6 +456,12 @@ class _FeedTabState extends ConsumerState<FeedTab> {
   }
 }
 
+/// What a listing attached to a post is called, for its plate.
+String _attachedType(AttachedListing a) => switch (a) {
+  AttachedMarketplace(listing: final l) => l.itemType,
+  AttachedGameListing() => 'gameListing',
+};
+
 class _FeedScopeTabs extends ConsumerWidget {
   final FeedScope scope;
   final DmToolColors palette;
@@ -381,6 +475,18 @@ class _FeedScopeTabs extends ConsumerWidget {
       (FeedScope.following, l10n.feedScopeFollowing),
       (FeedScope.discover, l10n.feedScopeDiscover),
     ];
+    if (palette.isStyled) {
+      return PillRow(
+        children: [
+          for (final t in items)
+            StyledPill(
+              t.$2,
+              selected: t.$1 == scope,
+              onTap: () => ref.read(feedScopeProvider.notifier).state = t.$1,
+            ),
+        ],
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Wrap(
@@ -467,12 +573,19 @@ class _DiscoverBodyState extends ConsumerState<_DiscoverBody> {
             hintText: l10n.discoverSearchHint,
             prefixIcon: Icon(Icons.search, size: 20, color: palette.sidebarLabelSecondary),
             isDense: true,
-            border: OutlineInputBorder(borderRadius: palette.cbr),
+            border: palette.isStyled
+                ? null
+                : OutlineInputBorder(borderRadius: palette.cbr),
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           ),
-          style: const TextStyle(fontSize: 13),
+          style: TextStyle(fontSize: palette.isStyled ? 16 : 13),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: palette.isStyled ? 24 : 16),
+        if (palette.isStyled)
+          StyledSection(_searchCtrl.text.trim().isEmpty
+              ? l10n.discoverSuggestedHeader
+              : l10n.discoverSearchResults)
+        else
         Text(
           _searchCtrl.text.trim().isEmpty
               ? l10n.discoverSuggestedHeader
@@ -483,7 +596,7 @@ class _DiscoverBodyState extends ConsumerState<_DiscoverBody> {
             color: palette.sidebarLabelSecondary,
           ),
         ),
-        const SizedBox(height: 12),
+        if (!palette.isStyled) const SizedBox(height: 12),
         peopleAsync.when(
           skipLoadingOnRefresh: true,
           loading: () => const Padding(
@@ -508,7 +621,10 @@ class _DiscoverBodyState extends ConsumerState<_DiscoverBody> {
             }
             return Column(
               children: [
-                for (final p in people) _DiscoverUserTile(profile: p),
+                for (final p in people)
+                  palette.isStyled
+                      ? StyledPerson(p)
+                      : _DiscoverUserTile(profile: p),
               ],
             );
           },
@@ -773,12 +889,151 @@ class _PostCard extends ConsumerWidget {
   final Post post;
   const _PostCard({required this.post});
 
+  Widget _styled(BuildContext context, WidgetRef ref, DmToolColors p,
+      bool liked, int likes, List<Widget> attachments) {
+    final l10n = L10n.of(context)!;
+    final heart = liked ? p.dangerInk : p.sidebarLabelSecondary;
+    return Container(
+      margin: EdgeInsets.only(top: p.isBook ? 0 : 12),
+      padding: p.isBook
+          ? const EdgeInsets.only(top: 18, bottom: 8)
+          : const EdgeInsets.fromLTRB(16, 14, 8, 6),
+      decoration: p.isBook
+          ? BoxDecoration(
+              border: Border(bottom: BorderSide(color: p.sidebarDivider)))
+          : p.panelDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => context.push('/profile/${post.authorId}'),
+                child: ProfileAvatar(
+                  avatarUrl: post.authorAvatarUrl,
+                  fallbackText: post.authorUsername ?? '?',
+                  size: 42,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    BadgedName(
+                      post.authorUsername ?? '?',
+                      userId: post.authorId,
+                      style: TextStyle(
+                        fontFamily: p.headingFont,
+                        fontSize: p.isBook ? 19 : 15,
+                        height: 1.2,
+                        fontWeight: FontWeight.bold,
+                        color: p.tabActiveText,
+                      ),
+                    ),
+                    StyledCaption(relativeTime(l10n, post.createdAt)),
+                  ],
+                ),
+              ),
+              ModerationMenuButton(
+                target: ReportTarget.post,
+                targetId: post.id,
+                ownerId: post.authorId,
+                ownerName: post.authorUsername,
+              ),
+            ],
+          ),
+          if (post.body?.isNotEmpty ?? false)
+            Padding(
+              padding: EdgeInsets.only(top: 10, right: p.isBook ? 0 : 8),
+              child: Text(
+                post.body!,
+                style: TextStyle(
+                  fontSize: p.isBook ? 18 : 15.5,
+                  height: 1.45,
+                  color: p.tabActiveText,
+                ),
+              ),
+            ),
+          Padding(
+            padding: EdgeInsets.only(right: p.isBook ? 0 : 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: attachments,
+            ),
+          ),
+          TextButton.icon(
+            onPressed: () => ref
+                .read(postLikeProvider.notifier)
+                .toggle(post.id, currentPost: post),
+            style: TextButton.styleFrom(
+              foregroundColor: heart,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(44, 44),
+            ),
+            icon: Icon(liked ? Icons.favorite : Icons.favorite_border,
+                size: 20),
+            label: Text('$likes'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final override = ref.watch(postLikeOverrideProvider(post.id));
     final liked = override?.likedByMe ?? post.likedByMe;
     final likeCount = override?.likeCount ?? post.likeCount;
+    final attachments = <Widget>[
+          if (post.imageUrl != null && post.imageUrl!.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: palette.cbr,
+              child: Image.network(
+                post.imageUrl!,
+                fit: BoxFit.cover,
+                cacheWidth: (MediaQuery.sizeOf(context).width *
+                        MediaQuery.devicePixelRatioOf(context))
+                    .ceil(),
+              ),
+            ),
+          ],
+          if (post.marketplaceItemId != null && post.marketplaceItemTitle != null) ...[
+            const SizedBox(height: 12),
+            ListingBannerCard.compact(
+              title: post.marketplaceItemTitle!,
+              itemType: post.marketplaceItemType ?? 'world',
+              onTap: () async {
+                final listings = await ref
+                    .read(marketplaceListingsRemoteDsProvider)
+                    .fetchListingsByIds([post.marketplaceItemId!]);
+                if (!context.mounted || listings.isEmpty) return;
+                MarketplacePreviewDialog.show(context, listing: listings.first);
+              },
+            ),
+          ],
+          if (post.gameListingId != null && post.gameListingTitle != null) ...[
+            const SizedBox(height: 12),
+            ListingBannerCard.compact(
+              title: post.gameListingTitle!,
+              itemType: 'gameListing',
+              system: post.gameListingSystem,
+              onTap: () async {
+                final listing = await ref
+                    .read(gameListingsRemoteDsProvider)
+                    .fetchById(post.gameListingId!);
+                if (!context.mounted || listing == null) return;
+                ApplyListingDialog.show(context, listing: listing);
+              },
+            ),
+          ],
+    ];
+    if (palette.isStyled) {
+      return _styled(context, ref, palette, liked, likeCount, attachments);
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 14),
       child: Column(
@@ -831,48 +1086,7 @@ class _PostCard extends ConsumerWidget {
               style: TextStyle(fontSize: 13.5, height: 1.45, color: palette.tabText),
             ),
           ],
-          if (post.imageUrl != null && post.imageUrl!.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: palette.cbr,
-              child: Image.network(
-                post.imageUrl!,
-                fit: BoxFit.cover,
-                cacheWidth: (MediaQuery.sizeOf(context).width *
-                        MediaQuery.devicePixelRatioOf(context))
-                    .ceil(),
-              ),
-            ),
-          ],
-          if (post.marketplaceItemId != null && post.marketplaceItemTitle != null) ...[
-            const SizedBox(height: 12),
-            ListingBannerCard.compact(
-              title: post.marketplaceItemTitle!,
-              itemType: post.marketplaceItemType ?? 'world',
-              onTap: () async {
-                final listings = await ref
-                    .read(marketplaceListingsRemoteDsProvider)
-                    .fetchListingsByIds([post.marketplaceItemId!]);
-                if (!context.mounted || listings.isEmpty) return;
-                MarketplacePreviewDialog.show(context, listing: listings.first);
-              },
-            ),
-          ],
-          if (post.gameListingId != null && post.gameListingTitle != null) ...[
-            const SizedBox(height: 12),
-            ListingBannerCard.compact(
-              title: post.gameListingTitle!,
-              itemType: 'gameListing',
-              system: post.gameListingSystem,
-              onTap: () async {
-                final listing = await ref
-                    .read(gameListingsRemoteDsProvider)
-                    .fetchById(post.gameListingId!);
-                if (!context.mounted || listing == null) return;
-                ApplyListingDialog.show(context, listing: listing);
-              },
-            ),
-          ],
+          ...attachments,
           const SizedBox(height: 8),
           Row(
             children: [

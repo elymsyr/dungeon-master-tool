@@ -21,6 +21,10 @@ import '../../widgets/official_packages_catalog_view.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/supporter_badge.dart';
 import '../../widgets/soundpack_catalog_view.dart';
+import '../../widgets/styled/kit.dart';
+import '../../widgets/styled/option_row.dart';
+import '../../widgets/styled/people.dart';
+import '../../widgets/styled/shelf.dart';
 import 'social_shell.dart';
 
 /// Marketplace — tüm kullanıcıların public shared_items'ları. Tip, dil ve
@@ -44,7 +48,9 @@ class MarketplaceTab extends ConsumerWidget {
             Expanded(flex: 3, child: feed),
             Container(
               width: 1,
-              color: palette.featureCardBorder,
+              color: palette.isStyled
+                  ? palette.sidebarDivider
+                  : palette.featureCardBorder,
               margin: const EdgeInsets.symmetric(vertical: 20),
             ),
             Expanded(
@@ -85,7 +91,11 @@ class _MarketplaceFeed extends ConsumerWidget {
     final showOfficialWorlds =
         (isAll || filters.type == 'world') && filters.contentType != 'community';
 
-    final hPad = isPhone(context) ? 12.0 : 24.0;
+    final hPad = palette.isStyled
+        ? 20.0
+        : isPhone(context)
+        ? 12.0
+        : 24.0;
     return RefreshIndicator(
       onRefresh: () async {
         if (isSoundpack) {
@@ -101,18 +111,22 @@ class _MarketplaceFeed extends ConsumerWidget {
       },
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: kCardMaxWidth),
+          constraints: BoxConstraints(
+              maxWidth: palette.isStyled ? double.infinity : kCardMaxWidth),
           // Not a lazy ListView: its few, very uneven children made the
           // guessed extent (and so the scrollbar and speed) keep changing.
           // The RepaintBoundary keeps a scroll frame to a recomposite.
           child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(hPad, 20, hPad, 24),
+        padding: EdgeInsets.fromLTRB(hPad, palette.isStyled ? 14 : 20, hPad,
+            24 + (palette.isStyled ? MediaQuery.paddingOf(context).bottom : 0)),
         child: RepaintBoundary(child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _FilterBar(filters: filters, palette: palette),
           const SizedBox(height: 12),
-          if (!isSoundpack) ...[
+          if (palette.isStyled)
+            const SizedBox(height: 6)
+          else if (!isSoundpack) ...[
             _SecondaryFilterRow(filters: filters, palette: palette),
             const SizedBox(height: 20),
           ] else
@@ -145,6 +159,21 @@ class _MarketplaceFeed extends ConsumerWidget {
                   icon: Icons.storefront_outlined,
                   title: l10n.marketplaceEmpty,
                   subtitle: l10n.marketplaceEmptySub,
+                );
+              }
+              if (palette.isStyled) {
+                return StyledShelf(
+                  title: l10n.marketCommunityShelf,
+                  lead: true,
+                  items: [
+                    for (final e in items)
+                      listingItem(
+                        context,
+                        e,
+                        onTap: () =>
+                            MarketplacePreviewDialog.show(context, listing: e),
+                      ),
+                  ],
                 );
               }
               return Column(
@@ -199,6 +228,22 @@ class _FilterBar extends ConsumerWidget {
       ('character', l10n.filterCharacters),
       ('soundpack', l10n.filterSoundpacks),
     ];
+    if (palette.isStyled) {
+      return PillRow(
+        trailing: filters.type == 'soundpack'
+            ? null
+            : _SecondaryFilterRow(filters: filters, palette: palette),
+        children: [
+          for (final f in types)
+            StyledPill(
+              f.$2,
+              selected: f.$1 == filters.type,
+              onTap: () => ref.read(marketplaceFiltersProvider.notifier).state =
+                  filters.copyWith(type: f.$1),
+            ),
+        ],
+      );
+    }
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -248,6 +293,18 @@ class _SecondaryFilterRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context)!;
+    if (palette.isStyled) {
+      return Badge(
+        isLabelVisible: _hasActiveFilters,
+        backgroundColor: palette.accentInk,
+        child: StyledSoftButton(
+          icon: Icons.tune,
+          tooltip: l10n.marketplaceFilterButton,
+          height: 40,
+          onTap: () => _openFilterDialog(context, ref),
+        ),
+      );
+    }
     return Row(
       children: [
         InkWell(
@@ -512,6 +569,9 @@ class _PlayersPanel extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (palette.isStyled)
+            StyledSection(l10n.marketplacePlayersHeader)
+          else
           Text(
             l10n.marketplacePlayersHeader,
             style: TextStyle(
@@ -538,7 +598,9 @@ class _PlayersPanel extends ConsumerWidget {
                   padding: EdgeInsets.zero,
                   itemCount: list.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 6),
-                  itemBuilder: (_, i) => _PlayerTile(profile: list[i], palette: palette),
+                  itemBuilder: (_, i) => palette.isStyled
+                      ? StyledPerson(list[i])
+                      : _PlayerTile(profile: list[i], palette: palette),
                 );
               },
             ),

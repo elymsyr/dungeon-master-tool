@@ -11,6 +11,9 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/connection_error_view.dart';
 import '../../widgets/listing_banner_card.dart';
+import '../../widgets/styled/kit.dart';
+import '../../widgets/styled/option_row.dart';
+import '../../widgets/styled/shelf.dart';
 import 'social_shell.dart';
 
 class GameListingsTab extends ConsumerWidget {
@@ -18,20 +21,77 @@ class GameListingsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hPad = isPhone(context) ? 12.0 : 24.0;
+    final p = Theme.of(context).extension<DmToolColors>()!;
+    final hPad = p.isStyled
+        ? 20.0
+        : isPhone(context)
+        ? 12.0
+        : 24.0;
     return RefreshIndicator(
       onRefresh: () async {
         invalidateCachePrefix('gameListings:');
         ref.invalidate(openGameListingsProvider);
       },
       child: ListView(
-        padding: EdgeInsets.fromLTRB(hPad, 20, hPad, 24),
-        children: const [
-          _GameListingFilterBar(),
-          SizedBox(height: 16),
-          _FeedGameListings(),
+        padding: EdgeInsets.fromLTRB(hPad, p.isStyled ? 14 : 20, hPad,
+            24 + (p.isStyled ? MediaQuery.paddingOf(context).bottom : 0)),
+        children: [
+          if (p.isStyled) const _FilterLine() else const _GameListingFilterBar(),
+          SizedBox(height: p.isStyled ? 8 : 16),
+          const _FeedGameListings(),
         ],
       ),
+    );
+  }
+}
+
+/// The filters in force, and the sheet that changes them.
+class _FilterLine extends ConsumerWidget {
+  const _FilterLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = L10n.of(context)!;
+    final f = ref.watch(gameListingFiltersProvider);
+    void set(GameListingFilters v) =>
+        ref.read(gameListingFiltersProvider.notifier).state = v;
+    final active = [
+      if (f.gameLanguage != null)
+        (
+          worldLanguageNative(f.gameLanguage!),
+          GameListingFilters(system: f.system, tag: f.tag),
+        ),
+      if (f.system != null)
+        (f.system!, GameListingFilters(gameLanguage: f.gameLanguage, tag: f.tag)),
+      if (f.tag != null)
+        (
+          '#${f.tag}',
+          GameListingFilters(gameLanguage: f.gameLanguage, system: f.system),
+        ),
+    ];
+    return PillRow(
+      trailing: StyledSoftButton(
+        icon: Icons.tune,
+        tooltip: l10n.marketplaceFilterButton,
+        height: 40,
+        onTap: () => showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          showDragHandle: true,
+          builder: (ctx) => Padding(
+            padding: EdgeInsets.fromLTRB(
+                20, 0, 20, 20 + MediaQuery.viewInsetsOf(ctx).bottom),
+            child: const SafeArea(top: false, child: _GameListingFilterBar()),
+          ),
+        ),
+      ),
+      children: [
+        if (active.isEmpty)
+          StyledPill(l10n.filterAll, selected: true, onTap: () {})
+        else
+          for (final (label, without) in active)
+            StyledPill(label, selected: true, onTap: () => set(without)),
+      ],
     );
   }
 }
@@ -188,7 +248,7 @@ class _FeedGameListings extends ConsumerWidget {
           children: [
             for (final l in items)
               Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: EdgeInsets.only(bottom: palette.isBook ? 0 : 12),
                 child: ListingBannerCard.game(
                   listing: l,
                   onTap: () => ApplyListingDialog.show(context, listing: l),

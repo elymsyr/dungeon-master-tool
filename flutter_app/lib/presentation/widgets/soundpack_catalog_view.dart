@@ -10,6 +10,7 @@ import '../screens/social/social_shell.dart';
 import '../theme/dm_tool_colors.dart';
 import 'connection_error_view.dart';
 import 'sound_card.dart';
+import 'styled/kit.dart';
 
 /// Renders the curated GitHub soundpack catalog as a column of cards, each with
 /// a Get / Downloading… / Installed action. Embeddable inside an existing
@@ -45,7 +46,12 @@ class SoundpackCatalogView extends ConsumerWidget {
           );
         }
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (palette.isStyled) ...[
+              const SizedBox(height: 28),
+              StyledSection(l10n.filterSoundpacks),
+            ],
             for (final pack in packs)
               _SoundpackCard(pack: pack, palette: palette),
           ],
@@ -153,6 +159,16 @@ class _SoundpackCard extends ConsumerWidget {
     }
 
     final isError = status.phase == SoundpackDownloadPhase.error;
+    if (palette.isStyled) {
+      return StyledSoftButton(
+        icon: isError ? Icons.refresh : Icons.download_outlined,
+        label: isError ? l10n.soundpackRetry : l10n.soundpackGet,
+        height: 40,
+        color: isError ? palette.dangerInk : null,
+        onTap: () =>
+            ref.read(soundpackDownloadProvider.notifier).download(pack),
+      );
+    }
     return ElevatedButton(
       onPressed: () => ref
           .read(soundpackDownloadProvider.notifier)

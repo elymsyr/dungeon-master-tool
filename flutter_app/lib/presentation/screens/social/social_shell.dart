@@ -4,6 +4,7 @@ import '../../../core/utils/screen_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/pill_tab_bar.dart';
+import '../../widgets/styled/kit.dart';
 
 /// Social alt sekmeleri için ortak shell — max-width constrained, pill
 /// segmented control üstte (desktop) veya altta (mobile, ana bottom nav'ın
@@ -37,6 +38,48 @@ class SocialShell extends StatelessWidget {
       PillTab(id: 'gameListings', icon: Icons.groups_outlined, label: l10n.socialTabGameListings),
       PillTab(id: 'marketplace', icon: Icons.storefront_outlined, label: l10n.socialTabMarketplace),
     ];
+    final p = Theme.of(context).extension<DmToolColors>()!;
+    if (p.isStyled) {
+      final mq = MediaQuery.of(context);
+      // The shop needs room for covers; the rest is reading width.
+      final width = currentTab == 'marketplace' ? 1180.0 : 760.0;
+      return Padding(
+        padding: EdgeInsets.only(top: mq.padding.top),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: width),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: StyledTabs<String>(
+                          tabs: [for (final t in tabs) (t.id, t.label)],
+                          current: currentTab,
+                          onSelect: onTabChanged,
+                          badges: {if (messagesBadgeCount > 0) 'messages'},
+                        ),
+                      ),
+                      ?trailing,
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeTop: true,
+                    child: child,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final bar = PillTabBar<String>(
       tabs: tabs,
       currentTab: currentTab,
@@ -79,11 +122,13 @@ class SocialCard extends StatelessWidget {
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final card = Container(
       padding: padding,
-      decoration: BoxDecoration(
-        color: palette.featureCardBg,
-        borderRadius: palette.cbr,
-        border: Border.all(color: palette.featureCardBorder),
-      ),
+      decoration: palette.isStyled
+          ? palette.panelDecoration()
+          : BoxDecoration(
+              color: palette.featureCardBg,
+              borderRadius: palette.cbr,
+              border: Border.all(color: palette.featureCardBorder),
+            ),
       child: child,
     );
     if (onTap == null) return card;
@@ -115,6 +160,20 @@ class SocialEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
+    if (palette.isStyled) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            StyledEmpty(
+              icon: icon,
+              text: [title, ?subtitle].join('\n'),
+            ),
+            ?action,
+          ],
+        ),
+      );
+    }
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(48),

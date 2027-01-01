@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/dm_tool_colors.dart';
+import 'styled/kit.dart';
 
 /// Single tab spec for [PillTabBar].
 class PillTab<T> {
@@ -43,6 +44,27 @@ class PillTabBar<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
+    if (palette.isStyled) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(
+          children: [
+            Expanded(
+              child: StyledTabs<T>(
+                tabs: [for (final t in tabs) (t.id, t.label)],
+                current: currentTab,
+                onSelect: onTabChanged,
+                badges: {
+                  for (final t in tabs)
+                    if ((t.badgeCount ?? 0) > 0) t.id,
+                },
+              ),
+            ),
+            if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+          ],
+        ),
+      );
+    }
     final withLabels = showLabels ?? !phone;
     return Container(
       padding: EdgeInsets.symmetric(

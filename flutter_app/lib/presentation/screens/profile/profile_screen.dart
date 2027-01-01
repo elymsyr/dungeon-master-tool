@@ -30,6 +30,10 @@ import '../../widgets/listing_banner_card.dart';
 import '../../widgets/marketplace_listing_tile.dart';
 import '../../widgets/pill_tab_bar.dart';
 import '../../widgets/profile_avatar.dart';
+import '../../widgets/styled/kit.dart';
+import '../../widgets/styled/people.dart';
+import '../../widgets/styled/relative_day.dart';
+import '../../widgets/styled/shelf.dart';
 import '../../widgets/supporter_badge.dart';
 
 /// Kullanıcı profili ekranı. `userId` "me" olursa şu anki auth user.
@@ -167,6 +171,21 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
         _UserListingsTab(userId: widget.profile.userId, isMe: widget.isMe),
       ],
     );
+    if (Theme.of(context).extension<DmToolColors>()!.isStyled) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 800),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _ProfileHeader(profile: widget.profile, isMe: widget.isMe),
+              bar,
+              Expanded(child: content),
+            ],
+          ),
+        ),
+      );
+    }
     return Column(
       children: phone
           ? [
@@ -188,9 +207,118 @@ class _ProfileHeader extends StatelessWidget {
   final bool isMe;
   const _ProfileHeader({required this.profile, required this.isMe});
 
+  Widget _styled(BuildContext context, DmToolColors p) {
+    final l10n = L10n.of(context)!;
+    Widget count(int n, String label, FollowListMode mode) => InkWell(
+      borderRadius: p.br,
+      onTap: () =>
+          FollowListDialog.show(context, userId: profile.userId, mode: mode),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Text.rich(
+          TextSpan(
+            text: '$n ',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: p.tabActiveText,
+            ),
+            children: [
+              TextSpan(
+                text: label.toLowerCase(),
+                style: TextStyle(
+                  fontWeight: FontWeight.normal,
+                  color: p.sidebarLabelSecondary,
+                ),
+              ),
+            ],
+          ),
+          style: TextStyle(fontFamily: p.uiFont, fontSize: p.isBook ? 17 : 15),
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ProfileAvatar(
+                avatarUrl: profile.avatarUrl,
+                fallbackText: profile.username,
+                size: 84,
+              ),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    BadgedName(
+                      profile.displayName ?? profile.username,
+                      userId: profile.userId,
+                      style: TextStyle(
+                        fontFamily: p.headingFont,
+                        fontSize: p.isBook ? 32 : 26,
+                        height: 1.1,
+                        fontWeight: FontWeight.bold,
+                        color: p.tabActiveText,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    StyledCaption('@${profile.username}'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (profile.bio?.isNotEmpty ?? false)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Text(
+                profile.bio!,
+                style: TextStyle(
+                  fontSize: p.isBook ? 17.5 : 15.5,
+                  height: 1.4,
+                  fontStyle: p.isBook ? FontStyle.italic : null,
+                  color: p.tabActiveText,
+                ),
+              ),
+            ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 22,
+            children: [
+              count(
+                profile.followers,
+                l10n.profileFollowersDialog,
+                FollowListMode.followers,
+              ),
+              count(
+                profile.following,
+                l10n.profileFollowingDialog,
+                FollowListMode.following,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (isMe)
+            StyledSoftButton(
+              icon: Icons.edit_outlined,
+              label: l10n.profileMenuEditProfile,
+              height: 46,
+              onTap: () => ProfileEditDialog.show(context, existing: profile),
+            )
+          else
+            _FollowButton(targetUserId: profile.userId),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
+    if (palette.isStyled) return _styled(context, palette);
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
       child: Center(
@@ -312,6 +440,20 @@ class _FollowButton extends ConsumerWidget {
     final isFollowing = override ?? following.valueOrNull ?? false;
     final busy = toggleState is AsyncLoading;
 
+    if (palette.isStyled) {
+      return Row(
+        children: [
+          FollowButton(targetUserId, height: 46),
+          const SizedBox(width: 10),
+          StyledSoftButton(
+            icon: Icons.chat_bubble_outline,
+            label: l10n.listingMessageApplicant,
+            height: 46,
+            onTap: () => _openDm(context, ref, targetUserId),
+          ),
+        ],
+      );
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -390,6 +532,14 @@ class _UserPostsTab extends ConsumerWidget {
         ),
         data: (posts) {
           if (posts.isEmpty) {
+            if (palette.isStyled) {
+              return ListView(children: [
+                StyledEmpty(
+                  icon: Icons.article_outlined,
+                  text: L10n.of(context)!.profileNoPosts,
+                ),
+              ]);
+            }
             return ListView(
               children: [
                 Padding(
@@ -411,11 +561,13 @@ class _UserPostsTab extends ConsumerWidget {
             );
           }
           return ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: EdgeInsets.symmetric(
+                horizontal: palette.isStyled ? 20 : 16, vertical: 12),
             itemCount: posts.length,
             itemBuilder: (_, i) => Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 540),
+                constraints: BoxConstraints(
+                    maxWidth: palette.isStyled ? 800 : 540),
                 child: _UserPostCard(
                   post: posts[i],
                   canDelete: isMe,
@@ -481,21 +633,36 @@ class _UserPostCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
+    final styled = palette.isStyled;
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: palette.featureCardBg,
-        border: Border.all(color: palette.featureCardBorder),
-        borderRadius: palette.cbr,
-      ),
+      margin: EdgeInsets.only(bottom: palette.isBook ? 0 : 12),
+      padding: palette.isBook
+          ? const EdgeInsets.symmetric(vertical: 14)
+          : EdgeInsets.all(styled ? 16 : 14),
+      decoration: palette.isBook
+          ? BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: palette.sidebarDivider),
+              ),
+            )
+          : styled
+          ? palette.panelDecoration()
+          : BoxDecoration(
+              color: palette.featureCardBg,
+              border: Border.all(color: palette.featureCardBorder),
+              borderRadius: palette.cbr,
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Expanded(
-                child: Text(
+                child: styled
+                    ? StyledCaption(
+                        relativeTime(L10n.of(context)!, post.createdAt),
+                      )
+                    : Text(
                   DateFormat.yMMMd().add_Hm().format(post.createdAt.toLocal()),
                   style: TextStyle(fontSize: 11, color: palette.sidebarLabelSecondary),
                 ),
@@ -505,9 +672,12 @@ class _UserPostCard extends StatelessWidget {
                   borderRadius: context.dmRadius(16),
                   onTap: onDelete,
                   child: Padding(
-                    padding: const EdgeInsets.all(4),
+                    padding: EdgeInsets.all(styled ? 8 : 4),
                     child: Icon(Icons.delete_outline,
-                        size: 18, color: palette.dangerBtnBg),
+                        size: styled ? 20 : 18,
+                        color: styled
+                            ? palette.dangerInk
+                            : palette.dangerBtnBg),
                   ),
                 ),
             ],
@@ -516,7 +686,14 @@ class _UserPostCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               post.body!,
-              style: TextStyle(fontSize: 13.5, height: 1.45, color: palette.tabText),
+              style: styled
+                  ? TextStyle(
+                      fontSize: palette.isBook ? 18 : 15.5,
+                      height: 1.45,
+                      color: palette.tabActiveText,
+                    )
+                  : TextStyle(
+                      fontSize: 13.5, height: 1.45, color: palette.tabText),
             ),
           ],
           if (post.imageUrl != null && post.imageUrl!.isNotEmpty) ...[
@@ -540,7 +717,7 @@ class _UserPostCard extends StatelessWidget {
               const SizedBox(width: 4),
               Text('${post.likeCount}',
                   style: TextStyle(
-                      fontSize: 11, color: palette.sidebarLabelSecondary)),
+                      fontSize: styled ? 13.5 : 11, color: palette.sidebarLabelSecondary)),
             ],
           ),
         ],
@@ -579,6 +756,14 @@ class _UserItemsTab extends ConsumerWidget {
         ),
         data: (items) {
           if (items.isEmpty) {
+            if (palette.isStyled) {
+              return ListView(children: [
+                StyledEmpty(
+                  icon: Icons.storefront_outlined,
+                  text: L10n.of(context)!.profileNoMarketItems,
+                ),
+              ]);
+            }
             return ListView(
               children: [
                 Padding(
@@ -595,6 +780,28 @@ class _UserItemsTab extends ConsumerWidget {
                       ],
                     ),
                   ),
+                ),
+              ],
+            );
+          }
+          if (palette.isStyled) {
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+              children: [
+                StyledShelf(
+                  items: [
+                    for (final it in items)
+                      listingItem(
+                        context,
+                        it,
+                        showOwner: false,
+                        onTap: () =>
+                            MarketplacePreviewDialog.show(context, listing: it),
+                        onDelete: isMe
+                            ? () => _confirmAndDeleteListing(context, ref, it)
+                            : null,
+                      ),
+                  ],
                 ),
               ],
             );
@@ -723,15 +930,26 @@ class _UserListingsTab extends ConsumerWidget {
         ),
         data: (items) {
           return ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: EdgeInsets.symmetric(
+                horizontal: palette.isStyled ? 20 : 16, vertical: 12),
             children: [
               if (isMe) ...[
                 Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 540),
+                    constraints: BoxConstraints(
+                        maxWidth: palette.isStyled ? 800 : 540),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
+                        if (palette.isStyled)
+                          StyledBigButton(
+                            icon: Icons.add,
+                            label: l10n.btnNewListing,
+                            height: 46,
+                            expand: false,
+                            onTap: () => CreateListingDialog.show(context),
+                          )
+                        else
                         FilledButton.icon(
                           icon: const Icon(Icons.add, size: 16),
                           label: Text(l10n.btnNewListing),
@@ -752,7 +970,12 @@ class _UserListingsTab extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
               ],
-              if (items.isEmpty)
+              if (items.isEmpty && palette.isStyled)
+                StyledEmpty(
+                  icon: Icons.groups_outlined,
+                  text: l10n.profileListingsEmpty,
+                )
+              else if (items.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 48),
                   child: Center(
@@ -776,7 +999,8 @@ class _UserListingsTab extends ConsumerWidget {
                 for (final listing in items)
                   Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 540),
+                      constraints: BoxConstraints(
+                          maxWidth: palette.isStyled ? 800 : 540),
                       child: Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: ListingBannerCard.game(

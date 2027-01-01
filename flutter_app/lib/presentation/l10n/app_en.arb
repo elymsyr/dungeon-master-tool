@@ -4492,5 +4492,16 @@
   "paletteMono": "Mono",
   "paletteCarmine": "Carmine",
   "palettesDark": "Dark",
-  "palettesLight": "Light"
+  "palettesLight": "Light",
+  "marketOfficialShelf": "From the publishers",
+  "marketOfficialWorlds": "Ready worlds",
+  "marketCommunityShelf": "From the community",
+  "timeNow": "just now",
+  "timeMinutesAgo": "{n} min ago",
+  "@timeMinutesAgo": {"placeholders": {"n": {"type": "String"}}},
+  "timeHoursAgo": "{n} h ago",
+  "@timeHoursAgo": {"placeholders": {"n": {"type": "String"}}},
+  "seatsFree": "{n} seats free",
+  "@seatsFree": {"placeholders": {"n": {"type": "String"}}},
+  "seatsFull": "Table is full"
 }

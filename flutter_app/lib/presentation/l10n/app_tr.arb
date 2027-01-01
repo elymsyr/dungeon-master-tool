@@ -2980,5 +2980,13 @@
   "paletteMono": "Mono",
   "paletteCarmine": "Kızıl",
   "palettesDark": "Koyu",
-  "palettesLight": "Açık"
+  "palettesLight": "Açık",
+  "marketOfficialShelf": "Yayıncılardan",
+  "marketOfficialWorlds": "Hazır dünyalar",
+  "marketCommunityShelf": "Topluluktan",
+  "timeNow": "şimdi",
+  "timeMinutesAgo": "{n} dk önce",
+  "timeHoursAgo": "{n} sa önce",
+  "seatsFree": "{n} yer boş",
+  "seatsFull": "Masa dolu"
 }

@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/utils/world_languages.dart';
@@ -8,7 +12,64 @@ import '../theme/dm_tool_colors.dart';
 import 'listing_banner_card.dart' show iconForListingType, labelForListingType;
 import 'metadata_list_tile.dart';
 import 'moderation_menu.dart';
+import 'styled/kit.dart';
+import 'styled/library.dart';
 import 'supporter_badge.dart';
+
+/// A listing as an item of a [StyledShelf].
+LibraryItem listingItem(
+  BuildContext context,
+  MarketplaceListing listing, {
+  VoidCallback? onTap,
+  VoidCallback? onDelete,
+  bool showOwner = true,
+}) {
+  final l10n = L10n.of(context)!;
+  Uint8List? cover;
+  final b64 = listing.coverImageB64;
+  if (b64 != null && b64.isNotEmpty) {
+    cover = _covers[listing.id] ??= _decode(b64);
+  }
+  return LibraryItem(
+    title: listing.title,
+    subtitle: [
+      labelForListingType(l10n, listing.itemType),
+      if (showOwner) '@${listing.ownerUsername ?? '?'}',
+      l10n.marketplaceDownloadCount(listing.downloadCount),
+    ].join(' · '),
+    note: listing.unlisted ? l10n.shareLinkOnlyBadge : null,
+    description: listing.description ?? '',
+    art: ArtSource(bytes: cover, icon: iconForListingType(listing.itemType)),
+    badges: [if (_isMature(listing)) const _MatureBadge()],
+    onOpen: onTap ?? () {},
+    actions: [
+      if (showOwner)
+        StyledAction(
+          Icons.person_outline,
+          '@${listing.ownerUsername ?? '?'}',
+          () => context.push('/profile/${listing.ownerId}'),
+        ),
+      if (onDelete != null)
+        StyledAction(
+          Icons.delete_outline,
+          l10n.listingDeleteAction,
+          onDelete,
+          danger: true,
+        ),
+    ],
+  );
+}
+
+/// Decoded covers, so a rebuild hands the image cache the same bytes.
+final _covers = <String, Uint8List?>{};
+
+Uint8List? _decode(String b64) {
+  try {
+    return base64Decode(b64);
+  } catch (_) {
+    return null;
+  }
+}
 
 /// Renders a marketplace [MarketplaceListing] using the SAME widget the item
 /// uses in its native hub list, so a published world/package/character looks
