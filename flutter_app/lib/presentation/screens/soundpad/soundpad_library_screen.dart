@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 
+import '../../../application/providers/soundpack_catalog_provider.dart';
 import '../../../application/providers/soundpad_provider.dart';
 import '../../../application/providers/world_soundpad_provider.dart';
 import '../../../core/utils/screen_type.dart';
 import '../../../application/services/world_soundpad_service.dart';
+import '../../../domain/entities/audio/soundpack_catalog.dart';
 import '../../../domain/entities/audio/world_soundpad.dart';
 import '../../../domain/value_objects/media_kind.dart';
 import '../../dialogs/theme_builder_dialog.dart';
@@ -19,11 +21,13 @@ import '../../widgets/soundpack_catalog_view.dart';
 /// Kullanıcının bütün sesleri: mağazadan indirdikleri ve kendi ekledikleri.
 /// Kaynak burada görünür, dinlenir, eklenir ve silinir.
 class SoundpadLibraryScreen extends ConsumerStatefulWidget {
-  const SoundpadLibraryScreen({super.key});
+  const SoundpadLibraryScreen({super.key, this.initialTab});
 
-  static void open(BuildContext context) =>
+  final WorldSoundKind? initialTab;
+
+  static void open(BuildContext context, [WorldSoundKind? tab]) =>
       Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
-          builder: (_) => const SoundpadLibraryScreen()));
+          builder: (_) => SoundpadLibraryScreen(initialTab: tab)));
 
   @override
   ConsumerState<SoundpadLibraryScreen> createState() =>
@@ -81,7 +85,7 @@ class _SoundpadLibraryScreenState extends ConsumerState<SoundpadLibraryScreen> {
   /// Arama metni; üç sekmede de geçerli.
   String _query = '';
 
-  WorldSoundKind _tab = WorldSoundKind.theme;
+  late WorldSoundKind _tab = widget.initialTab ?? WorldSoundKind.theme;
 
   @override
   Widget build(BuildContext context) {
@@ -448,7 +452,15 @@ class _SoundTile extends ConsumerWidget {
     final pack = ref.watch(soundSourceProvider(sound.key));
     final source = pack == null
         ? l10n.soundpadSourceYou
-        : l10n.soundpadSourceStore(pack.author ?? pack.id);
+        : l10n.soundpadSourceStore(
+            displayPackAuthor(ref
+                    .watch(soundpackCatalogProvider)
+                    .valueOrNull
+                    ?.where((e) => e.id == pack.id)
+                    .firstOrNull
+                    ?.author ??
+                pack.author) ??
+            pack.id);
     final detail = sound.kind == WorldSoundKind.theme
         ? l10n.soundpadStatesCount(
             sound.states.length, sound.states.keys.join(', '))

@@ -32,5 +32,8 @@ Birlikte çalışanlar: `domain/entities/audio/world_soundpad.dart` (model), `ap
 - Kanal hata/zaman aşımında geri çekilmeli yeniden kurulur (1–30 sn).
 - Oyuncu paneli: masaüstünde sağ panel, telefon/tablette nota düğmesiyle alttan açılır (`player_main_screen.dart`).
 - Kanal ayrı: migration uygulanmamışsa diğer senkron bozulmaz.
+- Dünya sesleri penceresi Müzik/Ortam/Efekt sekmeli düz liste; her sesin altında kaynağı, sekmede o türü ekleme düğmesi (Soundpad'im o sekmede açılır).
+- Mağaza: indirmeden dinleme (`soundPreviewProvider`, paketin ilk ses dosyasını belleğe indirir). Yazar `displayPackAuthor` ile gösterilir (`DMT` → `Behind Goblin`, üçüncü taraf paketlerde lisans).
+- Müzik ekleme (`ThemeBuilderDialog`): ad + dosya yeter, katman ve durumlar isteğe bağlı bölümde; telefonda tam ekran.
 - Sonradan giren oyuncuda loop baştan başlar; saniye eşitlemesi yok.
 - Yayınlanan (mağaza) dünya kopyasından `soundpad` anahtarı çıkarılır.

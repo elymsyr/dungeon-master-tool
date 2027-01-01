@@ -8,10 +8,12 @@ import '../../application/providers/soundpack_catalog_provider.dart';
 import '../../application/providers/soundpad_provider.dart';
 import '../../application/providers/world_soundpad_provider.dart';
 import '../../application/services/world_soundpad_service.dart';
+import '../../domain/entities/audio/soundpack_catalog.dart';
 import '../../domain/entities/audio/world_soundpad.dart';
 import '../l10n/app_localizations.dart';
 import '../screens/soundpad/soundpad_library_screen.dart';
 import '../theme/dm_tool_colors.dart';
+import 'pill_tab_bar.dart';
 
 IconData _iconOf(WorldSoundKind kind) => switch (kind) {
       WorldSoundKind.theme => Icons.music_note,
@@ -138,7 +140,7 @@ Future<void> addSoundToWorld(
   }
 }
 
-/// Dünyaya ses alma: ses paketine tek dokunuşla ya da tek tek.
+/// Dünyaya ses alma: türe göre üç sekme, her ses tek satır.
 class _WorldSoundsDialog extends ConsumerStatefulWidget {
   const _WorldSoundsDialog({required this.worldId});
 
@@ -161,20 +163,16 @@ class _WorldSoundsDialogState extends ConsumerState<_WorldSoundsDialog> {
   /// Eklenmeyi bekleyen anahtarlar.
   final Set<String> _busy = {};
 
-  Future<void> _set(List<_Entry> entries, bool on) async {
-    final actions = ref.read(worldSoundActionsProvider);
+  WorldSoundKind _tab = WorldSoundKind.theme;
+
+  Future<void> _set(_Entry e, bool on) async {
     if (!on) {
-      for (final e in entries) {
-        await actions.remove(widget.worldId, e.key);
-      }
+      await ref.read(worldSoundActionsProvider).remove(widget.worldId, e.key);
       return;
     }
-    setState(() => _busy.addAll([for (final e in entries) e.key]));
-    for (final e in entries) {
-      if (!mounted) return; // pencere kapandı: kalanlar eklenmez
-      await addSoundToWorld(context, ref, widget.worldId, e.local!);
-      if (mounted) setState(() => _busy.remove(e.key));
-    }
+    setState(() => _busy.add(e.key));
+    await addSoundToWorld(context, ref, widget.worldId, e.local!);
+    if (mounted) setState(() => _busy.remove(e.key));
   }
 
   @override
@@ -194,118 +192,126 @@ class _WorldSoundsDialogState extends ConsumerState<_WorldSoundsDialog> {
     final secondary =
         TextStyle(fontSize: 12, color: palette.sidebarLabelSecondary);
 
-    // Ses paketine göre gruplar; null = kullanıcının kendi ekledikleri.
-    final groups = <String?, List<_Entry>>{};
-    for (final s in local) {
-      final pack = ref.watch(soundSourceProvider(s.key));
-      (groups[pack?.id] ??= [])
-          .add((key: s.key, name: s.name, kind: s.kind, local: s));
-    }
-    for (final s in sounds) {
-      if (localKeys.contains(s.key)) continue;
-      (groups[s.packId] ??= [])
-          .add((key: s.key, name: s.name, kind: s.kind, local: null));
-    }
-    String title(String? id) => id == null
-        ? l10n.soundpadMyOwn
-        : catalog.where((e) => e.id == id).firstOrNull?.name ?? id;
+    final entries = <_Entry>[
+      for (final s in local)
+        (key: s.key, name: s.name, kind: s.kind, local: s),
+      for (final s in sounds)
+        if (!localKeys.contains(s.key))
+          (key: s.key, name: s.name, kind: s.kind, local: null),
+    ].where((e) => e.kind == _tab).toList();
 
-    Widget group(String? id, List<_Entry> entries) {
-      final on = entries.where((e) => added.contains(e.key)).length;
-      final missing = [
-        for (final e in entries)
-          if (e.local != null && !added.contains(e.key)) e,
-      ];
-      return Container(
-        margin: const EdgeInsets.only(top: 8),
-        decoration: BoxDecoration(
-          color: palette.featureCardBg,
-          borderRadius: palette.cbr,
-          border: Border.all(color: palette.featureCardBorder),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: Column(
-            children: [
-              CheckboxListTile(
-                key: ValueKey('pack:$id'),
-                dense: true,
-                controlAffinity: ListTileControlAffinity.leading,
-                tristate: true,
-                value: on == 0 ? false : (on == entries.length ? true : null),
-                title: Text(title(id),
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: palette.tabActiveText)),
-                subtitle: Text('$on / ${entries.length}', style: secondary),
-                // Eksik varsa hepsini al, yoksa hepsini çıkar.
-                onChanged: _busy.isNotEmpty
-                    ? null
-                    : (_) => missing.isNotEmpty
-                        ? _set(missing, true)
-                        : _set(entries, false),
-              ),
-              Divider(height: 1, color: palette.featureCardBorder),
-              for (final e in entries)
-                CheckboxListTile(
-                  key: ValueKey(e.key),
-                  dense: true,
-                  visualDensity: VisualDensity.compact,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  value: added.contains(e.key),
-                  title: Text(e.name),
-                  secondary: _busy.contains(e.key)
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : Icon(_iconOf(e.kind),
-                          size: 16, color: palette.sidebarLabelSecondary),
-                  onChanged: _busy.isNotEmpty ||
-                          (e.local == null && !added.contains(e.key))
-                      ? null
-                      : (v) => _set([e], v ?? false),
-                ),
-            ],
-          ),
-        ),
-      );
+    String? source(_Entry e) {
+      if (e.local == null) return null;
+      final pack = ref.watch(soundSourceProvider(e.key));
+      if (pack == null) return l10n.soundpadSourceYou;
+      final author =
+          catalog.where((c) => c.id == pack.id).firstOrNull?.author ??
+              pack.author;
+      return l10n.soundpadSourceStore(displayPackAuthor(author) ?? pack.id);
     }
 
     return AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       title: Text('${l10n.soundpadWorldSounds} (${sounds.length})'),
       content: SizedBox(
         width: 420,
-        child: ListView(
-          shrinkWrap: true,
+        height: 420,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
                 online
                     ? l10n.soundpadWorldOnlineHint
                     : l10n.soundpadWorldOfflineHint,
                 style: secondary),
+            const SizedBox(height: 8),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: SizedBox(
+                width: 340,
+                child: PillTabBar<WorldSoundKind>(
+                  phone: true,
+                  showLabels: true,
+                  showBorderBottom: false,
+                  currentTab: _tab,
+                  onTabChanged: (t) => setState(() => _tab = t),
+                  tabs: [
+                    PillTab(
+                        id: WorldSoundKind.theme,
+                        icon: _iconOf(WorldSoundKind.theme),
+                        label: l10n.soundpadTabMusic),
+                    PillTab(
+                        id: WorldSoundKind.ambience,
+                        icon: _iconOf(WorldSoundKind.ambience),
+                        label: l10n.soundpadTabAmbience),
+                    PillTab(
+                        id: WorldSoundKind.sfx,
+                        icon: _iconOf(WorldSoundKind.sfx),
+                        label: l10n.soundpadTabSfx),
+                  ],
+                ),
+              ),
+            ),
             if (upload != null && upload.total > 0) ...[
-              const SizedBox(height: 8),
               LinearProgressIndicator(value: upload.done / upload.total),
               Text(l10n.soundpadUploading(upload.done, upload.total),
                   style: secondary),
             ],
-            if (groups.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(l10n.soundpadWorldEmpty, style: secondary),
+            Expanded(
+              child: ListView(
+                children: [
+                  if (entries.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: Text(l10n.soundpadWorldEmpty,
+                          textAlign: TextAlign.center, style: secondary),
+                    ),
+                  for (final e in entries)
+                    CheckboxListTile(
+                      key: ValueKey(e.key),
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: added.contains(e.key),
+                      title: Text(e.name,
+                          style: TextStyle(
+                              fontSize: 13, color: palette.tabActiveText)),
+                      subtitle: switch (source(e)) {
+                        final String text => Text(text, style: secondary),
+                        null => null,
+                      },
+                      secondary: _busy.contains(e.key)
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2))
+                          : null,
+                      onChanged: _busy.isNotEmpty ||
+                              (e.local == null && !added.contains(e.key))
+                          ? null
+                          : (v) => _set(e, v ?? false),
+                    ),
+                  Align(
+                    child: TextButton.icon(
+                      onPressed: () =>
+                          SoundpadLibraryScreen.open(context, _tab),
+                      icon: const Icon(Icons.add, size: 16),
+                      label: Text(switch (_tab) {
+                        WorldSoundKind.theme => l10n.soundpadCreateTheme,
+                        WorldSoundKind.ambience => l10n.soundpadAddAmbience,
+                        WorldSoundKind.sfx => l10n.soundpadAddSfx,
+                      }),
+                    ),
+                  ),
+                ],
               ),
-            for (final g in groups.entries) group(g.key, g.value),
+            ),
           ],
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => SoundpadLibraryScreen.open(context),
-          child: Text(l10n.soundpadMineTitle),
-        ),
         FilledButton(
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.btnClose),

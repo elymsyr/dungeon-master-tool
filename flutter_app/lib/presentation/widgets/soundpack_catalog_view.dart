@@ -120,15 +120,49 @@ class _SoundpackCard extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 12),
-          _action(context, ref, l10n, installed, status),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              _action(context, ref, l10n, installed, status),
+              const SizedBox(height: 4),
+              _preview(context, ref, l10n),
+            ],
+          ),
         ],
       ),
     );
   }
 
+  /// Paketin ilk sesini indirmeden dinletir.
+  Widget _preview(BuildContext context, WidgetRef ref, L10n l10n) {
+    final state = ref.watch(soundPreviewProvider);
+    final mine = state.packId == pack.id;
+    return IconButton(
+      tooltip: mine ? l10n.soundpadStopPreview : l10n.soundpadListen,
+      visualDensity: VisualDensity.compact,
+      onPressed: () async {
+        final messenger = ScaffoldMessenger.of(context);
+        final error =
+            await ref.read(soundPreviewProvider.notifier).toggle(pack);
+        if (error != null) {
+          messenger.showSnackBar(
+              SnackBar(content: Text(formatError(error))));
+        }
+      },
+      icon: mine && state.loading
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2))
+          : Icon(mine ? Icons.stop_circle_outlined : Icons.play_circle_outline,
+              size: 28, color: palette.featureCardAccent),
+    );
+  }
+
   String _meta() {
     final parts = <String>[];
-    if (pack.author != null && pack.author!.isNotEmpty) parts.add(pack.author!);
+    final author = displayPackAuthor(pack.author);
+    if (author != null) parts.add(author);
     if (pack.sizeBytes > 0) parts.add(_humanSize(pack.sizeBytes));
     return parts.join(' · ');
   }

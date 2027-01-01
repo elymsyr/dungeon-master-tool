@@ -110,3 +110,15 @@ class SoundpackCatalogEntry {
     return true;
   }
 }
+
+/// Katalogdaki "author"ın ekranda görünen hali. Kendi paketlerimiz "DMT"
+/// diye yayınlı (yüklü eski sürümler aynı kataloğu okuyor); üçüncü taraf
+/// paketlerde alan bir atıf yönlendirmesi, oradan lisans adı gösterilir.
+String? displayPackAuthor(String? author) {
+  if (author == null || author.isEmpty) return null;
+  if (author == 'DMT') return 'Behind Goblin';
+  if (author.startsWith('See ')) {
+    return RegExp(r'\(([^)]*)\)').firstMatch(author)?.group(1) ?? author;
+  }
+  return author;
+}
