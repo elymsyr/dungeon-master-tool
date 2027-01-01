@@ -2860,5 +2860,19 @@
   "modTypeUser": "Utilisateur",
   "modReportAddImage": "Ajouter une photo",
   "modReportPasteImage": "Coller une photo",
-  "modReportNoImage": "Impossible d'ajouter cette image."
+  "modReportNoImage": "Impossible d'ajouter cette image.",
+  "libContinue": "Continuer",
+  "libYourWorlds": "Vos mondes",
+  "libYourHeroes": "Vos personnages",
+  "libOnlineDm": "En ligne, vous êtes MJ",
+  "libOnlinePlayer": "En ligne, vous êtes joueur",
+  "libLastPlayed": "Dernière partie : {when}",
+  "timeToday": "aujourd’hui",
+  "timeYesterday": "hier",
+  "timeDaysAgo": "il y a {n} jours",
+  "paletteMoss": "Mousse",
+  "libRefresh": "Actualiser",
+  "libImport": "Importer",
+  "libNewHero": "Nouveau personnage",
+  "libNewTemplate": "Nouveau modèle"
 }

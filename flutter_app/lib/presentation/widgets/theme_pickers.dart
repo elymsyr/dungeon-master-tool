@@ -112,6 +112,7 @@ class ThemePickers extends ConsumerWidget {
     'turquoise' => l10n.paletteTurquoise,
     'night' => l10n.paletteNight,
     'parchment' => l10n.paletteParchment,
+    'moss' => l10n.paletteMoss,
     'indigo' => l10n.paletteIndigo,
     _ => l10n.paletteDark,
   };

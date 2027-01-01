@@ -2860,5 +2860,19 @@
   "modTypeUser": "Kullanıcı",
   "modReportAddImage": "Fotoğraf ekle",
   "modReportPasteImage": "Fotoğraf yapıştır",
-  "modReportNoImage": "Resim eklenemedi."
+  "modReportNoImage": "Resim eklenemedi.",
+  "libContinue": "Devam et",
+  "libYourWorlds": "Dünyaların",
+  "libYourHeroes": "Karakterlerin",
+  "libOnlineDm": "Online, DM sensin",
+  "libOnlinePlayer": "Online, oyuncusun",
+  "libLastPlayed": "Son oynanma: {when}",
+  "timeToday": "bugün",
+  "timeYesterday": "dün",
+  "timeDaysAgo": "{n} gün önce",
+  "paletteMoss": "Yosun",
+  "libRefresh": "Yenile",
+  "libImport": "İçe aktar",
+  "libNewHero": "Yeni karakter",
+  "libNewTemplate": "Yeni şablon"
 }

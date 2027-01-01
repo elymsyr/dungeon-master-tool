@@ -19,6 +19,8 @@ import '../../l10n/app_localizations.dart';
 import '../templates/template_styles.dart' show TemplatePill;
 import 'world_building_template.dart';
 import '../../widgets/primary_action_button.dart';
+import '../../widgets/styled/kit.dart';
+import '../../widgets/styled/library.dart';
 
 /// Templates library, laid out like the Worlds tab: tap selects, double tap
 /// opens; View/Edit · Copy · Transfer · Delete act on the selection
@@ -45,6 +47,95 @@ class _TemplatesTabState extends ConsumerState<TemplatesTab> {
     final all = [...builtins, ...mine];
     final selected = all.where((t) => t.schemaId == _selectedId).firstOrNull;
     final own = selected != null && !isBuiltinTemplate(selected);
+
+    if (palette.isStyled) {
+      return StyledLibrary(
+        heading: l10n.tabTemplates,
+        headingBadge: TemplatePill(
+          l10n.freeTemplateBetaBadge,
+          tooltip: l10n.freeTemplateBetaTooltip,
+        ),
+        intro: l10n.templatesSubtitle,
+        posterAspect: 1.25,
+        openLabel: l10n.btnView,
+        emptyIcon: Icons.description_outlined,
+        emptyText: l10n.templateMineEmpty,
+        items: [
+          for (final t in all)
+            LibraryItem(
+              title: t.name,
+              subtitle: _subtitle(context, t),
+              description: t.description,
+              art: ArtSource(
+                path: _coverOf(t),
+                asset: isBuiltinTemplate(t)
+                    ? 'assets/first_party/banners/dnd5e-template.jpg'
+                    : null,
+                icon: Icons.description_outlined,
+              ),
+              onOpen: () => _view(context, t),
+              actions: [
+                StyledAction(
+                  isBuiltinTemplate(t)
+                      ? Icons.visibility_outlined
+                      : Icons.edit_outlined,
+                  isBuiltinTemplate(t) ? l10n.btnView : l10n.btnEdit,
+                  () => _view(context, t),
+                ),
+                StyledAction(
+                  Icons.content_copy,
+                  l10n.templateActionCopy,
+                  () => _copy(context, ref, t),
+                ),
+                if (!isBuiltinTemplate(t)) ...[
+                  StyledAction(
+                    Icons.tune,
+                    l10n.tabSettings,
+                    () => _settings(context, ref, t),
+                  ),
+                  StyledAction(
+                    Icons.file_upload_outlined,
+                    l10n.contentArchiveExport,
+                    () => ContentArchiveMenu(
+                      type: ContentItemType.template,
+                      selectedId: t.schemaId,
+                      selectedName: t.name,
+                    ).exportFile(context, ref),
+                  ),
+                  StyledAction(
+                    Icons.delete_outline,
+                    l10n.btnDelete,
+                    () => _delete(context, ref, t),
+                    danger: true,
+                  ),
+                ],
+              ],
+            ),
+        ],
+        create: [
+          StyledAction(
+            Icons.public,
+            l10n.wbTemplateName,
+            () => _createWorldBuilding(context, ref),
+          ),
+          StyledAction(
+            Icons.note_add_outlined,
+            l10n.templateNewEmpty,
+            () => _createEmpty(context, ref),
+          ),
+        ],
+        createLabel: l10n.libNewTemplate,
+        tools: [
+          StyledAction(
+            Icons.file_download_outlined,
+            l10n.libImport,
+            () => const ContentArchiveMenu(
+              type: ContentItemType.template,
+            ).importFile(context, ref),
+          ),
+        ],
+      );
+    }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),

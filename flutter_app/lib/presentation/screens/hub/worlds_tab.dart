@@ -18,6 +18,7 @@ import '../../../application/providers/online_worlds_provider.dart';
 import '../../../application/providers/package_provider.dart';
 import '../../../application/providers/role_provider.dart';
 import '../../../application/providers/template_provider.dart';
+import '../../../application/providers/ui_state_provider.dart';
 import '../../../application/providers/world_join_provider.dart';
 import '../../../application/providers/world_membership_provider.dart';
 import '../../../core/config/app_paths.dart';
@@ -49,7 +50,9 @@ import '../../../core/config/supabase_config.dart';
 import '../../widgets/cloud_only_section.dart';
 import '../../widgets/dispose_on_unmount.dart';
 import '../../widgets/primary_action_button.dart';
-import '../../widgets/styled_layouts.dart';
+import '../../widgets/styled/kit.dart';
+import '../../widgets/styled/library.dart';
+import '../../widgets/styled/relative_day.dart';
 
 class WorldsTab extends ConsumerStatefulWidget {
   const WorldsTab({super.key});
@@ -144,14 +147,25 @@ class _WorldsTabState extends ConsumerState<WorldsTab> {
       for (final s in worldPkgs.values) ...s,
     }.toList();
 
-    if (palette.layout != LayoutStyle.klasik) {
+    if (palette.isStyled) {
       return _styledBody(
-        palette,
         l10n,
         _applyFilter(allCampaigns, filter, worldPkgs),
         filter,
-        templateOptions,
-        packageOptions,
+        [
+          FilterSection(
+            label: l10n.filterTemplates,
+            options: templateOptions,
+            selected: filter.templates,
+          ),
+          FilterSection(
+            label: l10n.filterPackages,
+            options: packageOptions,
+            selected: filter.packages,
+          ),
+        ],
+        cloudWorlds,
+        memberWorlds,
       );
     }
 
@@ -516,125 +530,171 @@ CloudOnlySection(
                 },
               );
 
-  /// Rulebook and Gallery styles: same data and actions, their own layout.
+  void _openMarketplace() {
+    ref.read(socialSubTabProvider.notifier).state = 'marketplace';
+    ref.read(hubTabIndexProvider.notifier).state = 0;
+  }
+
+  /// When the world was last open: its saved view or its last write.
+  DateTime? _lastPlayed(CampaignInfo info, Map<String, int> touched) {
+    final ms = touched[info.id];
+    final seen = ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+    final saved = info.updatedAt?.toLocal();
+    if (seen == null || saved == null) return seen ?? saved;
+    return seen.isAfter(saved) ? seen : saved;
+  }
+
+  /// Rulebook and Gallery: same data and actions, in the library layout.
+  /// The world played last leads the page.
   Widget _styledBody(
-    DmToolColors palette,
     L10n l10n,
     List<CampaignInfo> list,
     HubFilter filter,
-    List<String> templateOptions,
-    List<String> packageOptions,
+    List<FilterSection> sections,
+    List<CloudWorld> cloudWorlds,
+    List<({String id, String name})> memberWorlds,
   ) {
-    final cloudWorlds =
-        ref.watch(cloudOnlyWorldsProvider).valueOrNull ?? const <CloudWorld>[];
-    final memberWorlds = ref.watch(memberWorldsProvider).valueOrNull ??
-        const <({String id, String name})>[];
-    final gallery = palette.layout == LayoutStyle.vitrin;
-    void pick(int i) => setState(() => _selectedIndex = i);
-    final view = StyledWorldList(
-      heading: l10n.worldsHeading,
-      worlds: [
-        for (final info in list)
-          StyledWorld(
-            info.name,
-            info.templateName,
-            (ref
-                    .watch(campaignMetadataProvider(info.id))
-                    .valueOrNull?['cover_image_path'] as String?) ??
-                '',
-          ),
-      ],
-      selected: _selectedIndex,
-      onSelect: pick,
-      onOpen: (i) {
-        pick(i);
-        _loadCampaign(list[i]);
-      },
-      onCopy: (i) {
-        pick(i);
-        _copyWorld();
-      },
-      onDelete: (i) {
-        pick(i);
-        _deleteWorld();
-      },
-      onSettings: (i) => showWorldSettingsDialog(
-        context,
-        ref,
-        list[i].id,
-        list[i].name,
-        readOnly: ref.read(worldRoleProvider(list[i].id)).valueOrNull ==
-            WorldRole.player,
-      ),
-      onNew: _openCreateWorldDialog,
-      links: [
-        (
-          l10n.hubBtnMarketplace,
-          () {
-            ref.read(socialSubTabProvider.notifier).state = 'marketplace';
-            ref.read(hubTabIndexProvider.notifier).state = 0;
-          },
-        ),
-        if (ref.watch(surfaceAccessProvider(AppSurface.worldSharing)) ==
-            SurfaceAccess.open)
-          (l10n.worldsBtnJoin, () => JoinWorldDialog.show(context)),
-      ],
-      tools: [
-        HubFilterButton(
-          totalSelected: filter.totalSelected,
-          sections: [
-            FilterSection(
-              label: l10n.filterTemplates,
-              options: templateOptions,
-              selected: filter.templates,
-            ),
-            FilterSection(
-              label: l10n.filterPackages,
-              options: packageOptions,
-              selected: filter.packages,
-            ),
-          ],
-          onChanged: (sel) {
-            ref.read(worldsFilterProvider.notifier).state = HubFilter(
-              templates: sel[0],
-              packages: sel[1],
-            );
-            setState(() => _selectedIndex = -1);
-          },
-        ),
-        ContentArchiveMenu(
-          type: ContentItemType.world,
-          selectedId: _selectedWorld?.id,
-          selectedName: _selectedWorld?.name,
-        ),
-      ],
-      openLabel: l10n.worldsBtnLoad,
-      copyLabel: l10n.charCopyToWorldAction,
-      deleteLabel: l10n.btnDelete,
-      settingsLabel: l10n.tabSettings,
-      newLabel: l10n.worldsCreateTitle,
-      emptyText: ref.watch(campaignInfoListProvider).isLoading
-          ? ''
-          : l10n.hubFilterNoResults,
+    final touched = ref.watch(
+      uiStateProvider.select((s) => s.viewTouchedByWorld),
     );
-    final cloud = _cloudSection(l10n, cloudWorlds, memberWorlds);
-    return SingleChildScrollView(
-      padding: EdgeInsets.only(bottom: 24, top: gallery ? 0 : 20),
-      child: Column(
-        children: [
-          if (gallery)
-            view
-          else
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22),
-              child: view,
+    final onlineIds = ref.watch(onlineWorldIdsProvider);
+    final order = [for (var i = 0; i < list.length; i++) i]
+      ..sort((a, b) {
+        final ta = _lastPlayed(list[a], touched);
+        final tb = _lastPlayed(list[b], touched);
+        if (ta == null || tb == null) return tb == null ? (ta == null ? 0 : -1) : 1;
+        return tb.compareTo(ta);
+      });
+
+    LibraryItem item(int i) {
+      final info = list[i];
+      final meta =
+          ref.watch(campaignMetadataProvider(info.id)).valueOrNull ??
+          const <String, dynamic>{};
+      final online = onlineIds.contains(info.id);
+      final role = online
+          ? ref.watch(worldRoleProvider(info.id)).valueOrNull ?? WorldRole.none
+          : WorldRole.none;
+      final played = _lastPlayed(info, touched);
+      void act(VoidCallback f) {
+        setState(() => _selectedIndex = i);
+        f();
+      }
+
+      return LibraryItem(
+        title: info.name,
+        subtitle: [
+          info.templateName,
+          if (played != null) l10n.libLastPlayed(relativeDay(l10n, played)),
+        ].where((s) => s.isNotEmpty).join(' · '),
+        note: switch (role) {
+          WorldRole.dm => l10n.libOnlineDm,
+          WorldRole.player => l10n.libOnlinePlayer,
+          WorldRole.none => online ? l10n.worldsRoleBadgeNone : null,
+        },
+        description: (meta['description'] as String?) ?? '',
+        art: ArtSource(path: (meta['cover_image_path'] as String?) ?? ''),
+        badges: [
+          if (info.isFree)
+            TemplatePill(
+              l10n.freeTemplateBetaBadge,
+              tooltip: l10n.freeTemplateBetaTooltip,
+              height: 18,
             ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22),
-            child: cloud,
+        ],
+        onOpen: () => _loadCampaign(info),
+        actions: [
+          if (SupabaseConfig.isConfigured &&
+              !info.isFree &&
+              role != WorldRole.player)
+            StyledAction(
+              Icons.ios_share,
+              l10n.shareLinkButton,
+              () => shareItemLink(
+                context,
+                ref,
+                itemType: 'world',
+                localId: info.id,
+                title: info.name,
+              ),
+            ),
+          StyledAction(
+            Icons.tune,
+            l10n.tabSettings,
+            () => showWorldSettingsDialog(
+              context,
+              ref,
+              info.id,
+              info.name,
+              readOnly: role == WorldRole.player,
+            ),
+          ),
+          StyledAction(
+            Icons.content_copy,
+            l10n.charCopyToWorldAction,
+            () => act(_copyWorld),
+          ),
+          StyledAction(
+            Icons.file_upload_outlined,
+            l10n.contentArchiveExport,
+            () => ContentArchiveMenu(
+              type: ContentItemType.world,
+              selectedId: info.id,
+              selectedName: info.name,
+            ).exportFile(context, ref),
+          ),
+          StyledAction(
+            Icons.delete_outline,
+            l10n.btnDelete,
+            () => act(_deleteWorld),
+            danger: true,
           ),
         ],
-      ),
+      );
+    }
+
+    final all = ref.watch(campaignInfoListProvider);
+    return StyledLibrary(
+      heading: l10n.libYourWorlds,
+      intro: l10n.worldsSubtitle,
+      feature: true,
+      openLabel: l10n.libContinue,
+      loading: all.isLoading,
+      emptyIcon: Icons.public,
+      emptyText: all.valueOrNull?.isEmpty ?? true
+          ? l10n.worldsSubtitle
+          : l10n.hubFilterNoResults,
+      items: [for (final i in order) item(i)],
+      create: [
+        StyledAction(Icons.add, l10n.worldsCreateTitle, _openCreateWorldDialog),
+      ],
+      tools: [
+        StyledAction(Icons.storefront, l10n.hubBtnMarketplace, _openMarketplace),
+        if (ref.watch(surfaceAccessProvider(AppSurface.worldSharing)) ==
+            SurfaceAccess.open)
+          StyledAction(
+            Icons.login,
+            l10n.worldsBtnJoin,
+            () => JoinWorldDialog.show(context),
+          ),
+        StyledAction(Icons.filter_alt_outlined, l10n.hubTooltipFilter, () async {
+          final sel = await showHubFilterDialog(context, sections: sections);
+          if (sel == null || !mounted) return;
+          ref.read(worldsFilterProvider.notifier).state = HubFilter(
+            templates: sel[0],
+            packages: sel[1],
+          );
+        }, badge: filter.totalSelected),
+        StyledAction(Icons.refresh, l10n.libRefresh, _doRefresh),
+        StyledAction(
+          Icons.file_download_outlined,
+          l10n.libImport,
+          () => const ContentArchiveMenu(
+            type: ContentItemType.world,
+          ).importFile(context, ref),
+        ),
+      ],
+      footer: _cloudSection(l10n, cloudWorlds, memberWorlds),
     );
   }
 

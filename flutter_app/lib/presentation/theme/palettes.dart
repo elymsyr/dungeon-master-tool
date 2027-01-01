@@ -183,6 +183,10 @@ class _Seed {
 }
 
 const _seeds = <String, _Seed>{
+  'moss': _Seed(dark: false, bg: Color(0xFFE9ECE6), panel: Color(0xFFF6F8F4),
+      chip: Color(0xFFDDE3D9), ink: Color(0xFF17211D), mute: Color(0xFF55645C),
+      line: Color(0xFFAFBBB1), accent: Color(0xFF2E5E46), head: Color(0xFF8E1B1B),
+      primary: Color(0xFF2E5E46)),
   'turquoise': _Seed(dark: true, bg: Color(0xFF0B0B0D), panel: Color(0xFF17171A),
       chip: Color(0xFF232328), ink: Color(0xFFF4F4F6), mute: Color(0xFFA3A3AD),
       line: Color(0xFF33333B), accent: Color(0xFF4FD6C4), head: Color(0xFF6FE0D0),
@@ -395,16 +399,15 @@ ThemeData buildThemeData(
 
     // AppBar
     appBarTheme: base.appBarTheme.copyWith(
-      backgroundColor: palette.tabBg,
+      // The new styles have no bar: the page runs to the top edge.
+      backgroundColor: classic ? palette.tabBg : palette.canvasBg,
       foregroundColor: palette.tabActiveText,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      shape: layout == LayoutStyle.kitap
-          ? Border(bottom: BorderSide(color: palette.sidebarDivider))
-          : null,
+      scrolledUnderElevation: 0,
       titleTextStyle: TextStyle(
         fontFamily: fontFamily,
-        fontSize: 16,
+        fontSize: classic ? 16 : 20,
         fontWeight: FontWeight.bold,
         color: palette.tabActiveText,
       ),
@@ -690,5 +693,6 @@ const themeNames = [
   'turquoise',
   'night',
   'parchment',
+  'moss',
   'indigo',
 ];

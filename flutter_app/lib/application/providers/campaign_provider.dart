@@ -84,11 +84,15 @@ class CampaignInfo {
 
   /// The world runs on a free template (its schema has a `freeRootId`).
   final bool isFree;
+
+  /// When the world was last written to.
+  final DateTime? updatedAt;
   const CampaignInfo({
     required this.id,
     required this.name,
     required this.templateName,
     this.isFree = false,
+    this.updatedAt,
   });
 }
 
@@ -122,6 +126,7 @@ final campaignInfoListProvider = FutureProvider<List<CampaignInfo>>((
       name: w.worldName,
       templateName: templateName,
       isFree: isFree,
+      updatedAt: w.updatedAt,
     ));
   }
   return infos;

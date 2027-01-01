@@ -108,10 +108,10 @@ flutter:
         - asset: assets/fonts/StyleAlegreya-Regular.ttf
         - asset: assets/fonts/StyleAlegreya-Bold.ttf
           weight: 700
-    - family: StyleBarlow
+    - family: StyleAlegreyaSans
       fonts:
-        - asset: assets/fonts/StyleBarlow-Regular.ttf
-        - asset: assets/fonts/StyleBarlow-Bold.ttf
+        - asset: assets/fonts/StyleAlegreyaSans-Regular.ttf
+        - asset: assets/fonts/StyleAlegreyaSans-Bold.ttf
           weight: 700
     - family: StyleManrope
       fonts:

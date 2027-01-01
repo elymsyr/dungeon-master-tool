@@ -4359,5 +4359,21 @@
   "modTypeUser": "User",
   "modReportAddImage": "Add photo",
   "modReportPasteImage": "Paste photo",
-  "modReportNoImage": "Couldn't add that picture."
+  "modReportNoImage": "Couldn't add that picture.",
+  "libContinue": "Continue",
+  "libYourWorlds": "Your worlds",
+  "libYourHeroes": "Your characters",
+  "libOnlineDm": "Online, you are the DM",
+  "libOnlinePlayer": "Online, you are a player",
+  "libLastPlayed": "Last played {when}",
+  "@libLastPlayed": {"placeholders": {"when": {"type": "String"}}},
+  "timeToday": "today",
+  "timeYesterday": "yesterday",
+  "timeDaysAgo": "{n} days ago",
+  "@timeDaysAgo": {"placeholders": {"n": {"type": "String"}}},
+  "paletteMoss": "Moss",
+  "libRefresh": "Refresh",
+  "libImport": "Import",
+  "libNewHero": "New character",
+  "libNewTemplate": "New template"
 }

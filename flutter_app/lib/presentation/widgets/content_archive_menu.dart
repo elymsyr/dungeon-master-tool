@@ -59,7 +59,7 @@ class ContentArchiveMenu extends ConsumerWidget {
       return IconButton(
         icon: const Icon(Icons.file_upload_outlined, size: 18),
         tooltip: l10n.contentArchiveExport,
-        onPressed: canExport ? () => _export(context, ref) : null,
+        onPressed: canExport ? () => exportFile(context, ref) : null,
         iconSize: 18,
         visualDensity: VisualDensity.compact,
       );
@@ -108,10 +108,10 @@ class ContentArchiveMenu extends ConsumerWidget {
       ],
     );
     if (!context.mounted || isExport == null) return;
-    isExport ? await _export(context, ref) : await _import(context, ref);
+    isExport ? await exportFile(context, ref) : await importFile(context, ref);
   }
 
-  Future<void> _export(BuildContext context, WidgetRef ref) async {
+  Future<void> exportFile(BuildContext context, WidgetRef ref) async {
     final l10n = L10n.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
     final fileName = contentArchiveFileName(selectedName ?? 'dmt');
@@ -181,7 +181,7 @@ class ContentArchiveMenu extends ConsumerWidget {
     }
   }
 
-  Future<void> _import(BuildContext context, WidgetRef ref) async {
+  Future<void> importFile(BuildContext context, WidgetRef ref) async {
     final l10n = L10n.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
     final picked = await FilePicker.platform.pickFiles(

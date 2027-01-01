@@ -2860,5 +2860,19 @@
   "modTypeUser": "Nutzer",
   "modReportAddImage": "Foto hinzufügen",
   "modReportPasteImage": "Foto einfügen",
-  "modReportNoImage": "Das Bild konnte nicht hinzugefügt werden."
+  "modReportNoImage": "Das Bild konnte nicht hinzugefügt werden.",
+  "libContinue": "Fortsetzen",
+  "libYourWorlds": "Deine Welten",
+  "libYourHeroes": "Deine Charaktere",
+  "libOnlineDm": "Online, du bist SL",
+  "libOnlinePlayer": "Online, du spielst mit",
+  "libLastPlayed": "Zuletzt gespielt: {when}",
+  "timeToday": "heute",
+  "timeYesterday": "gestern",
+  "timeDaysAgo": "vor {n} Tagen",
+  "paletteMoss": "Moos",
+  "libRefresh": "Aktualisieren",
+  "libImport": "Importieren",
+  "libNewHero": "Neuer Charakter",
+  "libNewTemplate": "Neue Vorlage"
 }

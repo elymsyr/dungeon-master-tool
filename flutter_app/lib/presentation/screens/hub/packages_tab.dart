@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../widgets/styled/kit.dart';
+import '../../widgets/styled/library.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../widgets/content_source_row.dart';
@@ -108,6 +111,16 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
     final templateOptions = <String>{
       for (final p in allPackages) normalizeTemplateName(p.templateName)
     }.toList();
+
+    if (palette.isStyled) {
+      return _styledBody(
+        l10n,
+        _applyFilter(allPackages, filter),
+        filter,
+        templateOptions,
+        cloudPackages,
+      );
+    }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -337,23 +350,141 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
                 ],
               ),
 
-              CloudOnlySection(
-                items: {for (final p in cloudPackages) p.id: p.name},
-                hint: l10n.cloudOnlyPackagesHint,
-                download: (id, onProgress) async {
-                  final svc = ref.read(cloudPullServiceProvider);
-                  if (svc == null) return const CloudPullResult(skipped: true);
-                  return svc.downloadPackage(
-                    cloudPackages.firstWhere((p) => p.id == id),
-                    onProgress: onProgress,
-                  );
-                },
-                onDownloaded: () => ref.invalidate(packageListProvider),
-              ),
+              _cloudSection(l10n, cloudPackages),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _cloudSection(L10n l10n, List<CloudPackage> cloudPackages) =>
+      CloudOnlySection(
+        items: {for (final p in cloudPackages) p.id: p.name},
+        hint: l10n.cloudOnlyPackagesHint,
+        download: (id, onProgress) async {
+          final svc = ref.read(cloudPullServiceProvider);
+          if (svc == null) return const CloudPullResult(skipped: true);
+          return svc.downloadPackage(
+            cloudPackages.firstWhere((p) => p.id == id),
+            onProgress: onProgress,
+          );
+        },
+        onDownloaded: () => ref.invalidate(packageListProvider),
+      );
+
+  /// Rulebook and Gallery: the library layout.
+  Widget _styledBody(
+    L10n l10n,
+    List<PackageInfo> list,
+    HubFilter filter,
+    List<String> templateOptions,
+    List<CloudPackage> cloudPackages,
+  ) {
+    LibraryItem item(int i) {
+      final info = list[i];
+      final builtin = isBuiltinPackageName(info.name);
+      final meta = ref.watch(
+        packageMetadataProvider(
+          info.name,
+        ).select((a) => a.valueOrNull ?? const <String, dynamic>{}),
+      );
+      void act(VoidCallback f) {
+        setState(() => _selectedIndex = i);
+        f();
+      }
+
+      return LibraryItem(
+        title: info.name,
+        subtitle: [
+          l10n.packageEntityCount(info.entityCount),
+          info.templateName,
+        ].where((s) => s.isNotEmpty).join(' · '),
+        description: (meta['description'] as String?) ?? '',
+        art: ArtSource(
+          path: (meta['cover_image_path'] as String?) ?? '',
+          asset: builtin
+              ? 'assets/first_party/banners/dnd5e-package-builtin.jpg'
+              : null,
+          icon: builtin ? Icons.auto_stories : Icons.inventory_2,
+        ),
+        onOpen: () => _loadPackage(info.name),
+        actions: [
+          StyledAction(
+            Icons.tune,
+            l10n.tabSettings,
+            () => showPackageSettingsDialog(context, ref, info.name),
+          ),
+          StyledAction(
+            Icons.content_copy,
+            l10n.charCopyToWorldAction,
+            () => act(_copyPackage),
+          ),
+          StyledAction(
+            Icons.file_upload_outlined,
+            l10n.contentArchiveExport,
+            () => ContentArchiveMenu(
+              type: ContentItemType.package,
+              selectedName: info.name,
+            ).exportFile(context, ref),
+          ),
+          if (!builtin)
+            StyledAction(
+              Icons.delete_outline,
+              l10n.btnDelete,
+              () => act(_deletePackage),
+              danger: true,
+            ),
+        ],
+      );
+    }
+
+    final all = ref.watch(packageListProvider);
+    return StyledLibrary(
+      heading: l10n.tabPackages,
+      intro: l10n.packagesSubtitle,
+      posterAspect: 1.25,
+      openLabel: l10n.loadPackage,
+      loading: all.isLoading,
+      emptyIcon: Icons.inventory_2_outlined,
+      emptyText: all.valueOrNull?.isEmpty ?? true
+          ? l10n.noPackages
+          : l10n.hubFilterNoResults,
+      items: [for (var i = 0; i < list.length; i++) item(i)],
+      create: [
+        StyledAction(Icons.add, l10n.packageCreate, _openCreatePackageDialog),
+      ],
+      tools: [
+        StyledAction(Icons.storefront, l10n.hubBtnMarketplace, () {
+          ref.read(socialSubTabProvider.notifier).state = 'marketplace';
+          ref.read(hubTabIndexProvider.notifier).state = 0;
+        }),
+        StyledAction(Icons.filter_alt_outlined, l10n.hubTooltipFilter, () async {
+          final sel = await showHubFilterDialog(
+            context,
+            sections: [
+              FilterSection(
+                label: l10n.filterTemplates,
+                options: templateOptions,
+                selected: filter.templates,
+              ),
+            ],
+          );
+          if (sel == null || !mounted) return;
+          ref.read(packagesFilterProvider.notifier).state = HubFilter(
+            templates: sel[0],
+          );
+        }, badge: filter.totalSelected),
+        StyledAction(Icons.refresh, l10n.libRefresh, _doRefresh),
+        StyledAction(
+          Icons.file_download_outlined,
+          l10n.libImport,
+          () => const ContentArchiveMenu(
+            type: ContentItemType.package,
+          ).importFile(context, ref),
+        ),
+      ],
+      footer: _cloudSection(l10n, cloudPackages),
     );
   }
 

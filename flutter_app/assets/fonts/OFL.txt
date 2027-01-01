@@ -1471,9 +1471,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ------------------------------------------------------------------------
 
-Barlow
+Alegreya Sans
 
-Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

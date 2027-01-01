@@ -19,6 +19,8 @@ import '../../dialogs/welcome_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/style_nav.dart';
+import '../../widgets/styled/kit.dart';
+import '../../widgets/styled/nav.dart';
 import '../../widgets/app_icon_image.dart';
 import '../../widgets/help_icon_button.dart';
 import '../../widgets/notification_icon_button.dart';
@@ -292,6 +294,23 @@ class _HubScreenState extends ConsumerState<HubScreen> {
       if (next == null) _profileDialogOpen = false;
     });
 
+    if (palette.isStyled) {
+      return PopScope(
+        canPop: false,
+        child: _styledScaffold(
+          palette,
+          l10n,
+          tabs: tabs,
+          visibleTabs: visibleTabs,
+          tabIndex: tabIndex,
+          helpPage: helpPage,
+          hasUnread: hasUnread,
+          screen: screen,
+          landscapePhone: isLandscapePhone,
+        ),
+      );
+    }
+
     return PopScope(
       canPop: false,
       child: Scaffold(
@@ -386,6 +405,183 @@ class _HubScreenState extends ConsumerState<HubScreen> {
             )
           : null,
     ),
+    );
+  }
+
+  /// Rulebook and Gallery: no app bar. The Rulebook carries its navigation on
+  /// the binding (foot on a phone, spine on wide screens); in the Gallery the
+  /// page runs under a glass top row and, on a phone, a floating bar.
+  Widget _styledScaffold(
+    DmToolColors palette,
+    L10n l10n, {
+    required List<({IconData icon, String label})> tabs,
+    required List<int> visibleTabs,
+    required int tabIndex,
+    required String helpPage,
+    required bool hasUnread,
+    required ScreenType screen,
+    required bool landscapePhone,
+  }) {
+    final phone = screen == ScreenType.phone;
+    final book = palette.isBook;
+    final entries = [
+      for (final i in visibleTabs)
+        NavEntry(tabs[i].icon, tabs[i].label, badge: i == 0 && hasUnread),
+    ];
+    final selected = visibleTabs.indexOf(tabIndex);
+    void select(int i) =>
+        ref.read(hubTabIndexProvider.notifier).state = visibleTabs[i];
+
+    final tools = <Widget>[
+      const VersionIndicatorButton(),
+      const NotificationIconButton(),
+      HelpIconButton(page: helpPage),
+      if (!phone)
+        IconButton(
+          tooltip: l10n.hubReportBugTooltip,
+          icon: const Icon(Icons.bug_report_outlined),
+          onPressed: () => BugReportDialog.show(context),
+        ),
+      const ProfileMenuButton(),
+    ];
+    final brand = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (landscapePhone)
+          IconButton(
+            icon: const Icon(Icons.menu),
+            onPressed: () => _showLandscapeNavSheet(
+              palette,
+              hasUnread: hasUnread,
+              currentTabIndex: tabIndex,
+              visibleTabs: visibleTabs,
+            ),
+          )
+        else
+          SizedBox(width: book ? 8 : 9),
+        const AppIconImage(size: 28),
+        const SizedBox(width: 9),
+        // A phone in the Gallery shows the mark alone: the glass is small.
+        if (book || !phone) ...[
+          Flexible(
+            child: Text(
+              l10n.appTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: palette.headingFont,
+                fontSize: book ? 18 : 15,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+        ],
+      ],
+    );
+
+    // The four library tabs draw under the bars themselves; Social and
+    // Settings stay between them.
+    final content = RepaintBoundary(
+      child: LazyIndexedStack(
+        index: tabIndex,
+        children: [
+          for (final (i, tab) in _tabContent.indexed)
+            i < 2 && !book ? SafeArea(child: tab) : tab,
+        ],
+      ),
+    );
+
+    if (book) {
+      if (!phone) {
+        return Scaffold(
+          body: Row(
+            children: [
+              BookSpine(
+                head: Row(
+                  children: [
+                    const AppIconImage(size: 30),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(l10n.appTitle, maxLines: 2),
+                    ),
+                  ],
+                ),
+                entries: entries,
+                selected: selected,
+                onSelect: select,
+                foot: tools,
+              ),
+              Expanded(child: SafeArea(left: false, child: content)),
+            ],
+          ),
+        );
+      }
+      return Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              StyledTopBar(leading: brand, actions: tools),
+              Expanded(child: content),
+            ],
+          ),
+        ),
+        bottomNavigationBar: landscapePhone
+            ? null
+            : StyledBottomNav(
+                entries: entries,
+                selected: selected,
+                onSelect: select,
+              ),
+      );
+    }
+
+    return Scaffold(
+      extendBody: true,
+      body: Builder(
+        builder: (context) {
+          final mq = MediaQuery.of(context);
+          return Stack(
+            children: [
+              MediaQuery(
+                data: mq.copyWith(
+                  padding: mq.padding.copyWith(
+                    top: mq.padding.top + kStyledTopBar,
+                  ),
+                ),
+                child: content,
+              ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: SafeArea(
+                  bottom: false,
+                  child: StyledTopBar(
+                    leading: brand,
+                    center: phone
+                        ? null
+                        : GlassNav(
+                            entries: entries,
+                            selected: selected,
+                            onSelect: select,
+                          ),
+                    actions: tools,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+      bottomNavigationBar: !phone || landscapePhone
+          ? null
+          : StyledBottomNav(
+              entries: entries,
+              selected: selected,
+              onSelect: select,
+            ),
     );
   }
 }

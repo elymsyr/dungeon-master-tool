@@ -29,6 +29,44 @@ extension DmStyle on DmToolColors {
 
   BorderRadius r(double x) => BorderRadius.circular(rad(x));
 
+  bool get isBook => layout == LayoutStyle.kitap;
+  bool get isGallery => layout == LayoutStyle.vitrin;
+  bool get isStyled => layout != LayoutStyle.klasik;
+
+  bool get isDarkPage => canvasBg.computeLuminance() < 0.4;
+
+  /// [c] pushed towards white or black until it can be read on [on].
+  Color readable(Color c, {Color? on, double ratio = 4.5}) {
+    final bg = on ?? canvasBg;
+    double contrast(Color x) {
+      final a = x.computeLuminance(), b = bg.computeLuminance();
+      return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05);
+    }
+
+    final target = bg.computeLuminance() < 0.4 ? Colors.white : Colors.black;
+    var out = c;
+    for (var t = 0.1; contrast(out) < ratio && t <= 1; t += 0.1) {
+      out = Color.lerp(c, target, t)!;
+    }
+    return out;
+  }
+
+  /// Accent, danger and heading colours safe to use for text on the page.
+  Color get accentInk => readable(featureCardAccent);
+  Color get dangerInk => readable(dangerBtnBg);
+  Color get headInk => readable(srdHeadingRed);
+
+  /// The dark binding of the rulebook: navigation sits on it.
+  Color get bindingBg => isDarkPage
+      ? Color.alphaBlend(Colors.black.withValues(alpha: 0.45), canvasBg)
+      : tabActiveText;
+  Color get onBinding =>
+      bindingBg.computeLuminance() < 0.4 ? const Color(0xFFF3F1EA) : Colors.black;
+
+  /// The plain face for small functional text. The rulebook keeps its serif
+  /// for what is read and sets buttons, captions and labels in the sans.
+  String? get uiFont => isBook ? 'StyleAlegreyaSans' : fontFamily;
+
   /// The face of card headings.
   String? get headingFont => fontFamily ?? (useSerif ? 'Georgia' : null);
 

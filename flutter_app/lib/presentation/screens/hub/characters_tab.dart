@@ -1,6 +1,9 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../widgets/styled/kit.dart';
+import '../../widgets/styled/library.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../widgets/content_source_row.dart';
@@ -140,6 +143,30 @@ class _CharactersTabState extends ConsumerState<CharactersTab> {
     final worldOptions = <String>{
       for (final c in owned) _worldLabel(c, l10n)
     }.toList();
+
+    if (palette.isStyled) {
+      return _styledBody(
+        palette,
+        l10n,
+        owned.where((c) => _matchesFilter(c, filter, l10n)).toList(),
+        filter,
+        [
+          FilterSection(
+            label: l10n.filterTemplates,
+            options: templateOptions,
+            selected: filter.templates,
+          ),
+          FilterSection(
+            label: l10n.filterWorlds,
+            options: worldOptions,
+            selected: filter.worlds,
+          ),
+        ],
+        entitiesFor,
+        loading: charactersAsync.isLoading,
+        anyOwned: owned.isNotEmpty,
+      );
+    }
 
     // Eskiden `SingleChildScrollView` + `Column` + `ListView(shrinkWrap: true,
     // physics: NeverScrollable)`. Bu kombinasyon viewport culling'i tamamen
@@ -416,27 +443,138 @@ class _CharactersTabState extends ConsumerState<CharactersTab> {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
               sliver: SliverToBoxAdapter(
-                child: CloudOnlySection(
-                  items: {
-                    for (final c in ref.watch(cloudOnlyCharactersProvider)
-                            .valueOrNull ??
-                        const <CloudCharacter>[])
-                      c.id: c.name.isEmpty ? c.id : c.name,
-                  },
-                  hint: l10n.cloudOnlyCharactersHint,
-                  download: (id, onProgress) async {
-                    final svc = ref.read(cloudPullServiceProvider);
-                    if (svc == null) return const CloudPullResult(skipped: true);
-                    return svc.downloadCharacter(id);
-                  },
-                  onDownloaded: () =>
-                      ref.read(characterListProvider.notifier).refresh(),
-                ),
+                child: _cloudSection(l10n),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _cloudSection(L10n l10n) => CloudOnlySection(
+    items: {
+      for (final c
+          in ref.watch(cloudOnlyCharactersProvider).valueOrNull ??
+              const <CloudCharacter>[])
+        c.id: c.name.isEmpty ? c.id : c.name,
+    },
+    hint: l10n.cloudOnlyCharactersHint,
+    download: (id, onProgress) async {
+      final svc = ref.read(cloudPullServiceProvider);
+      if (svc == null) return const CloudPullResult(skipped: true);
+      return svc.downloadCharacter(id);
+    },
+    onDownloaded: () => ref.read(characterListProvider.notifier).refresh(),
+  );
+
+  /// Rulebook and Gallery: the library layout, led by the character edited
+  /// last.
+  Widget _styledBody(
+    DmToolColors palette,
+    L10n l10n,
+    List<Character> list,
+    HubFilter filter,
+    List<FilterSection> sections,
+    Map<String, Entity> Function(Character) entitiesFor, {
+    required bool loading,
+    required bool anyOwned,
+  }) {
+    LibraryItem item(int i) {
+      final c = list[i];
+      void act(VoidCallback f) {
+        _selectedIndex.value = i;
+        f();
+      }
+
+      final hardDelete = c.ownerId == null && c.worldId == null;
+      return LibraryItem(
+        title: c.entity.name,
+        subtitle: _subInfo(c, l10n),
+        description: c.entity.description,
+        art: ArtSource(path: c.entity.imagePath, icon: Icons.person),
+        info: CharacterStatChips(
+          lines: characterChipLines(
+            context,
+            ref,
+            c,
+            entitiesFor(c),
+            ownerLabel: resolveCharacterOwnerLabel(ref, c),
+          ),
+          palette: palette,
+          compact: true,
+        ),
+        onOpen: () => _openCharacter(c),
+        actions: [
+          StyledAction(
+            Icons.tune,
+            l10n.tabSettings,
+            () => showCharacterSettingsDialog(context, ref, c.id),
+          ),
+          StyledAction(
+            Icons.content_copy,
+            l10n.charCopyToWorldAction,
+            () => act(_copyCharacter),
+          ),
+          StyledAction(
+            Icons.file_upload_outlined,
+            l10n.contentArchiveExport,
+            () => ContentArchiveMenu(
+              type: ContentItemType.character,
+              selectedId: c.id,
+              selectedName: c.entity.name,
+            ).exportFile(context, ref),
+          ),
+          StyledAction(
+            hardDelete ? Icons.delete_outline : Icons.logout,
+            hardDelete ? l10n.btnDelete : l10n.charBtnRelease,
+            _releasing ? null : () => act(_releaseOrDeleteSelected),
+            danger: true,
+          ),
+        ],
+      );
+    }
+
+    return StyledLibrary(
+      heading: l10n.libYourHeroes,
+      intro: l10n.charactersSubtitle,
+      feature: true,
+      posterAspect: 0.8,
+      openLabel: l10n.charBtnOpen,
+      loading: loading,
+      emptyIcon: Icons.person_outline,
+      emptyText: anyOwned ? l10n.hubFilterNoResults : l10n.charactersEmpty,
+      items: [for (var i = 0; i < list.length; i++) item(i)],
+      create: [
+        StyledAction(
+          Icons.add,
+          l10n.libNewHero,
+          () => context.push('/character/new'),
+        ),
+      ],
+      tools: [
+        StyledAction(Icons.storefront, l10n.hubBtnMarketplace, () {
+          ref.read(socialSubTabProvider.notifier).state = 'marketplace';
+          ref.read(hubTabIndexProvider.notifier).state = 0;
+        }),
+        StyledAction(Icons.filter_alt_outlined, l10n.hubTooltipFilter, () async {
+          final sel = await showHubFilterDialog(context, sections: sections);
+          if (sel == null || !mounted) return;
+          ref.read(charactersFilterProvider.notifier).state = HubFilter(
+            templates: sel[0],
+            worlds: sel[1],
+          );
+        }, badge: filter.totalSelected),
+        StyledAction(Icons.refresh, l10n.libRefresh, _doRefresh),
+        StyledAction(
+          Icons.file_download_outlined,
+          l10n.libImport,
+          () => const ContentArchiveMenu(
+            type: ContentItemType.character,
+          ).importFile(context, ref),
+        ),
+      ],
+      footer: _cloudSection(l10n),
     );
   }
 
