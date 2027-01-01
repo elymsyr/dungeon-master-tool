@@ -357,7 +357,11 @@ class _AttachmentState extends ConsumerState<_Attachment> {
                           Positioned(
                             top: 4,
                             right: 4,
-                            child: IconButton.filledTonal(
+                            child: IconButton.filled(
+                              style: IconButton.styleFrom(
+                                backgroundColor: Colors.black54,
+                                foregroundColor: Colors.white,
+                              ),
                               onPressed: () => Navigator.pop(ctx),
                               icon: const Icon(Icons.close),
                             ),
