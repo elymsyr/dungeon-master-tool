@@ -41,6 +41,7 @@ void main() {
   /// Verilen kökü aktif eder ve o kök için taze bir container döndürür.
   Future<(ProviderContainer, AppDatabase)> openRoot(String name) async {
     AppPaths.dataRoot = p.join(tmp.path, name);
+    AppPaths.soundpadRoot = p.join(AppPaths.dataRoot, 'soundpad');
     await AppPaths.setUser(null);
     final db = openTestDatabase();
     final c = ProviderContainer(
