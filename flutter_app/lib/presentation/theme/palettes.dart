@@ -321,6 +321,8 @@ DmToolColors styledPalette(String name, LayoutStyle layout, CornerStyle corner) 
     sidebarLabelSecondary: p.legible(p.sidebarLabelSecondary, 4.6),
     tabActiveText: p.legible(p.tabActiveText, 7.1),
     tabText: p.legible(p.tabText, 4.6),
+    // An input says where it can be written; the reading page has none.
+    cardBorderlessInputs: false,
     buttonDefaultText: p.readable(
       p.buttonDefaultText,
       on: p.buttonDefaultBg,

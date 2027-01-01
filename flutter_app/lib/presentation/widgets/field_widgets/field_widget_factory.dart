@@ -678,6 +678,12 @@ TextStyle _readingStyle(DmToolColors? p, Color ink) =>
     ? TextStyle(fontSize: 13, color: ink)
     : TextStyle(fontSize: p.isBook ? 17 : 15, height: 1.42, color: ink);
 
+/// The × and the magnifier behind a picked card: 14 px in the classic
+/// layout, big enough for a thumb in the styled ones.
+Widget _smallIcon(BuildContext context, IconData icon) => _isStyled(context)
+    ? Padding(padding: const EdgeInsets.all(9), child: Icon(icon, size: 18))
+    : Padding(padding: const EdgeInsets.all(2), child: Icon(icon, size: 14));
+
 /// Dense in the classic layout; tall enough for a thumb in the styled ones.
 InputDecoration _fieldInput(BuildContext context) => InputDecoration(
   isDense: true,
@@ -753,6 +759,17 @@ class _QuickStepper extends StatelessWidget {
         ? (palette?.hpBtnText ?? Colors.white)
         : (palette?.buttonDefaultText ?? Colors.white);
     final radius = palette?.borderRadius ?? 2;
+    if (palette != null && palette.isStyled) {
+      // Side by side and big enough for a thumb.
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _btn(Icons.remove, decBg, fg, radius, onDecrement, big: true),
+          const SizedBox(width: 6),
+          _btn(Icons.add, incBg, fg, radius, onIncrement, big: true),
+        ],
+      );
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -768,8 +785,9 @@ class _QuickStepper extends StatelessWidget {
     Color bg,
     Color fg,
     double radius,
-    VoidCallback onTap,
-  ) {
+    VoidCallback onTap, {
+    bool big = false,
+  }) {
     return Material(
       color: bg,
       borderRadius: BorderRadius.circular(radius),
@@ -777,9 +795,9 @@ class _QuickStepper extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(radius),
         child: SizedBox(
-          width: 22,
-          height: 16,
-          child: Icon(icon, size: 12, color: fg),
+          width: big ? 38 : 22,
+          height: big ? 38 : 16,
+          child: Icon(icon, size: big ? 18 : 12, color: fg),
         ),
       ),
     );
@@ -1617,10 +1635,7 @@ class _RelationFieldWidget extends StatelessWidget {
           if (!readOnly && hasValue)
             InkWell(
               onTap: () => onChanged(''),
-              child: const Padding(
-                padding: EdgeInsets.all(2),
-                child: Icon(Icons.close, size: 14),
-              ),
+              child: _smallIcon(context, Icons.close),
             ),
           if (!readOnly)
             InkWell(
@@ -1638,10 +1653,7 @@ class _RelationFieldWidget extends StatelessWidget {
                   onChanged(result.first);
                 }
               },
-              child: const Padding(
-                padding: EdgeInsets.all(2),
-                child: Icon(Icons.search, size: 14),
-              ),
+              child: _smallIcon(context, Icons.search),
             ),
         ],
       ),
