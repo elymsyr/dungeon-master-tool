@@ -30,6 +30,9 @@ String _signed(int n) => n >= 0 ? '+$n' : '−${-n}';
 bool _styled(BuildContext context) =>
     Theme.of(context).extension<DmToolColors>()?.isStyled ?? false;
 
+/// One height for the boxes of a row in the styled layouts.
+const _tall = BoxConstraints(minHeight: 44);
+
 class StatTableFieldWidget extends StatefulWidget {
   const StatTableFieldWidget({
     super.key,
@@ -757,8 +760,10 @@ class _TextCell extends StatelessWidget {
     required this.onChanged,
     this.number = false,
     this.align = TextAlign.center,
+    this.tall = false,
   });
 
+  final bool tall;
   final String initial;
   final ValueChanged<String> onChanged;
   final bool number;
@@ -771,10 +776,11 @@ class _TextCell extends StatelessWidget {
     keyboardType: number
         ? const TextInputType.numberWithOptions(signed: true, decimal: true)
         : null,
-    style: const TextStyle(fontSize: 12),
-    decoration: const InputDecoration(
+    style: TextStyle(fontSize: _styled(context) ? 14 : 12),
+    decoration: InputDecoration(
       isDense: true,
-      contentPadding: EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+      constraints: tall && _styled(context) ? _tall : null,
+      contentPadding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
     ),
     onChanged: onChanged,
   );
@@ -976,7 +982,9 @@ class _NumberBoxState extends State<_NumberBox> {
               ),
               decoration: InputDecoration(
                 isDense: true,
-                labelText: widget.label,
+                constraints: _styled(context) ? _tall : null,
+                labelText: _styled(context) ? null : widget.label,
+                hintText: _styled(context) ? widget.label : null,
                 floatingLabelAlignment: FloatingLabelAlignment.center,
                 contentPadding: const EdgeInsets.symmetric(
                   vertical: 8,
@@ -1149,7 +1157,9 @@ class CombatBlockFieldWidget extends StatelessWidget {
           style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 2),
-        child,
+        _styled(context)
+            ? SizedBox(height: 44, child: Center(widthFactor: 1, child: child))
+            : child,
       ],
     );
 
@@ -1176,6 +1186,7 @@ class CombatBlockFieldWidget extends StatelessWidget {
               : _TextCell(
                   key: ValueKey(k(cv.key)),
                   initial: '${stats[cv.key] ?? ''}',
+                  tall: true,
                   onChanged: (t) => put(cv.key, t.trim()),
                 ),
         ),
