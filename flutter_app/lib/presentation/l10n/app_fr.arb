@@ -2811,5 +2811,8 @@
   "paletteIndigo": "Indigo",
   "cornerNone": "Droits",
   "cornerSmall": "Légers",
-  "cornerLarge": "Ronds"
+  "cornerLarge": "Ronds",
+  "combatDamage": "Dégâts",
+  "combatHeal": "Soigner",
+  "combatCondition": "État"
 }

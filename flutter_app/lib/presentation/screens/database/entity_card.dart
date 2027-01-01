@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../widgets/styled_layouts.dart';
 import '../../../core/utils/screen_type.dart';
 import '../../../application/providers/builtin_package_provider.dart';
 import '../../../application/providers/content_translator_provider.dart';
@@ -616,10 +617,41 @@ class _EntityCardState extends ConsumerState<EntityCard> {
       ],
     );
 
+    // Gallery: the picture leads, full width. Rulebook: a small plate beside
+    // the title. Classic keeps the stacked portrait.
+    final artPath = entity.imagePath.isNotEmpty
+        ? entity.imagePath
+        : (entity.images.isEmpty ? '' : entity.images.first);
+    final styledHeader =
+        isPhone(context) &&
+        widget.readOnly &&
+        artPath.isNotEmpty &&
+        palette.layout != LayoutStyle.klasik;
+    final heroArt = styledHeader && palette.layout == LayoutStyle.vitrin;
+    final plate = styledHeader && palette.layout == LayoutStyle.kitap;
+
     final children = <Widget>[
       // === HEADER: portrait + name/subtitle/desc/source. Row on tablet+,
       // image-on-top Column on phone so the name field has room to breathe.
-      if (stackHeaderVertical)
+      if (heroArt)
+        infoColumn
+      else if (plate)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: infoColumn),
+            const SizedBox(width: 12),
+            ClipRRect(
+              borderRadius: palette.r(6),
+              child: SizedBox(
+                width: 112,
+                height: 150,
+                child: styledArt(artPath, palette, icon: Icons.person),
+              ),
+            ),
+          ],
+        )
+      else if (stackHeaderVertical)
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -752,13 +784,41 @@ class _EntityCardState extends ConsumerState<EntityCard> {
         color: palette.srdParchment,
         // Not a lazy ListView: see the note in character_editor_screen.
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(28, 24, 28, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final c in children) RepaintBoundary(child: c),
-            ],
-          ),
+          padding: heroArt
+              ? EdgeInsets.zero
+              : const EdgeInsets.fromLTRB(28, 24, 28, 24),
+          child: heroArt
+              ? Stack(
+                  children: [
+                    SizedBox(
+                      height: 360,
+                      width: double.infinity,
+                      child: styledArt(artPath, palette),
+                    ),
+                    Container(
+                      margin: const EdgeInsets.only(top: 320),
+                      padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
+                      decoration: BoxDecoration(
+                        color: palette.srdParchment,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(palette.rad(16)),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final c in children) RepaintBoundary(child: c),
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final c in children) RepaintBoundary(child: c),
+                  ],
+                ),
         ),
       ),
     );

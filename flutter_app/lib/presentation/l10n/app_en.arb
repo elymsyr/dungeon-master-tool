@@ -4304,5 +4304,8 @@
   "paletteIndigo": "Indigo",
   "cornerNone": "Square",
   "cornerSmall": "Slight",
-  "cornerLarge": "Round"
+  "cornerLarge": "Round",
+  "combatDamage": "Damage",
+  "combatHeal": "Heal",
+  "combatCondition": "Condition"
 }

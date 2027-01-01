@@ -2811,5 +2811,8 @@
   "paletteIndigo": "Çivit",
   "cornerNone": "Sıfır",
   "cornerSmall": "Dar",
-  "cornerLarge": "Geniş"
+  "cornerLarge": "Geniş",
+  "combatDamage": "Hasar",
+  "combatHeal": "İyileştir",
+  "combatCondition": "Durum"
 }

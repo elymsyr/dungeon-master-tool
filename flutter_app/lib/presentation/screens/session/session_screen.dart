@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../widgets/styled_layouts.dart';
 import '../../../application/providers/character_provider.dart';
 import '../../../application/providers/combat_provider.dart';
 import '../../../application/providers/entity_provider.dart';
@@ -62,7 +63,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     ref.watch(contentTranslatorProvider);
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final phone = getScreenType(context) == ScreenType.phone;
-    final open = _encounterOpen ?? !phone;
+    // Rulebook and Gallery give the turn order a whole phone screen.
+    final turnScreen = phone && palette.layout != LayoutStyle.klasik;
+    final open = _encounterOpen ?? (!phone || turnScreen);
     final logVisible = _logVisible ?? !phone;
 
     // İlk encounter yoksa oluştur
@@ -74,7 +77,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     }
 
     return LayoutBuilder(builder: (context, constraints) {
-      final panelWidth = phone
+      final panelWidth = turnScreen
+          ? constraints.maxWidth
+          : phone
           ? min(constraints.maxWidth * 0.8, 320.0)
           : _panelWidth.clamp(280.0, max(280.0, constraints.maxWidth * 0.6)).toDouble();
       final mapLeft = open && !phone ? panelWidth : 0.0;
@@ -92,7 +97,11 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
             Positioned(
               left: 0,
               top: 0,
-              bottom: phone ? barBottom + barHeight + 4 : 0,
+              bottom: turnScreen
+                  ? 0
+                  : phone
+                  ? barBottom + barHeight + 4
+                  : 0,
               width: panelWidth,
               child: Material(
                 color: Theme.of(context).scaffoldBackgroundColor,
@@ -127,6 +136,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               width: chatWidth,
               child: const _SessionChat(),
             ),
+          if (!(turnScreen && open))
           Positioned(
             left: mapLeft + 8,
             bottom: barBottom,
@@ -180,11 +190,50 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                   ),
                 ),
               ),
+              // The turn screen covers the map and its bar, so their
+              // buttons move up here.
+              if (phone && palette.layout != LayoutStyle.klasik) ...[
+                IconButton(
+                  icon: const Icon(Icons.map_outlined, size: 20),
+                  onPressed: () => setState(() => _encounterOpen = false),
+                  tooltip: l10n.tabMap,
+                ),
+                if (canRollEncounter(ref.watch(worldSchemaProvider)))
+                  IconButton(
+                    icon: const Icon(Icons.casino, size: 20),
+                    onPressed: _promptRollInitiative,
+                    tooltip: l10n.sessionRollInitiative,
+                  ),
+                IconButton(
+                  icon: const Icon(Icons.person_add, size: 20),
+                  onPressed: _showAddDialog,
+                  tooltip: l10n.sessionAddFromDatabase,
+                ),
+              ],
               IconButton(
                 icon: const Icon(Icons.add, size: 20),
                 onPressed: () => ref.read(combatProvider.notifier).createEncounter('Encounter ${encounters.length + 1}'),
                 tooltip: l10n.sessionNewEncounter,
               ),
+              if (phone && palette.layout != LayoutStyle.klasik)
+                PopupMenuButton<VoidCallback>(
+                  onSelected: (f) => f(),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      enabled: enc != null,
+                      value: () => _renameEncounter(enc!),
+                      child: Text(l10n.sessionRename),
+                    ),
+                    PopupMenuItem(
+                      enabled: encounters.length > 1 && enc != null,
+                      value: () => ref
+                          .read(combatProvider.notifier)
+                          .deleteEncounter(enc!.id),
+                      child: Text(l10n.btnDelete),
+                    ),
+                  ],
+                )
+              else ...[
               IconButton(
                 icon: const Icon(Icons.edit, size: 18),
                 onPressed: enc == null ? null : () => _renameEncounter(enc),
@@ -195,6 +244,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                 onPressed: encounters.length > 1 && enc != null ? () => ref.read(combatProvider.notifier).deleteEncounter(enc.id) : null,
                 tooltip: l10n.btnDelete,
               ),
+              ],
             ],
           ),
         ),
@@ -212,7 +262,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                 children: [
                   enc == null || enc.combatants.isEmpty
                       ? Center(child: Text(phone ? l10n.sessionNoCombatantsShort : l10n.sessionNoCombatants, textAlign: TextAlign.center, style: TextStyle(color: palette.sidebarLabelSecondary, fontSize: 12)))
-                      : phone
+                      : phone && palette.layout != LayoutStyle.klasik
+                          ? _buildStyledTurnList(palette, enc)
+                          : phone
                           ? _buildMobileCombatList(palette, enc)
                           : _buildCombatTable(palette, enc),
                   if (candidateData.isNotEmpty)
@@ -814,6 +866,68 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           child: card,
         );
       },
+    );
+  }
+
+  Widget _buildStyledTurnList(DmToolColors palette, Encounter enc) {
+    final l10n = L10n.of(context)!;
+    final cfg = encounterConfigOf(ref.read(worldSchemaProvider));
+    final entities = ref.read(entityProvider);
+    final notifier = ref.read(combatProvider.notifier);
+    int num(Object? v) => int.tryParse(v?.toString() ?? '') ?? 0;
+    final list = [
+      for (final c in enc.combatants)
+        StyledCombatant(
+          id: c.id,
+          name: srdCombatantName(context, c),
+          imagePath: () {
+            final e = entities[c.entityId];
+            if (e == null) return '';
+            if (e.imagePath.isNotEmpty) return e.imagePath;
+            return e.images.isEmpty ? '' : e.images.first;
+          }(),
+          info: [
+            if (c.stats['ac'] != null) 'AC ${c.stats['ac']}',
+            ...c.conditions.map((x) => x.name),
+          ].join(', '),
+          init: c.init,
+          hp: num(c.stats['hp']),
+          maxHp: num(c.stats['max_hp'] ?? c.stats['hp']),
+        ),
+    ];
+    Future<void> change(int i, int sign, String title) async {
+      final amount = await askHpAmount(
+        context,
+        title: title,
+        cancel: l10n.btnCancel,
+      );
+      if (amount == null || !mounted) return;
+      final c = enc.combatants[i];
+      _modifyStat(
+        c,
+        'hp',
+        sign * amount,
+        Map<String, dynamic>.from(c.stats),
+        cfg,
+      );
+    }
+
+    return StyledTurnList(
+      combatants: list,
+      turn: enc.turnIndex,
+      roundLabel: l10n.sessionRound(enc.round),
+      nextLabel: l10n.sessionNextTurn,
+      damageLabel: l10n.combatDamage,
+      healLabel: l10n.combatHeal,
+      conditionLabel: l10n.combatCondition,
+      removeLabel: l10n.btnDelete,
+      emptyText: l10n.sessionNoCombatantsShort,
+      onNext: notifier.nextTurn,
+      onDamage: (i) => change(i, -1, l10n.combatDamage),
+      onHeal: (i) => change(i, 1, l10n.combatHeal),
+      onCondition: (i) =>
+          showAddConditionDialog(context, ref, enc.combatants[i].id),
+      onRemove: (i) => notifier.deleteCombatant(enc.combatants[i].id),
     );
   }
 
