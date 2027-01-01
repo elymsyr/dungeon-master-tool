@@ -140,7 +140,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           if (logVisible && !(phone && open))
             Positioned(
               right: 12,
-              bottom: max(barBottom + barHeight + 4, kAboveDiceFab),
+              bottom: max(barBottom + barHeight + 4, kAboveDiceFab + (styled ? 10 : 0)),
               width: chatWidth,
               child: const _SessionChat(),
             ),

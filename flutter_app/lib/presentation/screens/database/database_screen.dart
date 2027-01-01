@@ -9,6 +9,7 @@ import '../../../application/providers/visible_entity_provider.dart';
 import '../../../core/utils/screen_type.dart';
 import '../../../domain/entities/online/world_role.dart';
 import '../../theme/dm_tool_colors.dart';
+import '../../widgets/styled/kit.dart';
 import '../../widgets/resizable_split.dart';
 import 'entity_card.dart';
 import '../../l10n/app_localizations.dart';
@@ -729,6 +730,16 @@ class _EmptyPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (palette.isStyled) {
+      return Center(
+        child: SingleChildScrollView(
+          child: StyledEmpty(
+            icon: Icons.auto_stories_outlined,
+            text: L10n.of(context)!.dbSelectEntityHint,
+          ),
+        ),
+      );
+    }
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
