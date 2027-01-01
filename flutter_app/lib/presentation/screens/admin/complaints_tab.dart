@@ -138,6 +138,16 @@ class _ReportCard extends ConsumerWidget {
                     fontStyle: FontStyle.italic,
                     color: palette.tabText)),
           ],
+          if (r.attachments.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final path in r.attachments) _Attachment(path: path),
+              ],
+            ),
+          ],
           if ((title ?? body ?? image) != null) ...[
             const SizedBox(height: 8),
             Container(
@@ -306,5 +316,72 @@ class _ReportCard extends ConsumerWidget {
     ref
       ..invalidate(adminReportsProvider)
       ..invalidate(adminAuditLogProvider);
+  }
+}
+
+/// Şikâyete eklenen resim: küçük kare, dokununca büyür.
+class _Attachment extends ConsumerStatefulWidget {
+  const _Attachment({required this.path});
+  final String path;
+
+  @override
+  ConsumerState<_Attachment> createState() => _AttachmentState();
+}
+
+class _AttachmentState extends ConsumerState<_Attachment> {
+  late final Future<String> _url =
+      ref.read(moderationDsProvider).attachmentUrl(widget.path);
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Theme.of(context).extension<DmToolColors>()!;
+    return FutureBuilder<String>(
+      future: _url,
+      builder: (context, snap) {
+        final url = snap.data;
+        Widget broken() => Icon(Icons.broken_image_outlined,
+            color: palette.sidebarLabelSecondary);
+        return InkWell(
+          borderRadius: palette.chr,
+          onTap: url == null
+              ? null
+              : () => showDialog<void>(
+                    context: context,
+                    builder: (ctx) => Dialog(
+                      shape:
+                          RoundedRectangleBorder(borderRadius: palette.br),
+                      clipBehavior: Clip.antiAlias,
+                      child: Stack(
+                        children: [
+                          InteractiveViewer(child: Image.network(url)),
+                          Positioned(
+                            top: 4,
+                            right: 4,
+                            child: IconButton.filledTonal(
+                              onPressed: () => Navigator.pop(ctx),
+                              icon: const Icon(Icons.close),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+          child: Container(
+            width: 96,
+            height: 96,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: palette.canvasBg,
+              border: Border.all(color: palette.featureCardBorder),
+              borderRadius: palette.chr,
+            ),
+            child: url == null
+                ? Center(child: snap.hasError ? broken() : null)
+                : Image.network(url,
+                    fit: BoxFit.cover, errorBuilder: (_, _, _) => broken()),
+          ),
+        );
+      },
+    );
   }
 }

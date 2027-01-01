@@ -2839,5 +2839,8 @@
   "modTypePost": "Beitrag",
   "modTypeGame": "Spielgesuch",
   "modTypeMessage": "Nachricht",
-  "modTypeUser": "Nutzer"
+  "modTypeUser": "Nutzer",
+  "modReportAddImage": "Foto hinzufügen",
+  "modReportPasteImage": "Foto einfügen",
+  "modReportNoImage": "Das Bild konnte nicht hinzugefügt werden."
 }

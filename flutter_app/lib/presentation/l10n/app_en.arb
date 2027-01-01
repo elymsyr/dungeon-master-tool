@@ -4338,5 +4338,8 @@
   "modTypePost": "Post",
   "modTypeGame": "Game listing",
   "modTypeMessage": "Message",
-  "modTypeUser": "User"
+  "modTypeUser": "User",
+  "modReportAddImage": "Add photo",
+  "modReportPasteImage": "Paste photo",
+  "modReportNoImage": "Couldn't add that picture."
 }

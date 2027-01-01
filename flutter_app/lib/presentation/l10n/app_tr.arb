@@ -2839,5 +2839,8 @@
   "modTypePost": "Gönderi",
   "modTypeGame": "Oyun ilanı",
   "modTypeMessage": "Mesaj",
-  "modTypeUser": "Kullanıcı"
+  "modTypeUser": "Kullanıcı",
+  "modReportAddImage": "Fotoğraf ekle",
+  "modReportPasteImage": "Fotoğraf yapıştır",
+  "modReportNoImage": "Resim eklenemedi."
 }

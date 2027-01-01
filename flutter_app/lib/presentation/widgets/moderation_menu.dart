@@ -1,7 +1,13 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
+import 'package:pasteboard/pasteboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../application/services/report_image.dart';
 import '../../application/providers/account_gate.dart';
 import '../../application/providers/auth_provider.dart';
 import '../../application/providers/moderation_provider.dart';
@@ -85,7 +91,8 @@ Future<void> showReportDialog(
     );
     return;
   }
-  final input = await showDialog<({String reason, String details})>(
+  final input = await showDialog<
+      ({String reason, String details, List<Uint8List> images})>(
     context: context,
     builder: (_) => const _ReportDialog(),
   );
@@ -98,6 +105,7 @@ Future<void> showReportDialog(
           details: input.details,
           ownerId: ownerId,
           title: title,
+          images: input.images,
         );
     messenger.showSnackBar(SnackBar(content: Text(l10n.modReportSent)));
   } catch (e) {
@@ -106,6 +114,8 @@ Future<void> showReportDialog(
     );
   }
 }
+
+const _cancelled = 'cancelled';
 
 class _ReportDialog extends StatefulWidget {
   const _ReportDialog();
@@ -117,6 +127,74 @@ class _ReportDialog extends StatefulWidget {
 class _ReportDialogState extends State<_ReportDialog> {
   final _details = TextEditingController();
   String? _reason;
+  final List<Uint8List> _images = [];
+  bool _busy = false;
+  bool _error = false;
+
+  Future<void> _add(Future<List<Uint8List>> Function() load,
+      {bool fromShortcut = false}) async {
+    if (_busy || _images.length >= kReportMaxImages) return;
+    setState(() {
+      _busy = true;
+      _error = false;
+    });
+    var failed = false;
+    try {
+      final raw = await load();
+      // Ctrl+V metin yapıştırırken resim yoktur; ses çıkarma.
+      failed = raw.isEmpty && !fromShortcut;
+      for (final bytes in raw.take(kReportMaxImages - _images.length)) {
+        final small = await shrinkReportImage(bytes);
+        if (small == null) {
+          failed = true;
+        } else if (mounted) {
+          setState(() => _images.add(small));
+        }
+      }
+    } catch (e) {
+      debugPrint('report image: $e');
+      failed = e != _cancelled;
+    }
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _error = failed;
+      });
+    }
+  }
+
+  Future<List<Uint8List>> _pick() async {
+    final result = await FilePicker.platform.pickFiles(
+        type: FileType.image, allowMultiple: true, withData: true);
+    if (result == null) return Future.error(_cancelled);
+    return [
+      for (final f in result.files)
+        if (f.bytes != null) f.bytes!,
+    ];
+  }
+
+  Future<List<Uint8List>> _paste() async {
+    final image = await Pasteboard.image;
+    if (image != null) return [image];
+    // Masaüstünde kopyalanan dosya, resim değil yol olarak gelir.
+    return [
+      for (final path in await Pasteboard.files())
+        if (RegExp(r'\.(png|jpe?g|webp|gif|bmp)$', caseSensitive: false)
+            .hasMatch(path))
+          await File(path).readAsBytes(),
+    ];
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    final keys = HardwareKeyboard.instance;
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.keyV &&
+        (keys.isControlPressed || keys.isMetaPressed)) {
+      _add(_paste, fromShortcut: true);
+    }
+    // Metin yapıştırma alanın kendisinde kalsın.
+    return KeyEventResult.ignored;
+  }
 
   @override
   void dispose() {
@@ -128,7 +206,9 @@ class _ReportDialogState extends State<_ReportDialog> {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context)!;
     final palette = Theme.of(context).extension<DmToolColors>()!;
-    return AlertDialog(
+    return Focus(
+      onKeyEvent: _onKey,
+      child: AlertDialog(
       title: Text(l10n.modReport),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -177,6 +257,84 @@ class _ReportDialogState extends State<_ReportDialog> {
                   border: OutlineInputBorder(borderRadius: palette.br),
                 ),
               ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _busy || _images.length >= kReportMaxImages
+                        ? null
+                        : () => _add(_pick),
+                    icon: const Icon(Icons.add_photo_alternate_outlined,
+                        size: 18),
+                    label: Text(l10n.modReportAddImage),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _busy || _images.length >= kReportMaxImages
+                        ? null
+                        : () => _add(_paste),
+                    icon: const Icon(Icons.content_paste, size: 18),
+                    label: Text(l10n.modReportPasteImage),
+                  ),
+                  if (_busy)
+                    const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                ],
+              ),
+              if (_images.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (var i = 0; i < _images.length; i++)
+                      Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: palette.chr,
+                            child: Image.memory(_images[i],
+                                width: 72, height: 72, fit: BoxFit.cover),
+                          ),
+                          Positioned(
+                            top: 2,
+                            right: 2,
+                            child: IconButton.filled(
+                              iconSize: 14,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints.tightFor(
+                                  width: 24, height: 24),
+                              style: IconButton.styleFrom(
+                                backgroundColor: Colors.black54,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: palette.chr),
+                                tapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              tooltip: l10n.btnDelete,
+                              onPressed: () =>
+                                  setState(() => _images.removeAt(i)),
+                              icon: const Icon(Icons.close),
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ],
+              if (_error)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(l10n.modReportNoImage,
+                      style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.error)),
+                ),
+              const SizedBox(height: 10),
               SelectableText(
                 l10n.modContact(kSupportEmail),
                 style: TextStyle(
@@ -192,13 +350,17 @@ class _ReportDialogState extends State<_ReportDialog> {
           child: Text(l10n.btnCancel),
         ),
         FilledButton(
-          onPressed: _reason == null
+          onPressed: _reason == null || _busy
               ? null
-              : () => Navigator.pop(
-                  context, (reason: _reason!, details: _details.text)),
+              : () => Navigator.pop(context, (
+                    reason: _reason!,
+                    details: _details.text,
+                    images: List<Uint8List>.of(_images),
+                  )),
           child: Text(l10n.modReportSend),
         ),
       ],
+      ),
     );
   }
 }

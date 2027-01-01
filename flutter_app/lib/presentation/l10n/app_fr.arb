@@ -2839,5 +2839,8 @@
   "modTypePost": "Publication",
   "modTypeGame": "Annonce de partie",
   "modTypeMessage": "Message",
-  "modTypeUser": "Utilisateur"
+  "modTypeUser": "Utilisateur",
+  "modReportAddImage": "Ajouter une photo",
+  "modReportPasteImage": "Coller une photo",
+  "modReportNoImage": "Impossible d'ajouter cette image."
 }

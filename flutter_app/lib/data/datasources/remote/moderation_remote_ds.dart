@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'package:uuid/uuid.dart';
 
 import '../../../domain/entities/marketplace_listing.dart';
 import 'marketplace_listings_remote_ds.dart';
@@ -37,6 +41,8 @@ class ContentReport {
         reporterName = j['reporter_name'] as String?,
         reason = j['reason'] as String,
         details = j['details'] as String?,
+        attachments =
+            (j['attachments'] as List?)?.cast<String>() ?? const [],
         status = j['status'] as String,
         createdAt = DateTime.parse(j['created_at'] as String),
         snapshot = (j['snapshot'] as Map?)?.cast<String, dynamic>() ?? const {},
@@ -53,6 +59,9 @@ class ContentReport {
   final String? reporterName;
   final String reason;
   final String? details;
+
+  /// `report-attachments` bucket yolları.
+  final List<String> attachments;
   final String status;
   final DateTime createdAt;
 
@@ -73,15 +82,35 @@ class ModerationRemoteDataSource {
     String? details,
     String? ownerId,
     String? title,
-  }) =>
-      _client.rpc('report_content', params: {
-        'p_type': _targetWire[target],
-        'p_target': targetId,
-        'p_reason': reason,
-        'p_details': details,
-        'p_owner': ownerId,
-        'p_title': title,
-      });
+    List<Uint8List> images = const [],
+  }) async {
+    final paths = <String>[];
+    if (images.isNotEmpty) {
+      final uid = _client.auth.currentUser!.id;
+      final bucket = _client.storage.from(_bucket);
+      for (final bytes in images) {
+        final path = '$uid/${const Uuid().v4()}.png';
+        await bucket.uploadBinary(path, bytes,
+            fileOptions: const FileOptions(contentType: 'image/png'));
+        paths.add(path);
+      }
+    }
+    await _client.rpc('report_content', params: {
+      'p_type': _targetWire[target],
+      'p_target': targetId,
+      'p_reason': reason,
+      'p_details': details,
+      'p_owner': ownerId,
+      'p_title': title,
+      'p_attachments': paths,
+    });
+  }
+
+  /// Admin paneli için kısa ömürlü görüntüleme adresi.
+  Future<String> attachmentUrl(String path) =>
+      _client.storage.from(_bucket).createSignedUrl(path, 3600);
+
+  static const _bucket = 'report-attachments';
 
   /// Engellediklerim: userId → kullanıcı adı.
   Future<Map<String, String>> blockedUsers() async {

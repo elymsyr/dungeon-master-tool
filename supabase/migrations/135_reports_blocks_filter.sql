@@ -169,6 +169,9 @@ CREATE TABLE IF NOT EXISTS public.content_reports (
   reason         text NOT NULL
                  CHECK (reason IN ('sexual','hate','violence','spam','copyright','other')),
   details        text CHECK (length(details) <= 1000),
+  -- `report-attachments` bucket'ındaki yollar ({reporter}/{dosya}).
+  attachments    text[] NOT NULL DEFAULT '{}'
+                 CHECK (cardinality(attachments) <= 3),
   -- Şikâyet anındaki metin: içerik sonradan silinse de incelenebilsin.
   snapshot       jsonb NOT NULL DEFAULT '{}'::jsonb,
   status         text NOT NULL DEFAULT 'open'
@@ -184,6 +187,47 @@ CREATE INDEX IF NOT EXISTS idx_content_reports_status
 ALTER TABLE public.content_reports ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.content_reports FROM PUBLIC, anon, authenticated;
 
+-- Şikâyete eklenen ekran görüntüsü / fotoğraf. Özel bucket: yükleyen yalnız
+-- kendi klasörüne yazar, görebilen yalnız kendisi ve admin.
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('report-attachments', 'report-attachments', false, 5242880,
+        ARRAY['image/png','image/jpeg','image/webp'])
+ON CONFLICT (id) DO UPDATE
+  SET public = EXCLUDED.public,
+      file_size_limit = EXCLUDED.file_size_limit,
+      allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+-- Günlük yükleme tavanı (30 şikâyet × 3 dosya).
+CREATE OR REPLACE FUNCTION public.report_uploads_left()
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT count(*) < 90 FROM storage.objects
+   WHERE bucket_id = 'report-attachments'
+     AND (storage.foldername(name))[1] = auth.uid()::text
+     AND created_at > now() - interval '24 hours';
+$$;
+
+DROP POLICY IF EXISTS "report-attachments own insert" ON storage.objects;
+CREATE POLICY "report-attachments own insert"
+  ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (bucket_id = 'report-attachments'
+              AND (storage.foldername(name))[1] = auth.uid()::text
+              AND public.report_uploads_left());
+
+DROP POLICY IF EXISTS "report-attachments read" ON storage.objects;
+CREATE POLICY "report-attachments read"
+  ON storage.objects FOR SELECT TO authenticated
+  USING (bucket_id = 'report-attachments'
+         AND ((storage.foldername(name))[1] = auth.uid()::text OR public.is_admin()));
+
+-- Hesap silme kendi klasörünü boşaltır.
+DROP POLICY IF EXISTS "report-attachments delete" ON storage.objects;
+CREATE POLICY "report-attachments delete"
+  ON storage.objects FOR DELETE TO authenticated
+  USING (bucket_id = 'report-attachments'
+         AND ((storage.foldername(name))[1] = auth.uid()::text OR public.is_admin()));
+
 -- p_owner / p_title yalnız mağazadan silinmiş bir listing için: indirilen
 -- kopya sahibini hatırlıyor, şikâyet yine yapılabiliyor.
 CREATE OR REPLACE FUNCTION public.report_content(
@@ -192,7 +236,8 @@ CREATE OR REPLACE FUNCTION public.report_content(
   p_reason  text,
   p_details text DEFAULT NULL,
   p_owner   uuid DEFAULT NULL,
-  p_title   text DEFAULT NULL
+  p_title   text DEFAULT NULL,
+  p_attachments text[] DEFAULT '{}'
 ) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp
 AS $$
@@ -242,11 +287,24 @@ BEGIN
     RAISE EXCEPTION 'cannot report own content';
   END IF;
 
-  INSERT INTO content_reports
-    (reporter_id, target_type, target_id, target_user_id, reason, details, snapshot)
+  IF EXISTS (SELECT 1 FROM unnest(p_attachments) a
+              WHERE a IS NULL OR split_part(a, '/', 1) <> v_uid::text) THEN
+    RAISE EXCEPTION 'bad attachment';
+  END IF;
+
+  -- Aynı hedefe ikinci şikâyet açık kaydı tamamlar (sonradan eklenen SS).
+  INSERT INTO content_reports AS r
+    (reporter_id, target_type, target_id, target_user_id, reason, details,
+     attachments, snapshot)
   VALUES
-    (v_uid, p_type, p_target, v_owner, p_reason, left(NULLIF(trim(p_details), ''), 1000), v_snap)
-  ON CONFLICT (reporter_id, target_type, target_id) WHERE status = 'open' DO NOTHING;
+    (v_uid, p_type, p_target, v_owner, p_reason, left(NULLIF(trim(p_details), ''), 1000),
+     COALESCE(p_attachments, '{}'), v_snap)
+  ON CONFLICT (reporter_id, target_type, target_id) WHERE status = 'open'
+  DO UPDATE SET
+    reason = EXCLUDED.reason,
+    details = COALESCE(EXCLUDED.details, r.details),
+    attachments = CASE WHEN cardinality(EXCLUDED.attachments) > 0
+                       THEN EXCLUDED.attachments ELSE r.attachments END;
 END $$;
 
 -- listing: "yalnız link" satırları policy'de admin'e kapalı, o yüzden satır
@@ -307,10 +365,10 @@ BEGIN
   VALUES (auth.uid(), 'report_' || p_status, v_row.target_user_id, v_row.target_id::text);
 END $$;
 
-REVOKE ALL ON FUNCTION public.report_content(text, uuid, text, text, uuid, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.report_content(text, uuid, text, text, uuid, text, text[]) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.admin_list_reports(text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.admin_resolve_report(uuid, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.report_content(text, uuid, text, text, uuid, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.report_content(text, uuid, text, text, uuid, text, text[]) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_list_reports(text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_resolve_report(uuid, text) TO authenticated;
 
