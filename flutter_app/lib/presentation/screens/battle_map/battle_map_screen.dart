@@ -21,11 +21,10 @@ import '../../theme/dm_tool_colors.dart';
 import '../../../core/utils/screen_type.dart';
 import '../../widgets/battle_map/battle_map_controls.dart';
 import '../../widgets/battle_map/battle_map_style.dart';
-import '../../widgets/battle_map/battlemap_picker_flow.dart';
 import '../../widgets/battle_map/map_image_library.dart';
+import '../../widgets/battle_map/saved_battles.dart';
 import '../../utils/stroke_path.dart';
 import '../../widgets/battle_map/token_widget.dart';
-import '../../widgets/pen_color_picker.dart';
 import 'battle_map_notifier.dart';
 import 'battle_map_painter.dart';
 import '../../l10n/app_localizations.dart';
@@ -341,102 +340,13 @@ class _BattleMapScreenState extends ConsumerState<BattleMapScreen> {
             s.activeEncounter?.combatants.isNotEmpty ?? false,
           )));
       if (!empty || mapPath != null) return const SizedBox.shrink();
-      final l = L10n.of(context)!;
-      // The screen's context: the card is gone once the map is in.
-      void pick(BattlemapSource source) => unawaited(openBattlemapPicker(
-          this.context, this.ref, notifier,
-          source: source));
-      final shape = RoundedRectangleBorder(borderRadius: palette.br);
-      return Align(
+      return BattleStartCard(
+        // The screen's context: the card is gone once a map is in.
+        onLoadMap: () =>
+            showLoadMapSheet(this.context, this.ref, notifier),
         // Out of the tokens' way once there are some.
-        alignment: Alignment(0, crowded ? -0.85 : 0),
-        child: SingleChildScrollView(
-          child: BattleMapFloating(
-            padding: const EdgeInsets.all(16),
-            child: SizedBox(
-              width: 232,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l.bmNoMapTitle,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: palette.uiFloatingText,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  FilledButton.icon(
-                    onPressed: () => pick(BattlemapSource.device),
-                    icon: const Icon(Icons.folder_open, size: 18),
-                    label: Text(l.bmPickFromDevice),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: palette.actionBtnBg,
-                      foregroundColor: palette.actionBtnText,
-                      shape: shape,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  OutlinedButton.icon(
-                    onPressed: () => pick(BattlemapSource.location),
-                    icon: const Icon(Icons.place_outlined, size: 18),
-                    label: Text(
-                      l.bmPickFromLocations,
-                      textAlign: TextAlign.center,
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: palette.uiFloatingText,
-                      side: BorderSide(color: palette.uiFloatingBorder),
-                      shape: shape,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => unawaited(
-                              notifier.applyFreeMap(this.context)),
-                          icon: const Icon(Icons.format_color_fill, size: 18),
-                          label: Text(l.bmFreeMap),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: palette.uiFloatingText,
-                            side: BorderSide(color: palette.uiFloatingBorder),
-                            shape: shape,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          border: Border.all(color: palette.uiFloatingBorder),
-                          borderRadius: palette.br,
-                        ),
-                        child: PenColorButton(
-                          color: notifier.freeMapColor,
-                          palette: palette,
-                          tooltip: l.bmFreeMapColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    l.bmImageFormats,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: palette.uiFloatingText.withValues(alpha: 0.65),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+        crowded: crowded,
+        phone: isPhone(context),
       );
     });
   }

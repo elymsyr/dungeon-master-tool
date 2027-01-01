@@ -16,6 +16,7 @@ import '../pen_color_picker.dart';
 import 'battle_map_style.dart';
 import 'battlemap_picker_flow.dart';
 import 'map_image_library.dart';
+import 'saved_battles.dart';
 
 /// Every control of the DM's battle map, one scheme for desktop and phone:
 ///
@@ -299,43 +300,45 @@ class BattleMapBar extends ConsumerWidget {
     final hasMap = notifier.current.mapPath != null;
     _showSheet(context, (sheet, close) {
       final l = L10n.of(sheet)!;
-      // The bar's context and ref outlive the sheet that closes first.
-      void pick(BattlemapSource source, {bool add = false}) {
-        close();
-        if (!context.mounted) return;
-        openBattlemapPicker(context, ref, notifier, add: add, source: source);
-      }
-
-      List<Widget> sources({required bool add}) => [
-        BattleMapMenuRow(
-          icon: Icons.folder_open,
-          label: l.bmPickFromDevice,
-          detail: l.bmImageFormats,
-          onTap: () => pick(BattlemapSource.device, add: add),
-        ),
-        BattleMapMenuRow(
-          icon: Icons.place_outlined,
-          label: l.bmPickFromLocations,
-          onTap: () => pick(BattlemapSource.location, add: add),
-        ),
-      ];
-
       return [
         _SheetCard(
-          title: l.bmOpenMapImage,
+          title: l.sessionCombat,
           children: [
-            ...sources(add: false),
-            BattleMapFreeRow(
-              notifier: notifier,
+            BattleMapMenuRow(
+              icon: Icons.bookmark_add_outlined,
+              label: l.bmSaveBattle,
               onTap: () {
                 close();
-                if (context.mounted) unawaited(notifier.applyFreeMap(context));
+                if (context.mounted) {
+                  unawaited(showSaveBattleDialog(context, ref, encounterId));
+                }
               },
             ),
           ],
         ),
+        _SheetCard(
+          title: l.bmOpenMapImage,
+          children: _mapSources(
+            sheet,
+            context,
+            ref,
+            notifier,
+            close,
+            withFree: true,
+          ),
+        ),
         if (hasMap)
-          _SheetCard(title: l.bmAddMap, children: sources(add: true)),
+          _SheetCard(
+            title: l.bmAddMap,
+            children: _mapSources(
+              sheet,
+              context,
+              ref,
+              notifier,
+              close,
+              add: true,
+            ),
+          ),
         _SheetCard(
           title: l.bmMenuMap,
           children: [
@@ -384,39 +387,39 @@ class BattleMapBar extends ConsumerWidget {
       ];
     });
   }
+}
 
-  /// A bottom sheet of titled cards, in the app's colours and corners.
-  void _showSheet(
-    BuildContext context,
-    List<Widget> Function(BuildContext sheet, VoidCallback close) cards,
-  ) {
-    final palette = Theme.of(context).extension<DmToolColors>()!;
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: palette.uiPopupBg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: palette.cbr.topLeft),
-        side: BorderSide(color: palette.uiPopupBorder),
+/// A bottom sheet of titled cards, in the app's colours and corners.
+void _showSheet(
+  BuildContext context,
+  List<Widget> Function(BuildContext sheet, VoidCallback close) cards,
+) {
+  final palette = Theme.of(context).extension<DmToolColors>()!;
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: palette.uiPopupBg,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: palette.cbr.topLeft),
+      side: BorderSide(color: palette.uiPopupBorder),
+    ),
+    builder: (sheet) => ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(sheet).height * 0.8,
       ),
-      builder: (sheet) => ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(sheet).height * 0.8,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.paddingOf(sheet).bottom + 12,
         ),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.paddingOf(sheet).bottom + 12,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: cards(sheet, () => Navigator.of(sheet).pop()),
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: cards(sheet, () => Navigator.of(sheet).pop()),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// "Free map" with the colour it will have beside it.
@@ -454,6 +457,70 @@ class BattleMapFreeRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The ways to get a map: a device file, a location's battlemaps or a plain
+/// one. [context] and [ref] must outlive the sheet.
+void showLoadMapSheet(
+  BuildContext context,
+  WidgetRef ref,
+  BattleMapNotifier notifier,
+) {
+  _showSheet(context, (sheet, close) {
+    return [
+      _SheetCard(
+        title: L10n.of(sheet)!.bmLoadBattleMap,
+        children: _mapSources(
+          sheet,
+          context,
+          ref,
+          notifier,
+          close,
+          withFree: true,
+        ),
+      ),
+    ];
+  });
+}
+
+List<Widget> _mapSources(
+  BuildContext sheet,
+  BuildContext context,
+  WidgetRef ref,
+  BattleMapNotifier notifier,
+  VoidCallback close, {
+  bool add = false,
+  bool withFree = false,
+}) {
+  final l = L10n.of(sheet)!;
+  // The caller's context and ref outlive the sheet that closes first.
+  void pick(BattlemapSource source) {
+    close();
+    if (!context.mounted) return;
+    openBattlemapPicker(context, ref, notifier, add: add, source: source);
+  }
+
+  return [
+    BattleMapMenuRow(
+      icon: Icons.folder_open,
+      label: l.bmPickFromDevice,
+      detail: l.bmImageFormats,
+      onTap: () => pick(BattlemapSource.device),
+    ),
+    BattleMapMenuRow(
+      icon: Icons.place_outlined,
+      label: l.bmPickFromLocations,
+      onTap: () => pick(BattlemapSource.location),
+    ),
+    if (withFree)
+      BattleMapFreeRow(
+        notifier: notifier,
+        onTap: () {
+          close();
+          if (context.mounted) unawaited(notifier.applyFreeMap(context));
+        },
+      ),
+  ];
 }
 
 class _SheetCard extends StatelessWidget {
@@ -719,6 +786,20 @@ class _MapPanel extends ConsumerWidget {
           onTap: () {
             notifier.resetView();
             close();
+          },
+        ),
+        Divider(
+          height: 9,
+          color: Theme.of(context).extension<DmToolColors>()!.uiPopupBorder,
+        ),
+        BattleMapMenuRow(
+          icon: Icons.bookmark_add_outlined,
+          label: l.bmSaveBattle,
+          onTap: () {
+            close();
+            if (outer.mounted) {
+              unawaited(showSaveBattleDialog(outer, outerRef, encounterId));
+            }
           },
         ),
       ],

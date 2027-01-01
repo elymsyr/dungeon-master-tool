@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -110,6 +111,9 @@ Future<void> cleanupMapImageRef(
 }) async {
   final raw = removedRef?.trim() ?? '';
   if (raw.isEmpty || !AssetRef(raw).isCloud) return;
+  // A saved battle still shows it.
+  final saved = read(activeCampaignProvider.notifier).data?['saved_battles'];
+  if (saved != null && jsonEncode(saved).contains(raw)) return;
   final cleanup = read(entityMediaCleanupServiceProvider);
   if (cleanup == null) return; // Supabase/Worker not configured → no-op
   try {

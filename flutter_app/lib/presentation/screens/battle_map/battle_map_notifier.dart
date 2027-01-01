@@ -315,6 +315,19 @@ class BattleMapState {
       GridGeometry(gridCell > 0 ? gridCell : gridSize.toDouble(), gridOffset);
   double get cellSize => grid.cell;
 
+  /// Nothing to look at: no map, no marks, no grid. The DM's view then shows
+  /// the theme's canvas colour instead of the dark stand-in map.
+  bool get isBare =>
+      activeTool == BattleMapTool.navigate &&
+      mapPath == null &&
+      backgroundImage == null &&
+      fogImage == null &&
+      annotationImage == null &&
+      images.isEmpty &&
+      strokes.isEmpty &&
+      shapes.isEmpty &&
+      !gridVisible;
+
   MapImage? get selectedImage =>
       images.where((i) => i.id == selectedImageId).firstOrNull;
 
@@ -1374,7 +1387,10 @@ class BattleMapNotifier extends StateNotifier<BattleMapState> {
     await tmp.writeAsBytes(png.buffer.asUint8List());
     if (!context.mounted) return;
     await applyMapImage(context, tmp.path);
-    if (mounted && state.mapPath != tmp.path) {
+    if (!mounted) return;
+    // An empty area has nothing to measure by without the squares.
+    setGridVisible(true);
+    if (state.mapPath != tmp.path) {
       unawaited(dir.delete(recursive: true));
     }
   }

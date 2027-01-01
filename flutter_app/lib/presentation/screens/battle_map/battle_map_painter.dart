@@ -141,7 +141,7 @@ class BattleMapPainter extends CustomPainter {
     final img = mapState.backgroundImage;
     if (img != null) {
       canvas.drawImage(img, Offset.zero, Paint()..filterQuality = FilterQuality.medium);
-    } else {
+    } else if (!isDmView || !mapState.isBare) {
       // Dark fallback over the whole virtual canvas — a stand-in "map".
       canvas.drawRect(
         _canvasRect,

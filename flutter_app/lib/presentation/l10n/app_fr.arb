@@ -1894,7 +1894,6 @@
   "bmCoordinates": "Coordonnées",
   "bmTabView": "Vue",
   "bmOpenMapImage": "Ouvrir une image de carte",
-  "bmNoMapTitle": "Pas encore de carte",
   "bmFreeMap": "Carte vierge",
   "bmFreeMapColor": "Couleur de la carte",
   "bmImageFormats": "PNG, JPG, WEBP, UVTT (.dd2vtt, .uvtt, .df2vtt)",
@@ -2784,5 +2783,18 @@
   "soundpadUnreadable": "Impossible de lire « {name} ».",
   "soundpadUsedInWorlds": "Ce son est utilisé dans {count} monde(s). Il en sera aussi retiré.",
   "soundpadMute": "Couper le son",
-  "soundpadUnmute": "Rétablir le son"
+  "soundpadUnmute": "Rétablir le son",
+  "bmSaveBattle": "Enregistrer le combat",
+  "bmBattleName": "Nom du combat",
+  "bmBattleSaved": "Combat enregistré : {name}",
+  "bmReplaceBattle": "Un combat nommé « {name} » est déjà enregistré. Le remplacer ?",
+  "bmReplace": "Remplacer",
+  "bmDeleteBattle": "Supprimer le combat enregistré « {name} » ?",
+  "bmBattleTokens": "{count, plural, =0{Aucun pion} =1{1 pion} other{{count} pions}}",
+  "bmLoadBattleMap": "Charger une carte de combat",
+  "bmCloseBattle": "Fermer la carte de combat",
+  "bmCloseUnsaved": "Ce combat a des changements non enregistrés. L'enregistrer avant de fermer ?",
+  "bmCloseDiscard": "Fermer sans enregistrer",
+  "bmNoSavedBattles": "Les combats enregistrés de ce monde apparaissent ici.",
+  "bmSavedBattles": "Combats enregistrés"
 }

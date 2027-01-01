@@ -26,6 +26,7 @@ import '../../dialogs/entity_selector_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/battle_map/battle_map_controls.dart';
+import '../../widgets/battle_map/saved_battles.dart';
 import '../../widgets/battle_map/battle_map_style.dart';
 import '../../widgets/condition_badge.dart';
 import '../../widgets/hp_bar.dart';
@@ -237,9 +238,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   /// background of their own.
   Widget _buildCombatBar(DmToolColors palette, int round, {required bool open, required bool phone}) {
     final l10n = L10n.of(context)!;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
+    final row = Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
             icon: Icon(open ? Icons.menu_open : Icons.menu, size: 18),
@@ -264,13 +264,23 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               return id == null ? const SizedBox.shrink() : BattleMapCastButton(encounterId: id);
             }),
         ],
-      ),
-    );
+      );
+    // A phone shrinks the row rather than hiding a button off its edge
+    // ("Sıradaki" is much wider than "Next").
+    return phone
+        ? FittedBox(fit: BoxFit.scaleDown, child: row)
+        : SingleChildScrollView(scrollDirection: Axis.horizontal, child: row);
   }
 
   void _onCombatAction(String action) {
     switch (action) {
       case 'quick_add': _showQuickAddDialog();
+      case 'save_battle' || 'close_battle':
+        final id = ref.read(combatProvider).activeEncounter?.id;
+        if (id == null) return;
+        unawaited(action == 'save_battle'
+            ? showSaveBattleDialog(context, ref, id)
+            : closeBattleMap(context, ref, id));
       case 'add': _showAddDialog();
       case 'add_players': _showAddPlayersDialog();
       case 'reset_init': _promptResetInitiative();
@@ -361,9 +371,10 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         style: compact ? compactIcon : null,
         onSelected: _onCombatAction,
         itemBuilder: (_) => [
-          PopupMenuItem(value: 'reset_init', child: _popupItem(Icons.replay, l10n.sessionResetInitiative, palette.primaryBtnBg)),
-          const PopupMenuDivider(),
-          PopupMenuItem(value: 'clear_all', child: _popupItem(Icons.delete_sweep, l10n.sessionClearAll, palette.dangerBtnBg)),
+          _menuRow('save_battle', Icons.bookmark_add_outlined, l10n.bmSaveBattle),
+          _menuRow('close_battle', Icons.close, l10n.bmCloseBattle, color: palette.dangerBtnBg),
+          _menuRow('reset_init', Icons.replay, l10n.sessionResetInitiative),
+          _menuRow('clear_all', Icons.delete_sweep, l10n.sessionClearAll),
         ],
       ),
     ];
@@ -519,12 +530,29 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     );
   }
 
-  Widget _popupItem(IconData icon, String label, Color iconColor) {
+  /// A dropdown row like the Add menu's, in the menu's own text colour.
+  PopupMenuItem<String> _menuRow(String value, IconData icon, String label,
+      {Color? color}) {
+    return PopupMenuItem(
+      value: value,
+      child: Builder(
+        builder: (context) => _popupItem(
+          icon,
+          label,
+          color ??
+              Theme.of(context).extension<DmToolColors>()!.uiPopupText,
+          labelColor: color,
+        ),
+      ),
+    );
+  }
+
+  Widget _popupItem(IconData icon, String label, Color iconColor, {Color? labelColor}) {
     return Row(
       children: [
         Icon(icon, size: 18, color: iconColor),
         const SizedBox(width: 10),
-        Text(label, style: const TextStyle(fontSize: 13)),
+        Text(label, style: TextStyle(fontSize: 13, color: labelColor)),
       ],
     );
   }
@@ -1652,10 +1680,15 @@ class _SessionChatState extends ConsumerState<_SessionChat> {
     final l10n = L10n.of(context)!;
     final log = ref.watch(combatProvider.select((s) => s.eventLog));
     final active = _focus.hasFocus;
-    const lineStyle = TextStyle(
+    // The lines sit on the map: white over a dark canvas; a light theme's
+    // canvas is pale, so there each line gets the floating surface under it.
+    final palette = Theme.of(context).extension<DmToolColors>()!;
+    final onLight = palette.canvasBg.computeLuminance() > 0.5;
+    final lineStyle = TextStyle(
       fontSize: 11,
-      color: Colors.white,
-      shadows: [Shadow(blurRadius: 3, color: Colors.black)],
+      color: onLight ? palette.uiFloatingText : Colors.white,
+      shadows:
+          onLight ? null : const [Shadow(blurRadius: 3, color: Colors.black)],
     );
     // Tap region: scrolling the log doesn't count as "tapped outside".
     return TextFieldTapRegion(
@@ -1678,7 +1711,23 @@ class _SessionChatState extends ConsumerState<_SessionChat> {
                   itemCount: log.length,
                   itemBuilder: (_, i) => Padding(
                     padding: const EdgeInsets.only(bottom: 2),
-                    child: Text(log[log.length - 1 - i], style: lineStyle),
+                    child: !onLight
+                        ? Text(log[log.length - 1 - i], style: lineStyle)
+                        : Align(
+                            alignment: Alignment.centerLeft,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: palette.uiFloatingBg,
+                                borderRadius: palette.br,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
+                                child: Text(log[log.length - 1 - i],
+                                    style: lineStyle),
+                              ),
+                            ),
+                          ),
                   ),
                 ),
               ),
