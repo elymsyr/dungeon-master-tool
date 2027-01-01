@@ -39,7 +39,8 @@ void main() {
 
   for (final width in [393.0, 360.0]) {
     testWidgets('phone ${width.round()}: bars fit and nothing overlaps', (t) async {
-      if (shots != null) await t.runAsync(loadFonts);
+      // Real letters: the test font's square ones are wider than a phone's.
+      await t.runAsync(loadFonts);
       t.view.physicalSize = Size(width * 2, 760 * 2);
       t.view.devicePixelRatio = 2;
       addTearDown(t.view.reset);
