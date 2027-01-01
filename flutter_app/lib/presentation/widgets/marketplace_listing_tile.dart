@@ -336,7 +336,7 @@ class _MatureBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: Colors.orange.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: context.dmRadius(4),
       ),
       child: const Text(
         '18+',

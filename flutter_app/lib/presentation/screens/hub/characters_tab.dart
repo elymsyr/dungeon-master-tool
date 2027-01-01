@@ -308,18 +308,7 @@ class _CharactersTabState extends ConsumerState<CharactersTab> {
                                     const BoxConstraints(minHeight: 140),
                                 child: Container(
                                   clipBehavior: Clip.antiAlias,
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? palette.featureCardAccent
-                                            .withValues(alpha: 0.1)
-                                        : palette.featureCardBg,
-                                    borderRadius: palette.br,
-                                    border: Border.all(
-                                      color: isSelected
-                                          ? palette.featureCardAccent
-                                          : palette.featureCardBorder,
-                                    ),
-                                  ),
+                                  decoration: palette.rowDecoration(selected: isSelected),
                                   child: MetadataListTile(
                                     icon: Icons.person,
                                     name: c.entity.name,

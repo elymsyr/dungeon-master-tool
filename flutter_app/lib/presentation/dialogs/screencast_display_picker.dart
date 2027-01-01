@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../application/services/screencast_platform.dart';
 import '../l10n/app_localizations.dart';
+import '../theme/dm_tool_colors.dart';
 
 /// Dialog that lists available external displays for screencast.
 ///
@@ -139,7 +140,7 @@ class _ScreencastDisplayPickerState extends State<ScreencastDisplayPicker> {
             subtitle: Text('${display.width} × ${display.height}'),
             onTap: () => Navigator.pop(context, display),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: context.dmRadius(8),
             ),
           ),
       ],

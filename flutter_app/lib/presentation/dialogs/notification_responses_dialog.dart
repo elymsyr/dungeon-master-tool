@@ -156,7 +156,7 @@ class _ResultsBody extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(3),
+                  borderRadius: palette.r(3),
                   child: LinearProgressIndicator(
                     value: maxCount == 0 ? 0 : counts[i] / maxCount,
                     minHeight: 6,

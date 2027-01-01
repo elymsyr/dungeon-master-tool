@@ -18,6 +18,7 @@ import '../../dialogs/profile_edit_dialog.dart';
 import '../../dialogs/welcome_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
+import '../../widgets/style_nav.dart';
 import '../../widgets/app_icon_image.dart';
 import '../../widgets/help_icon_button.dart';
 import '../../widgets/notification_icon_button.dart';
@@ -148,8 +149,8 @@ class _HubScreenState extends ConsumerState<HubScreen> {
   }) {
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: context.dmRadius(12).topLeft),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -520,32 +521,23 @@ class _MobileHubNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: palette.tabBg,
-      child: SafeArea(
-        top: false,
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: palette.sidebarDivider, width: 1),
-            ),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: Row(
-            children: [
-              for (final i in visibleTabs)
-                Expanded(
-                  child: _MobileNavTile(
-                    icon: tabs[i].icon,
-                    label: tabs[i].label,
-                    selected: i == selectedTabIndex,
-                    palette: palette,
-                    showBadge: i == 0 && socialBadge,
-                    onTap: () => onSelected(i),
-                  ),
+    return StyledNavBar(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Row(
+          children: [
+            for (final i in visibleTabs)
+              Expanded(
+                child: _MobileNavTile(
+                  icon: tabs[i].icon,
+                  label: tabs[i].label,
+                  selected: i == selectedTabIndex,
+                  palette: palette,
+                  showBadge: i == 0 && socialBadge,
+                  onTap: () => onSelected(i),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -571,62 +563,46 @@ class _MobileNavTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeColor = palette.featureCardAccent;
-    final bg = selected ? activeColor.withValues(alpha: 0.18) : Colors.transparent;
-    final fg = selected ? activeColor : palette.tabText;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: Material(
-        color: bg,
-        borderRadius: palette.br,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: palette.br,
-          hoverColor: activeColor.withValues(alpha: 0.10),
-          splashColor: activeColor.withValues(alpha: 0.22),
-          highlightColor: activeColor.withValues(alpha: 0.14),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+    return StyledNavItem(
+      selected: selected,
+      onTap: onTap,
+      builder: (fg) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
               children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Icon(icon, size: selected ? 24 : 22, color: fg),
-                    if (showBadge)
-                      Positioned(
-                        right: -2,
-                        top: -2,
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: activeColor,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: palette.tabBg,
-                              width: 1,
-                            ),
-                          ),
-                        ),
+                Icon(icon, size: selected ? 24 : 22, color: fg),
+                if (showBadge)
+                  Positioned(
+                    right: -2,
+                    top: -2,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: palette.featureCardAccent,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: palette.tabBg, width: 1),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: fg,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    ),
                   ),
-                ),
               ],
             ),
-          ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                color: fg,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              ),
+            ),
+          ],
         ),
       ),
     );

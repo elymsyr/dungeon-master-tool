@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../application/providers/global_tags_provider.dart';
 import '../../application/services/tag_moderation.dart';
+import '../theme/dm_tool_colors.dart';
 
 /// Plain comma-separated tag input with inline global-tag autocomplete.
 /// Kullanıcı virgül yazdıkça veya submit ettikçe tag listesi güncellenir;
@@ -136,7 +137,7 @@ class _TagInputState extends ConsumerState<TagInput> {
           alignment: Alignment.topLeft,
           child: Material(
             elevation: 3,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: context.dmRadius(4),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 360, maxHeight: 200),
               child: ListView.builder(

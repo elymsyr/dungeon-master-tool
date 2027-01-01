@@ -250,7 +250,7 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
                       decoration: BoxDecoration(
                         color: palette.featureCardAccent
                             .withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: context.dmRadius(4),
                         border: Border.all(
                           color: palette.featureCardAccent
                               .withValues(alpha: 0.5),

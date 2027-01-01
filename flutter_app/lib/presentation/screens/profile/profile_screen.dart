@@ -478,7 +478,7 @@ class _UserPostCard extends StatelessWidget {
               ),
               if (canDelete)
                 InkWell(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: context.dmRadius(16),
                   onTap: onDelete,
                   child: Padding(
                     padding: const EdgeInsets.all(4),

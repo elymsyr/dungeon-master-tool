@@ -36,7 +36,7 @@ class NotificationIconButton extends ConsumerWidget {
                 constraints: const BoxConstraints(minWidth: 16),
                 decoration: BoxDecoration(
                   color: palette.dangerBtnBg,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: context.dmRadius(8),
                 ),
                 child: Text(
                   unread > 99 ? '99+' : '$unread',

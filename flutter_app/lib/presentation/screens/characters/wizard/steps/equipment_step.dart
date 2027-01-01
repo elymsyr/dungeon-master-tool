@@ -215,7 +215,7 @@ class _ItemChips extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
                 border: Border.all(color: palette.featureCardBorder),
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: context.dmRadius(4),
               ),
               child: Text(
                 item.label,

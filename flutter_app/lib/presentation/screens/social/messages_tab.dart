@@ -98,7 +98,7 @@ void _showConversationContextMenu({
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                 decoration: BoxDecoration(
                   color: palette.featureCardAccent.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(3),
+                  borderRadius: context.dmRadius(3),
                 ),
                 child: Text(
                   L10n.of(context)!.groupSettingsAdmin,

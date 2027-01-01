@@ -1125,7 +1125,7 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: palette.featureCardBg,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: context.dmRadius(4),
               border: Border.all(color: palette.featureCardBorder),
             ),
             child: entity.imagePath.isNotEmpty

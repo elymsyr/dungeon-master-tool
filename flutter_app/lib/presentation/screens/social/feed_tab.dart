@@ -781,7 +781,7 @@ class _PostCard extends ConsumerWidget {
           Row(
             children: [
               InkWell(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: context.dmRadius(20),
                 onTap: () => context.push('/profile/${post.authorId}'),
                 child: ProfileAvatar(
                   avatarUrl: post.authorAvatarUrl,
@@ -865,7 +865,7 @@ class _PostCard extends ConsumerWidget {
           Row(
             children: [
               InkWell(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: context.dmRadius(20),
                 onTap: () => ref
                     .read(postLikeProvider.notifier)
                     .toggle(post.id, currentPost: post),

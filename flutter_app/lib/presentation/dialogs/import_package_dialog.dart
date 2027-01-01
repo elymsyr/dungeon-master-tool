@@ -402,14 +402,14 @@ class _PackageImportCardState extends State<_PackageImportCard> {
     return Container(
       decoration: BoxDecoration(
         color: palette.featureCardBg,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: context.dmRadius(4),
         border: Border.all(color: palette.featureCardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InkWell(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: context.dmRadius(4),
             onTap: hasDetails
                 ? () => setState(() => _expanded = !_expanded)
                 : null,

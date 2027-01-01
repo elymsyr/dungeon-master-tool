@@ -90,3 +90,9 @@ extension DmStyle on DmToolColors {
     ),
   };
 }
+
+extension DmContextStyle on BuildContext {
+  /// A corner of [x] pixels, following the user's corner setting.
+  BorderRadius dmRadius(double x) =>
+      Theme.of(this).extension<DmToolColors>()?.r(x) ?? BorderRadius.circular(x);
+}

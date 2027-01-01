@@ -256,18 +256,7 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
                             onDoubleTap: () => _loadPackage(info.name),
                             child: Container(
                               clipBehavior: Clip.antiAlias,
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? palette.featureCardAccent
-                                        .withValues(alpha: 0.1)
-                                    : palette.featureCardBg,
-                                borderRadius: palette.br,
-                                border: Border.all(
-                                  color: isSelected
-                                      ? palette.featureCardAccent
-                                      : palette.featureCardBorder,
-                                ),
-                              ),
+                              decoration: palette.rowDecoration(selected: isSelected),
                               child: MetadataListTile(
                                 icon: isBuiltin
                                     ? Icons.auto_stories

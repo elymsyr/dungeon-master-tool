@@ -72,7 +72,7 @@ class GlobalLoadingOverlay extends ConsumerWidget {
                   if (current.progress != null) ...[
                     const SizedBox(height: 10),
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: context.dmRadius(4),
                       child: LinearProgressIndicator(
                         value: current.progress,
                         minHeight: 4,

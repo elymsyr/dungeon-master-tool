@@ -21,6 +21,7 @@ import '../../../widgets/battle_map/grid_coordinates.dart';
 import '../../battle_map/render/aoe_render.dart';
 import '../../../../application/providers/content_translator_provider.dart';
 import '../../../../domain/services/content_translator.dart';
+import '../../../theme/dm_tool_colors.dart';
 
 /// Player-window view of a battle map. Receives a [BattleMapSnapshot] over
 /// IPC, decodes the background and fog images on demand, and renders them
@@ -1598,7 +1599,7 @@ class _InitiativeRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 5),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: context.dmRadius(3),
         // Subtle brass underline marks the active row instead of a heavy rim.
         border: isActive
             ? const Border(
@@ -1666,7 +1667,7 @@ class _InitiativeRow extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 0, 10, 6),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: context.dmRadius(2),
                 child: SizedBox(
                   height: 3,
                   child: Stack(
@@ -1726,7 +1727,7 @@ class _ConditionBadge extends StatelessWidget {
           ? '${condition.name} (${condition.turns} rounds)'
           : condition.name,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: context.dmRadius(4),
         child: Container(
           width: 30,
           height: 30,

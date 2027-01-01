@@ -11,6 +11,7 @@ import '../../core/constants.dart';
 import '../../core/services/log_buffer.dart';
 import '../../data/datasources/remote/bug_reports_remote_ds.dart';
 import '../l10n/app_localizations.dart';
+import '../theme/dm_tool_colors.dart';
 
 const _githubIssuesUrl =
     'https://github.com/elymsyr/dungeon-master-tool/issues';
@@ -187,7 +188,7 @@ class _BugReportDialogState extends ConsumerState<BugReportDialog> {
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: context.dmRadius(6),
                   ),
                   child: SingleChildScrollView(
                     child: SelectableText(

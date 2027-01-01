@@ -340,7 +340,7 @@ class _FeatCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: palette.featureCardBg,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: context.dmRadius(4),
         border: Border.all(color: palette.featureCardBorder),
       ),
       child: Column(

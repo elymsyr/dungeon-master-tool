@@ -343,7 +343,7 @@ class _SpellRow extends StatelessWidget {
                           margin: const EdgeInsets.only(right: 8),
                           decoration: BoxDecoration(
                             color: palette.featureCardBg,
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: context.dmRadius(4),
                             border: Border.all(
                                 color: palette.featureCardBorder),
                           ),

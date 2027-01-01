@@ -38,6 +38,7 @@ import 'hub/worlds_tab.dart';
 import '../l10n/app_localizations.dart';
 import '../../application/providers/visible_entity_provider.dart';
 import '../theme/dm_tool_colors.dart';
+import '../widgets/style_nav.dart';
 import '../widgets/battle_map/battle_map_controls.dart';
 import '../widgets/app_icon_image.dart';
 import '../widgets/help_icon_button.dart';
@@ -439,8 +440,8 @@ class _MainScreenState extends ConsumerState<MainScreen>
   void _showLandscapeNavSheet(List<String> tabLabels, DmToolColors palette) {
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: context.dmRadius(12).topLeft),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -1490,28 +1491,24 @@ class _MobileBottomTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: palette.tabBg,
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 64,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final i in physicalOrder)
-                  _TabItem(
-                    icon: tabIcons[i],
-                    label: tabLabels[i],
-                    active: i == selectedPhysicalIndex,
-                    onTap: () => onSelect(i),
-                    palette: palette,
-                  ),
-              ],
-            ),
+    return StyledNavBar(
+      child: SizedBox(
+        height: 64,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final i in physicalOrder)
+                _TabItem(
+                  icon: tabIcons[i],
+                  label: tabLabels[i],
+                  active: i == selectedPhysicalIndex,
+                  onTap: () => onSelect(i),
+                  palette: palette,
+                ),
+            ],
           ),
         ),
       ),
@@ -1536,29 +1533,30 @@ class _TabItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? palette.tabIndicator : palette.tabText;
-    return InkWell(
+    return StyledNavItem(
+      selected: active,
       onTap: onTap,
-      child: Container(
-        width: 76,
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 24, color: color),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                color: color,
-                fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+      builder: (color) => SizedBox(
+        width: 72,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 24, color: color),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: color,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

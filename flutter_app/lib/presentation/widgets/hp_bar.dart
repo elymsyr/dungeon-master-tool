@@ -21,7 +21,7 @@ class HpBar extends StatelessWidget {
             height: 16,
             decoration: BoxDecoration(
               color: palette.hpWidgetBg,
-              borderRadius: BorderRadius.circular(3),
+              borderRadius: context.dmRadius(3),
             ),
             child: FractionallySizedBox(
               alignment: Alignment.centerLeft,
@@ -29,7 +29,7 @@ class HpBar extends StatelessWidget {
               child: Container(
                 decoration: BoxDecoration(
                   color: color,
-                  borderRadius: BorderRadius.circular(3),
+                  borderRadius: context.dmRadius(3),
                 ),
               ),
             ),

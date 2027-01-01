@@ -202,7 +202,7 @@ class _PdfTabBar extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         InkWell(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: context.dmRadius(8),
                           onTap: () => onClose(i),
                           child: Padding(
                             padding: const EdgeInsets.all(2),

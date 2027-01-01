@@ -938,7 +938,7 @@ class _Chip extends StatelessWidget {
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.18),
         border: Border.all(color: color.withValues(alpha: 0.6)),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: context.dmRadius(4),
       ),
       child: Text(label,
           style: const TextStyle(
@@ -960,7 +960,7 @@ class _SortDropdown extends StatelessWidget {
       decoration: BoxDecoration(
         color: palette.featureCardBg,
         border: Border.all(color: palette.featureCardBorder),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: context.dmRadius(6),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<AdminUserSortMode>(
@@ -1210,7 +1210,7 @@ class _PoolBar extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         ClipRRect(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: context.dmRadius(4),
           child: LinearProgressIndicator(
             value: ratio,
             minHeight: 6,

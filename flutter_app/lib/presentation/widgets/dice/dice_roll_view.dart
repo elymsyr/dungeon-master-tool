@@ -12,6 +12,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import '../../l10n/app_localizations.dart';
 import 'dice_physics.dart';
+import '../../theme/dm_tool_colors.dart';
 
 // --- number atlas + rounded mesh ------------------------------------------------
 
@@ -792,7 +793,7 @@ class _ResultCard extends StatelessWidget {
           child: Material(
             color: scheme.surface.withValues(alpha: 0.94),
             elevation: 6,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: context.dmRadius(16),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: Column(mainAxisSize: MainAxisSize.min, children: [

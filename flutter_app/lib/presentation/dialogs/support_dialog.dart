@@ -373,7 +373,7 @@ class SupportLinkTile extends StatelessWidget {
                 height: 36,
                 decoration: BoxDecoration(
                   color: link.color.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: context.dmRadius(8),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: link.imageUrl == null

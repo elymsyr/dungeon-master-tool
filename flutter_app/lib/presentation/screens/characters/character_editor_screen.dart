@@ -840,7 +840,7 @@ class _CharacterEditorScreenState
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: palette.featureCardBg,
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: context.dmRadius(4),
                   border: Border.all(color: palette.featureCardBorder),
                 ),
                 child: hasImagePath
@@ -3359,7 +3359,7 @@ class _PendingChip extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: context.dmRadius(14),
         child: Tooltip(
           message: L10n.of(context)!.charPendingTooltip,
           child: Container(
@@ -3368,7 +3368,7 @@ class _PendingChip extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.orange.withValues(alpha: 0.12),
               border: Border.all(color: Colors.orange, width: 1.2),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: context.dmRadius(14),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -3790,7 +3790,7 @@ class CharacterSaveSyncDialog extends ConsumerWidget {
     } catch (_) {}
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: context.dmRadius(12)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420, maxHeight: 560),
         child: SingleChildScrollView(
@@ -3979,7 +3979,7 @@ class _UpgradesPanel extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.orange.withValues(alpha: 0.06),
           border: Border.all(color: Colors.orange.withValues(alpha: 0.5)),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: context.dmRadius(8),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

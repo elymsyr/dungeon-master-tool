@@ -7,6 +7,7 @@ import '../../../../domain/value_objects/asset_ref.dart';
 import '../../../widgets/asset_ref_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../application/providers/content_translator_provider.dart';
+import '../../../theme/dm_tool_colors.dart';
 
 const _parchment = Color(0xFFF5EFE0);
 const _ink = Color(0xFF1B1B1B);
@@ -117,7 +118,7 @@ class _Portrait extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: context.dmRadius(8),
       // AssetRefImage resolves local paths (offline window) and `dmt-asset://`
       // / `dmt-public://` refs (remote player) through the shared resolver.
       child: AssetRefImage(

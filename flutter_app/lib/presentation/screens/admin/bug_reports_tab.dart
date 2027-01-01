@@ -281,7 +281,7 @@ class _BugReportCardState extends ConsumerState<_BugReportCard> {
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: palette.featureCardBorder.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: context.dmRadius(6),
                 ),
                 child: SingleChildScrollView(
                   child: SelectableText(
@@ -358,7 +358,7 @@ class _Chip extends StatelessWidget {
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.18),
         border: Border.all(color: color.withValues(alpha: 0.6)),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: context.dmRadius(4),
       ),
       child: Text(
         label,

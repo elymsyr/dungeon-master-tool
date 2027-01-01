@@ -198,7 +198,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
 
     final borderRadius = switch (n.nodeType) {
       'note' => BorderRadius.zero,
-      'entity' => BorderRadius.circular(6),
+      'entity' => context.dmRadius(6),
       _ => BorderRadius.zero,
     };
 
@@ -697,7 +697,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
       height: n.height - 16,
       decoration: BoxDecoration(
         color: palette.canvasBg.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: context.dmRadius(4),
       ),
       child: Icon(
         Icons.person_outline,
@@ -717,7 +717,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
           // either.
           if (allImages.isNotEmpty)
             ClipRRect(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: context.dmRadius(4),
               child: AssetRefImage(
                 ref: AssetRef(allImages.first),
                 width: n.width * 0.35,
@@ -744,7 +744,7 @@ class _MindMapNodeWidgetState extends ConsumerState<MindMapNodeWidget> {
                   ),
                   decoration: BoxDecoration(
                     color: catColor.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: context.dmRadius(4),
                   ),
                   child: Text(
                     catSchema != null

@@ -2853,7 +2853,7 @@ class _InlineRelationListFieldWidget extends StatelessWidget {
                     ).colorScheme.secondaryContainer.withValues(alpha: 0.4),
                     borderRadius:
                         Theme.of(context).extension<DmToolColors>()?.chr ??
-                        BorderRadius.circular(6),
+                        context.dmRadius(6),
                   ),
                   child: _chipLabel(context, id),
                 ),
@@ -3971,7 +3971,7 @@ class _ImagePerEraFieldWidgetState
                                         : () => _pickFor(eras[i].id),
                                     child: ClipRRect(
                                       borderRadius: palette?.cbr ??
-                                          BorderRadius.circular(4),
+                                          context.dmRadius(4),
                                       child: AssetRefImage(
                                         ref: AssetRef(map[eras[i].id]!),
                                         fit: BoxFit.cover,
@@ -5195,7 +5195,7 @@ class _CrCalculatorFieldWidget extends StatelessWidget {
               decoration: BoxDecoration(
                 color: palette.colorScheme.surfaceContainerHighest
                     .withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: context.dmRadius(6),
               ),
               child: Row(
                 children: [

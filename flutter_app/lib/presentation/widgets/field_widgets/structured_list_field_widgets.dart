@@ -9,6 +9,7 @@ import '../expandable_markdown.dart';
 import 'entity_link.dart';
 import '../../l10n/app_localizations.dart';
 import '../srd_text.dart';
+import '../../theme/dm_tool_colors.dart';
 
 /// Typed structured-list editors for the structured list FieldTypes:
 ///   - classFeatures
@@ -327,15 +328,16 @@ Widget _miniEnum({
 /// Small tinted pill used to surface non-editable row facts (an unresolved
 /// pack ref's name, a `choice_required` flag).
 Widget _badge(String text, Color color) {
-  return Container(
+  return Builder(
+      builder: (context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.15),
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: context.dmRadius(8),
       border: Border.all(color: color.withValues(alpha: 0.4), width: 0.5),
     ),
     child: Text(text, style: TextStyle(fontSize: 10, color: color)),
-  );
+  ));
 }
 
 class _MiniRelationField extends StatelessWidget {
@@ -1121,7 +1123,7 @@ class EquipmentChoiceGroupsFieldWidget extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border.all(
               color: Theme.of(context).colorScheme.outlineVariant, width: 0.5),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: context.dmRadius(6),
         ),
         padding: const EdgeInsets.all(8),
         child: Column(
@@ -1218,7 +1220,7 @@ class EquipmentChoiceGroupsFieldWidget extends StatelessWidget {
               .colorScheme
               .surfaceContainerHighest
               .withValues(alpha: 0.3),
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: context.dmRadius(4),
         ),
         padding: const EdgeInsets.all(6),
         child: Column(
@@ -2242,7 +2244,7 @@ class _RelationListChips extends StatelessWidget {
                         onChanged([...values, result.first]);
                       }
                     },
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: context.dmRadius(12),
                     child: Padding(
                       padding:
                           const EdgeInsets.symmetric(horizontal: 6, vertical: 4),

@@ -240,7 +240,7 @@ class _PromotedLinkDialogState extends ConsumerState<_PromotedLinkDialog> {
               children: [
                 if (_image != null) ...[
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: context.dmRadius(8),
                     child: Image.memory(_image!.bytes!,
                         width: 36, height: 36, fit: BoxFit.cover),
                   ),

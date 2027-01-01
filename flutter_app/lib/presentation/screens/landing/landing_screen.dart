@@ -301,7 +301,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
     final currentCode = ref.watch(localeProvider).languageCode;
     return Material(
       color: Colors.black.withValues(alpha: 0.32),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: context.dmRadius(20)),
       child: PopupMenuButton<String>(
         tooltip: l10n.lblLanguage,
         onSelected: (code) =>

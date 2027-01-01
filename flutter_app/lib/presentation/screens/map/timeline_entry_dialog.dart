@@ -139,7 +139,7 @@ class _TimelineEntryDialogState extends State<TimelineEntryDialog> {
                           ),
                         ),
                         InkWell(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: context.dmRadius(10),
                           onTap: () => setState(
                               () => _selectedEntityIds.remove(eid)),
                           child: Icon(Icons.close,

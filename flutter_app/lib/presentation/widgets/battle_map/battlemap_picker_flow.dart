@@ -188,7 +188,7 @@ Future<String?> _pickBattlemapImage(
               return InkWell(
                 onTap: () => Navigator.pop(ctx, r),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: context.dmRadius(6),
                   child: AssetRefImage(
                     ref: AssetRef(r),
                     cacheWidth: 480,
