@@ -5,6 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/entities/online/world_role.dart';
 import '../../domain/entities/projection/projection_output_mode.dart';
+import '../../domain/value_objects/asset_ref.dart';
+import '../services/asset_ref_resolver.dart';
 import '../services/projection_output.dart';
 import '../services/projection_output_online.dart';
 import '../services/projection_output_screencast.dart';
@@ -65,6 +67,8 @@ final projectionOutputFactoryProvider =
           client: Supabase.instance.client,
           worldId: worldId,
           media: ref.read(worldMediaSyncProvider),
+          resolve: (raw) =>
+              ref.read(assetRefResolverProvider).resolve(AssetRef(raw)),
         );
       case ProjectionOutputMode.none:
         return null;

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -9,6 +10,8 @@ import '../../domain/entities/projection/image_view_state.dart';
 import '../../domain/entities/projection/projection_item.dart';
 import '../../domain/entities/projection/projection_state.dart';
 import '../../domain/value_objects/asset_ref.dart';
+import '../../domain/value_objects/media_kind.dart';
+import 'player_map.dart';
 import 'projection_output.dart';
 import 'world_media_sync.dart';
 
@@ -29,7 +32,24 @@ class ProjectionOutputOnline extends ProjectionOutput {
     required this.client,
     required this.worldId,
     required this.media,
-  });
+    required Future<File?> Function(String ref) resolve,
+  }) {
+    _playerMaps = PlayerMapPublisher(
+      compose: PlayerMapComposer(resolve).compose,
+      publish: (path) async => await media?.publish(worldId, path,
+          kind: MediaKind.battleMap),
+      pin: (shas) => media?.pinned
+        ?..clear()
+        ..addAll(shas),
+      onReady: () {
+        final s = _last;
+        if (s != null) _upsert(s);
+      },
+    );
+  }
+
+  /// Sisli haritanın oyuncuya giden (sis basılmış) kopyası.
+  late final PlayerMapPublisher _playerMaps;
 
   final SupabaseClient client;
   final String worldId;
@@ -72,6 +92,7 @@ class ProjectionOutputOnline extends ProjectionOutput {
     _lastSent = null;
     _bmCoalesceTimer?.cancel();
     _bmCoalesceTimer = null;
+    _playerMaps.clear();
     try {
       await client.from('world_projection').delete().eq('world_id', worldId);
     } catch (e, st) {
@@ -183,7 +204,7 @@ class ProjectionOutputOnline extends ProjectionOutput {
     if (!_active) return false;
     try {
       final json = await withPublishedMedia(
-        _stripNavState(state).toJson(),
+        _playerMaps.apply(_stripNavState(state)).toJson(),
         _publishMedia,
       );
       final encoded = jsonEncode(json);
@@ -228,6 +249,7 @@ class ProjectionOutputOnline extends ProjectionOutput {
 
   @override
   void dispose() {
+    _playerMaps.clear();
     _bmCoalesceTimer?.cancel();
     _externalCloseController.close();
   }

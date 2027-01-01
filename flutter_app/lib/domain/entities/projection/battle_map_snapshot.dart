@@ -164,9 +164,10 @@ class BattleMapSnapshot {
     NormalizedRect? viewportNormalized,
     bool clearViewport = false,
     bool clearFog = false,
+    bool clearMapPath = false,
   }) {
     return BattleMapSnapshot(
-      mapPath: mapPath ?? this.mapPath,
+      mapPath: clearMapPath ? null : (mapPath ?? this.mapPath),
       fogDataBase64: clearFog ? null : (fogDataBase64 ?? this.fogDataBase64),
       canvasWidth: canvasWidth ?? this.canvasWidth,
       canvasHeight: canvasHeight ?? this.canvasHeight,

@@ -18,6 +18,7 @@ import '../../domain/services/free_template.dart' show isSrdLineage;
 import '../../domain/value_objects/world_section_stamps.dart';
 import '../database/app_database.dart';
 import '../services/first_party_art_service.dart';
+import '../../application/services/joined_world.dart';
 
 const _uuid = Uuid();
 
@@ -423,6 +424,10 @@ class WorldRepositoryImpl implements CampaignRepository {
     final src = await _db.worldsDao.getById(sourceId);
     if (src == null) {
       throw StateError('Source world not found: $sourceId');
+    }
+
+    if (await isJoinedWorld(_db, sourceId)) {
+      throw StateError('A joined world cannot be copied');
     }
 
     final srcData = await _loadFromDb(sourceId);

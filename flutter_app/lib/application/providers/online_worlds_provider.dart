@@ -6,6 +6,8 @@ import '../../core/config/supabase_config.dart';
 import '../../core/utils/error_format.dart';
 import 'auth_provider.dart';
 import 'connectivity_provider.dart';
+import '../services/joined_world.dart';
+import '../../data/database/database_provider.dart';
 
 /// Aktif Supabase user'ı için üye olduğu (online) world id'lerinin set'i.
 /// Mirror push hook'ları (campaign + character provider) bu set'i kontrol
@@ -37,13 +39,19 @@ class OnlineWorldIdsNotifier extends StateNotifier<Set<String>> {
         _ref,
         () => Supabase.instance.client
             .from('world_members')
-            .select('world_id')
+            .select('world_id, role')
             .eq('user_id', auth.uid),
       );
       final ids = <String>{};
       for (final row in (rows as List)) {
         final id = (row as Map)['world_id'];
-        if (id is String) ids.add(id);
+        if (id is! String) continue;
+        ids.add(id);
+        // Güncellemeden önce katılınmış dünyalar da işaretlensin.
+        if (row['role'] == 'player') {
+          await markJoinedWorld(
+              _ref.read(appDatabaseProvider), id, auth.uid);
+        }
       }
       state = ids;
     } catch (e) {

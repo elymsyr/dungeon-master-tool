@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../app_database.dart';
+import '../joined_seal.dart';
 import '../sync_stamp.dart';
 import '../tables/world_entities_table.dart';
 
@@ -34,14 +35,27 @@ class WorldEntitiesDao extends DatabaseAccessor<AppDatabase>
 
   /// Damga şart: companion `updated_at` taşımazsa ON CONFLICT onu eski
   /// haliyle bırakır ve düzenleme push taramasına hiç düşmez.
-  Future<void> upsert(WorldEntitiesCompanion row) {
+  Future<void> upsert(WorldEntitiesCompanion row) async {
     row = row.copyWith(updatedAt: stampedNow(row.updatedAt));
-    return into(worldEntities).insert(row, onConflict: _sameWorld(row));
+    if (row.worldId.present) {
+      final seal = await db.worldSeal(row.worldId.value);
+      if (seal != null) row = sealWorldEntity(seal, row);
+    }
+    await into(worldEntities).insert(row, onConflict: _sameWorld(row));
   }
 
   Future<void> upsertAll(List<WorldEntitiesCompanion> rows) async {
+    final seals = {
+      for (final id in {
+        for (final r in rows)
+          if (r.worldId.present) r.worldId.value,
+      })
+        id: await db.worldSeal(id),
+    };
     await batch((b) {
       for (var r in rows) {
+        final seal = r.worldId.present ? seals[r.worldId.value] : null;
+        if (seal != null) r = sealWorldEntity(seal, r);
         r = r.copyWith(updatedAt: stampedNow(r.updatedAt));
         b.insert(worldEntities, r, onConflict: _sameWorld(r));
       }

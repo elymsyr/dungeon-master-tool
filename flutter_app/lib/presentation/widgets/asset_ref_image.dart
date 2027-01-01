@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../application/services/asset_ref_resolver.dart';
+import '../../application/services/media_seal.dart';
 import '../../domain/value_objects/asset_ref.dart';
 import '../l10n/app_localizations.dart';
 import 'perf/image_cache_size.dart';
+import 'sealed_image.dart';
 
 /// Displays an image from an [AssetRef] — local path or `dmt-asset://` cloud
 /// URI. Cloud refs download + cache on first render; subsequent renders hit
@@ -45,6 +47,7 @@ class _AssetRefImageState extends ConsumerState<AssetRefImage> {
   late Future<File?> _future;
   Timer? _retry;
   int _attempt = 0;
+  bool _sealed = false;
 
   @override
   void initState() {
@@ -74,6 +77,7 @@ class _AssetRefImageState extends ConsumerState<AssetRefImage> {
   Future<File?> _resolve() async {
     final target = widget.ref;
     final file = await ref.read(assetRefResolverProvider).resolve(target);
+    if (file != null) _sealed = MediaSeal.isSealedSync(file);
     if (file == null && target.isContent && mounted && widget.ref == target) {
       _retry?.cancel();
       _retry = Timer(mediaRetryDelay(_attempt++), () async {
@@ -136,13 +140,15 @@ class _AssetRefImageState extends ConsumerState<AssetRefImage> {
             autoW = null;
           }
         }
-        return Image.file(
-          file,
+        return Image(
+          image: ResizeImage.resizeIfNeeded(
+            widget.cacheWidth ?? autoW,
+            widget.cacheHeight ?? autoH,
+            _sealed ? SealedFileImage(file) : FileImage(file),
+          ),
           fit: widget.fit,
           width: widget.width,
           height: widget.height,
-          cacheWidth: widget.cacheWidth ?? autoW,
-          cacheHeight: widget.cacheHeight ?? autoH,
           errorBuilder: (_, _, _) =>
               widget.errorWidget ?? const Icon(Icons.broken_image_outlined),
         );

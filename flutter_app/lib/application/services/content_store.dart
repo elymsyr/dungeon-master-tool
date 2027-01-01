@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/config/app_paths.dart';
+import 'media_seal.dart';
 
 /// Unified content-addressed binary store.
 ///
@@ -46,6 +47,11 @@ class ContentStore {
   Future<File?> read(String sha, {bool touch = true}) async {
     final bin = binFor(sha);
     if (await bin.exists()) {
+      // Başka cihazın anahtarıyla mühürlü dosya açılamaz: at, yeniden insin.
+      if (!await MediaSeal.canOpen(bin)) {
+        await delete(sha);
+        return null;
+      }
       if (touch) {
         // best-effort — meta yoksa sessizce geç
         unawaited(_touch(sha));
@@ -93,8 +99,9 @@ class ContentStore {
   Future<File> write(
     String sha,
     Uint8List bytes,
-    ContentMetadata metadata,
-  ) async {
+    ContentMetadata metadata, {
+    MediaSeal? seal,
+  }) async {
     final actual = sha256.convert(bytes).toString();
     if (actual != sha.toLowerCase()) {
       throw ContentStoreException(
@@ -105,7 +112,9 @@ class ContentStore {
     final bin = binFor(sha);
     await bin.parent.create(recursive: true);
     final tmp = File('${bin.path}.tmp');
-    await tmp.writeAsBytes(bytes, flush: true);
+    await tmp.writeAsBytes(
+        seal == null ? bytes : await seal.seal(bytes),
+        flush: true);
     if (await bin.exists()) {
       // Atomic replace — Dart File.rename hedef varsa overwrite eder.
     }

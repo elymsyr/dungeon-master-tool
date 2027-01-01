@@ -39,6 +39,8 @@ import '../../../application/services/cloud_pull_service.dart'
     show CloudPackage, CloudPullResult;
 import '../../../core/utils/error_format.dart';
 import '../../widgets/dispose_on_unmount.dart';
+import '../../../application/providers/joined_world_provider.dart';
+import '../../../application/services/joined_world.dart';
 
 class PackagesTab extends ConsumerStatefulWidget {
   const PackagesTab({super.key});
@@ -97,6 +99,9 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
 
   @override
   Widget build(BuildContext context) {
+    final selectedShared =
+        (ref.watch(sharedToMePackagesProvider).valueOrNull ?? const <String>{})
+            .contains(_selectedPackage?.name);
     final palette = Theme.of(context).extension<DmToolColors>()!;
     final l10n = L10n.of(context)!;
     final packageList = ref.watch(packageListProvider);
@@ -322,14 +327,17 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
                   ),
                   const SizedBox(width: 8),
                   CompactableButton(
-                    onPressed: _selectedIndex >= 0 ? _copyPackage : null,
+                    onPressed: _selectedIndex >= 0 && !selectedShared
+                        ? _copyPackage
+                        : null,
                     icon: const Icon(Icons.content_copy, size: 18),
                     label: L10n.of(context)!.charCopyToWorldAction,
                   ),
                   const SizedBox(width: 8),
                   ContentArchiveMenu(
                     type: ContentItemType.package,
-                    selectedName: _selectedPackage?.name,
+                    selectedName:
+                        selectedShared ? null : _selectedPackage?.name,
                   ),
                   const SizedBox(width: 8),
                   CompactableButton(
@@ -736,6 +744,9 @@ Future<void> showPackageSettingsDialog(
     return;
   }
 
+  final shared = (await sharedToMePackageNames(ref.read(appDatabaseProvider)))
+      .contains(packageName);
+
   // Fetch local updatedAt from the DB row for SaveInfoSection.
   final packageRow =
       await ref.read(appDatabaseProvider).packagesDao.getByName(packageName);
@@ -809,7 +820,8 @@ Future<void> showPackageSettingsDialog(
             // K6: a free template never goes to the marketplace.
             if (schemaMap?['freeRootId'] == null) ...[
               const SizedBox(height: 12),
-              MarketplacePanel(
+              if (!shared)
+                MarketplacePanel(
                 itemType: 'package',
                 localId: packageName,
                 title: packageName,

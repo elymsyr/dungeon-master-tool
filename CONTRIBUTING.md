@@ -17,7 +17,7 @@ Please read [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) before participating.
 - Flutter 3.41+ (stable channel)
 - Dart 3.11+
 - Git
-- For Linux builds: `clang`, `cmake`, `ninja-build`, `libgtk-3-dev`, `pkg-config`, `libglib2.0-dev`, `lld`, `libstdc++-12-dev`, `libasound2-dev`
+- For Linux builds: `clang`, `cmake`, `ninja-build`, `libgtk-3-dev`, `pkg-config`, `libglib2.0-dev`, `lld`, `libstdc++-12-dev`, `libasound2-dev`, `libsecret-1-dev`
 - For Android builds: Android Studio or Android SDK with Java 17
 
 ### Setup
