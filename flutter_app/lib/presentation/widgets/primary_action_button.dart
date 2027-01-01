@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// The main button of a hub action row. When the row leaves it little room it
-/// drops the icon and breaks the label between words, not inside them.
+/// shrinks its content and breaks the label between words, not inside them.
 class PrimaryActionButton extends StatelessWidget {
   const PrimaryActionButton({
     super.key,
@@ -31,10 +31,17 @@ class PrimaryActionButton extends StatelessWidget {
             ),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(
-                label.replaceFirst(' ', '\n'),
-                textAlign: TextAlign.center,
-                maxLines: 2,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 16),
+                  const SizedBox(width: 4),
+                  Text(
+                    label.replaceFirst(' ', '\n'),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                  ),
+                ],
               ),
             ),
           );
