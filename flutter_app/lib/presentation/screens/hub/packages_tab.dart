@@ -38,6 +38,7 @@ import '../../../application/services/cloud_pull_service.dart'
     show CloudPackage, CloudPullResult;
 import '../../../core/utils/error_format.dart';
 import '../../widgets/dispose_on_unmount.dart';
+import '../../widgets/primary_action_button.dart';
 
 class PackagesTab extends ConsumerStatefulWidget {
   const PackagesTab({super.key});
@@ -295,7 +296,7 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
               Row(
                 children: [
                   Expanded(
-                    child: FilledButton.icon(
+                    child: PrimaryActionButton(
                       onPressed: _selectedIndex >= 0
                           ? () {
                               final packages = _currentFiltered();
@@ -304,8 +305,8 @@ class _PackagesTabState extends ConsumerState<PackagesTab> {
                               }
                             }
                           : null,
-                      icon: const Icon(Icons.folder_open, size: 18),
-                      label: Text(L10n.of(context)!.loadPackage),
+                      icon: Icons.folder_open,
+                      label: L10n.of(context)!.loadPackage,
                     ),
                   ),
                   const SizedBox(width: 8),

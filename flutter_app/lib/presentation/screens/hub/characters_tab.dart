@@ -37,6 +37,7 @@ import '../../../application/providers/cloud_push_provider.dart';
 import '../../../application/services/cloud_pull_service.dart';
 import '../../../data/database/database_provider.dart';
 import '../../widgets/dispose_on_unmount.dart';
+import '../../widgets/primary_action_button.dart';
 
 /// View + manage all characters across worlds. Creation also available here;
 /// per-world creation lives in the campaign Characters sidebar.
@@ -384,12 +385,12 @@ class _CharactersTabState extends ConsumerState<CharactersTab> {
                 return Row(
                   children: [
                     Expanded(
-                      child: FilledButton.icon(
+                      child: PrimaryActionButton(
                         onPressed: selected != null
                             ? () => _openCharacter(selected)
                             : null,
-                        icon: const Icon(Icons.folder_open, size: 18),
-                        label: Text(l10n.charBtnOpen),
+                        icon: Icons.folder_open,
+                        label: l10n.charBtnOpen,
                       ),
                     ),
                     const SizedBox(width: 8),

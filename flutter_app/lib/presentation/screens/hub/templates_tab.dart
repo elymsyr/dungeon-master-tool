@@ -17,6 +17,7 @@ import '../../widgets/metadata_list_tile.dart';
 import '../../l10n/app_localizations.dart';
 import '../templates/template_styles.dart' show TemplatePill;
 import 'world_building_template.dart';
+import '../../widgets/primary_action_button.dart';
 
 /// Templates library, laid out like the Worlds tab: tap selects, double tap
 /// opens; View/Edit · Copy · Transfer · Delete act on the selection
@@ -149,15 +150,12 @@ class _TemplatesTabState extends ConsumerState<TemplatesTab> {
               Row(
                 children: [
                   Expanded(
-                    child: FilledButton.icon(
+                    child: PrimaryActionButton(
                       onPressed: selected == null
                           ? null
                           : () => _view(context, selected),
-                      icon: Icon(
-                        own ? Icons.edit_outlined : Icons.visibility_outlined,
-                        size: 18,
-                      ),
-                      label: Text(own ? l10n.btnEdit : l10n.btnView),
+                      icon: own ? Icons.edit_outlined : Icons.visibility_outlined,
+                      label: own ? l10n.btnEdit : l10n.btnView,
                     ),
                   ),
                   const SizedBox(width: 8),

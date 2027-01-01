@@ -313,10 +313,14 @@ class _HubScreenState extends ConsumerState<HubScreen> {
             const AppIconImage(size: 30),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(l10n.appTitle,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                softWrap: false,
-                overflow: TextOverflow.fade,
+              // Shrinks on narrow phones rather than losing its last letter.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(l10n.appTitle,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  maxLines: 1,
+                ),
               ),
             ),
           ],

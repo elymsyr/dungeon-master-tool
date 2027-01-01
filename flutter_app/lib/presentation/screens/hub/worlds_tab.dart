@@ -47,6 +47,7 @@ import '../../widgets/compactable_button.dart';
 import '../../../core/config/supabase_config.dart';
 import '../../widgets/cloud_only_section.dart';
 import '../../widgets/dispose_on_unmount.dart';
+import '../../widgets/primary_action_button.dart';
 
 class WorldsTab extends ConsumerStatefulWidget {
   const WorldsTab({super.key});
@@ -413,7 +414,7 @@ class _WorldsTabState extends ConsumerState<WorldsTab> {
               Row(
                 children: [
                   Expanded(
-                    child: FilledButton.icon(
+                    child: PrimaryActionButton(
                       onPressed: _selectedIndex >= 0
                           ? () {
                               final campaigns = _currentFiltered();
@@ -421,8 +422,8 @@ class _WorldsTabState extends ConsumerState<WorldsTab> {
                                 _loadCampaign(campaigns[_selectedIndex]);
                             }
                           : null,
-                      icon: const Icon(Icons.folder_open, size: 18),
-                      label: Text(l10n.worldsBtnLoad),
+                      icon: Icons.folder_open,
+                      label: l10n.worldsBtnLoad,
                     ),
                   ),
                   const SizedBox(width: 8),

@@ -760,7 +760,16 @@ class _MainScreenState extends ConsumerState<MainScreen>
       },
       child: Scaffold(
       // --- Toolbar (AppBar) ---
-      appBar: AppBar(
+      // On a phone the five actions use 40 px targets so the name fits.
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(kToolbarHeight),
+        child: Theme(
+          data: Theme.of(context).copyWith(
+            materialTapTargetSize: screen == ScreenType.phone
+                ? MaterialTapTargetSize.shrinkWrap
+                : null,
+          ),
+          child: AppBar(
         titleSpacing: isLandscapePhone || screen == ScreenType.phone ? 0 : 8,
         // The five actions of a phone leave the world name little room.
         leadingWidth: screen == ScreenType.phone ? 44 : null,
@@ -918,6 +927,8 @@ class _MainScreenState extends ConsumerState<MainScreen>
           ],
           const SizedBox(width: 4),
         ],
+      ),
+        ),
       ),
 
       // --- Body: Responsive Layout ---
