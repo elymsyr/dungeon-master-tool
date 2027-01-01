@@ -39,9 +39,7 @@ class InstalledPack {
     final theme = e.kind == SoundpackKind.theme;
     return InstalledPack(
       id: e.id,
-      // Kütüphane paketlerinin katalogdaki "author" alanı bir ad değil, atıf
-      // dosyasına yönlendirme ("See CREDITS.txt …"); yükleyen DMT'dir.
-      author: e.author?.startsWith('See ') ?? false ? 'DMT' : e.author,
+      author: e.author,
       files: [for (final f in e.files) theme ? '${e.id}/$f' : f],
       sizeBytes: e.sizeBytes,
       themeId: theme ? e.id : null,

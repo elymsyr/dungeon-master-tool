@@ -153,6 +153,14 @@ class SoundpackCatalogService {
     }
   }
 
+  /// Ön dinleme için paketin ilk ses dosyası (ad, baytlar); diske yazılmaz.
+  Future<(String, List<int>)> previewBytes(SoundpackCatalogEntry entry) async {
+    final rel = entry.files.firstWhere(
+        (f) => RegExp(r'\.(wav|mp3|ogg|flac)$', caseSensitive: false)
+            .hasMatch(f));
+    return (rel.split('/').last, await _getBytes(Uri.parse('${entry.baseUrl}$rel')));
+  }
+
   // ── HTTP helpers ───────────────────────────────────────────────────────
 
   Future<HttpClientResponse> _get(Uri uri) async {

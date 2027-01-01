@@ -767,7 +767,7 @@
   "charCopyDifferentTemplate": "Farklı şablon — kopyalanamaz",
   "charWorldOrphan": "Dünya atanmamış",
   "soundpadThemes": "Temalar",
-  "soundpadCreateTheme": "Tema Oluştur",
+  "soundpadCreateTheme": "Müzik Ekle",
   "soundpadDeleteThemeTitle": "Temayı Sil",
   "soundpadDeleteThemeBody": "\"{name}\" teması ve tüm ses dosyaları silinsin mi?\n\nBu işlem geri alınamaz.",
   "@soundpadDeleteThemeBody": {
@@ -779,7 +779,6 @@
   },
   "soundpadNoAmbience": "Ortam sesi yok",
   "soundpadNoSfx": "Efekt sesi yok",
-  "soundpadAddSoundDialogTitle": "Ses Adı",
   "soundpadSoundsAdded": "{count} ses eklendi",
   "@soundpadSoundsAdded": {
     "placeholders": {
@@ -1481,7 +1480,11 @@
   "unsharedName": "{name} paylaşımı kaldırıldı",
   "unshareFailed": "Paylaşımı kaldırma başarısız: {error}",
   "couldNotOpen": "{target} açılamadı",
-  "themeBuilderName": "Tema Adı",
+  "themeBuilderAdvanced": "Katmanlar ve durumlar (isteğe bağlı)",
+  "soundpadAddCover": "Kapak görseli ekle",
+  "soundpadSoundDescription": "Açıklama (isteğe bağlı)",
+  "soundpadSoundName": "Ad",
+  "themeBuilderName": "Müzik adı",
   "themeBuilderStates": "Durumlar",
   "themeBuilderAddState": "Durum Ekle",
   "themeBuilderTracks": "Parçalar — {state}",
@@ -2764,7 +2767,6 @@
   "soundpadWorldOnlineHint": "Eklediklerin kendiliğinden yüklenir, oyuncular duyar.",
   "soundpadWorldOfflineHint": "Bu dünya offline, hiçbir şey yüklenmez.",
   "soundpadAddToWorld": "Dünyaya ses ekle",
-  "soundpadMyOwn": "Kendi eklediklerim",
   "soundpadWorldEmpty": "Henüz sesin yok. Soundpad'im sayfasından ekleyebilirsin.",
   "soundpadUploading": "Yükleniyor {done}/{total}",
   "soundpadDownloading": "Sesler indiriliyor {done}/{total} ({mb} MB)",

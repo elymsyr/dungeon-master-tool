@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_soloud/flutter_soloud.dart';
 
 import '../../data/services/soundpack_catalog_service.dart';
 import '../../domain/entities/audio/soundpack_catalog.dart';
@@ -133,3 +136,67 @@ final installedSoundpackIdsProvider = Provider<Set<String>>((ref) {
     ...?library?.sfx.map((s) => s.id),
   };
 });
+
+/// Mağazada çalan ön dinleme; ekran kapanınca durur. Dünyada çalana dokunmaz.
+class SoundPreviewNotifier
+    extends StateNotifier<({String? packId, bool loading})> {
+  SoundPreviewNotifier(this._service) : super(_idle);
+
+  static const _idle = (packId: null, loading: false);
+  final SoundpackCatalogService _service;
+  AudioSource? _source;
+
+  /// Çalıyorsa durdurur, değilse indirip çalar. Olmazsa hatayı döndürür.
+  Future<Object?> toggle(SoundpackCatalogEntry pack) async {
+    final stop = state.packId == pack.id;
+    _release();
+    state = stop ? _idle : (packId: pack.id, loading: true);
+    if (stop) return null;
+    bool current() => mounted && state.packId == pack.id;
+    try {
+      final (name, bytes) = await _service.previewBytes(pack);
+      if (!current()) return null;
+      final source = await SoLoud.instance
+          .loadMem('preview_${pack.id}_$name', Uint8List.fromList(bytes));
+      if (!current()) {
+        SoLoud.instance.disposeSource(source);
+        return null;
+      }
+      _source = source;
+      source.allInstancesFinished.first.then((_) {
+        if (mounted && _source == source) {
+          _release();
+          state = _idle;
+        }
+      });
+      await SoLoud.instance.play(source);
+      state = (packId: pack.id, loading: false);
+      return null;
+    } catch (e) {
+      if (!current()) return null;
+      _release();
+      state = _idle;
+      return e;
+    }
+  }
+
+  void _release() {
+    final source = _source;
+    _source = null;
+    if (source == null) return;
+    try {
+      SoLoud.instance.disposeSource(source); // çalan sesi de durdurur
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _release();
+    super.dispose();
+  }
+}
+
+final soundPreviewProvider = StateNotifierProvider.autoDispose<
+    SoundPreviewNotifier, ({String? packId, bool loading})>(
+  (ref) => SoundPreviewNotifier(ref.watch(soundpackCatalogServiceProvider)),
+);

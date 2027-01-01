@@ -816,7 +816,7 @@
   "charCopyDifferentTemplate": "Different template — copy unavailable",
   "charWorldOrphan": "No world assigned",
   "soundpadThemes": "Themes",
-  "soundpadCreateTheme": "Create Theme",
+  "soundpadCreateTheme": "Add Music",
   "soundpadDeleteThemeTitle": "Delete Theme",
   "soundpadDeleteThemeBody": "Delete theme \"{name}\" and all its audio files?\n\nThis cannot be undone.",
   "@soundpadDeleteThemeBody": {
@@ -828,7 +828,6 @@
   },
   "soundpadNoAmbience": "No ambience sounds",
   "soundpadNoSfx": "No SFX sounds",
-  "soundpadAddSoundDialogTitle": "Sound Name",
   "soundpadSoundsAdded": "{count} sound(s) added",
   "@soundpadSoundsAdded": {
     "placeholders": {
@@ -1705,7 +1704,11 @@
       }
     }
   },
-  "themeBuilderName": "Theme Name",
+  "themeBuilderAdvanced": "Layers and states (optional)",
+  "soundpadAddCover": "Add cover image",
+  "soundpadSoundDescription": "Description (optional)",
+  "soundpadSoundName": "Name",
+  "themeBuilderName": "Music name",
   "themeBuilderStates": "States",
   "themeBuilderAddState": "Add State",
   "themeBuilderTracks": "Tracks — {state}",
@@ -4246,7 +4249,6 @@
   "soundpadWorldOnlineHint": "Added sounds upload by themselves and players hear them.",
   "soundpadWorldOfflineHint": "This world is offline, so nothing is uploaded.",
   "soundpadAddToWorld": "Add sounds to this world",
-  "soundpadMyOwn": "My own sounds",
   "soundpadWorldEmpty": "You have no sounds yet. Add them under My Soundpad.",
   "soundpadUploading": "Uploading {done}/{total}",
   "@soundpadUploading": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},

@@ -767,7 +767,7 @@
   "charCopyDifferentTemplate": "Andere Vorlage — Kopie nicht möglich",
   "charWorldOrphan": "Keine Welt zugewiesen",
   "soundpadThemes": "Themen",
-  "soundpadCreateTheme": "Thema erstellen",
+  "soundpadCreateTheme": "Musik hinzufügen",
   "soundpadDeleteThemeTitle": "Thema löschen",
   "soundpadDeleteThemeBody": "Thema \"{name}\" und alle zugehörigen Audiodateien löschen?\n\nDies kann nicht rückgängig gemacht werden.",
   "@soundpadDeleteThemeBody": {
@@ -779,7 +779,6 @@
   },
   "soundpadNoAmbience": "Keine Ambiente-Sounds",
   "soundpadNoSfx": "Keine SFX-Sounds",
-  "soundpadAddSoundDialogTitle": "Soundname",
   "soundpadSoundsAdded": "{count} Sound(s) hinzugefügt",
   "@soundpadSoundsAdded": {
     "placeholders": {
@@ -1481,7 +1480,11 @@
   "unsharedName": "Freigabe von {name} aufgehoben",
   "unshareFailed": "Aufheben der Freigabe fehlgeschlagen: {error}",
   "couldNotOpen": "{target} konnte nicht geöffnet werden",
-  "themeBuilderName": "Themenname",
+  "themeBuilderAdvanced": "Ebenen und Zustände (optional)",
+  "soundpadAddCover": "Titelbild hinzufügen",
+  "soundpadSoundDescription": "Beschreibung (optional)",
+  "soundpadSoundName": "Name",
+  "themeBuilderName": "Name der Musik",
   "themeBuilderStates": "Zustände",
   "themeBuilderAddState": "Zustand hinzufügen",
   "themeBuilderTracks": "Tracks — {state}",
@@ -2764,7 +2767,6 @@
   "soundpadWorldOnlineHint": "Hinzugefügte Klänge werden automatisch hochgeladen, die Spieler hören sie.",
   "soundpadWorldOfflineHint": "Diese Welt ist offline, es wird nichts hochgeladen.",
   "soundpadAddToWorld": "Klänge zur Welt hinzufügen",
-  "soundpadMyOwn": "Eigene Klänge",
   "soundpadWorldEmpty": "Noch keine Klänge. Füge sie unter Mein Soundpad hinzu.",
   "soundpadUploading": "Wird hochgeladen {done}/{total}",
   "soundpadDownloading": "Sounds werden geladen {done}/{total} ({mb} MB)",

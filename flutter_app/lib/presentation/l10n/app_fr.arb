@@ -767,7 +767,7 @@
   "charCopyDifferentTemplate": "Modèle différent — copie indisponible",
   "charWorldOrphan": "Aucun monde assigné",
   "soundpadThemes": "Thèmes",
-  "soundpadCreateTheme": "Créer un thème",
+  "soundpadCreateTheme": "Ajouter une musique",
   "soundpadDeleteThemeTitle": "Supprimer le thème",
   "soundpadDeleteThemeBody": "Supprimer le thème \"{name}\" et tous ses fichiers audio ?\n\nCette action est irréversible.",
   "@soundpadDeleteThemeBody": {
@@ -779,7 +779,6 @@
   },
   "soundpadNoAmbience": "Aucun son d'ambiance",
   "soundpadNoSfx": "Aucun son SFX",
-  "soundpadAddSoundDialogTitle": "Nom du son",
   "soundpadSoundsAdded": "{count} son(s) ajouté(s)",
   "@soundpadSoundsAdded": {
     "placeholders": {
@@ -1481,7 +1480,11 @@
   "unsharedName": "{name} n'est plus partagé",
   "unshareFailed": "Échec de l'arrêt du partage : {error}",
   "couldNotOpen": "Impossible d'ouvrir {target}",
-  "themeBuilderName": "Nom du thème",
+  "themeBuilderAdvanced": "Couches et états (facultatif)",
+  "soundpadAddCover": "Ajouter une image de couverture",
+  "soundpadSoundDescription": "Description (facultative)",
+  "soundpadSoundName": "Nom",
+  "themeBuilderName": "Nom de la musique",
   "themeBuilderStates": "États",
   "themeBuilderAddState": "Ajouter un état",
   "themeBuilderTracks": "Pistes — {state}",
@@ -2764,7 +2767,6 @@
   "soundpadWorldOnlineHint": "Les sons ajoutés sont envoyés automatiquement et les joueurs les entendent.",
   "soundpadWorldOfflineHint": "Ce monde est hors ligne, rien n’est envoyé.",
   "soundpadAddToWorld": "Ajouter des sons au monde",
-  "soundpadMyOwn": "Mes propres sons",
   "soundpadWorldEmpty": "Aucun son pour l'instant. Ajoutez-en dans Mon Soundpad.",
   "soundpadUploading": "Envoi {done}/{total}",
   "soundpadDownloading": "Téléchargement des sons {done}/{total} ({mb} Mo)",

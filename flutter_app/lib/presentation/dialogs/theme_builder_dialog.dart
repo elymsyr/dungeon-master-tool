@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 
 import '../theme/dm_tool_colors.dart';
 import '../l10n/app_localizations.dart';
+import 'sound_details_fields.dart';
 
-/// Theme oluşturma dialog'u — PyQt ThemeBuilderDialog portu.
-/// Sol: state listesi + ekle/sil, Sağ: seçili state'in track dosya seçicileri.
+/// Müzik (tema) oluşturma: ad + dosya yeter; açıklama, kapak, katmanlar ve
+/// durumlar isteğe bağlı. Ortada pencere, içerik kayar.
 class ThemeBuilderDialog extends StatefulWidget {
   final DmToolColors palette;
 
@@ -28,29 +29,37 @@ class ThemeBuilderResult {
   final String id;
   final Map<String, Map<String, String>> stateMap; // {stateName: {trackKey: filePath}}
 
-  ThemeBuilderResult({required this.name, required this.id, required this.stateMap});
+  final String description;
+  final String? coverPath;
+
+  ThemeBuilderResult({
+    required this.name,
+    required this.id,
+    required this.stateMap,
+    this.description = '',
+    this.coverPath,
+  });
 }
 
 class _ThemeBuilderDialogState extends State<ThemeBuilderDialog> {
   final _nameController = TextEditingController();
-  final _idController = TextEditingController();
-  bool _autoId = true;
+  final _descriptionController = TextEditingController();
+  String? _cover;
 
   // States: ordered list of state names
   final List<String> _states = ['normal'];
   int _selectedStateIndex = 0;
+  bool _advanced = false;
 
   // Track files: {stateName: {trackKey: filePath}}
   final Map<String, Map<String, String>> _trackFiles = {
     'normal': {},
   };
 
-  static const _trackKeys = ['base', 'level1', 'level2', 'level3'];
-
   @override
   void dispose() {
     _nameController.dispose();
-    _idController.dispose();
+    _descriptionController.dispose();
     super.dispose();
   }
 
@@ -61,192 +70,151 @@ class _ThemeBuilderDialogState extends State<ThemeBuilderDialog> {
         .replaceAll(RegExp(r'^_+|_+$'), '');
   }
 
-  @override
-  Widget build(BuildContext context) {
+  /// Bir katmanın dosyası: satırın tamamı seçiciyi açar.
+  Widget _track(String trackKey, String label) {
     final palette = widget.palette;
-
-    return AlertDialog(
-      title: Text(L10n.of(context)!.soundpadCreateTheme),
-      content: SizedBox(
-        width: 700,
-        height: 480,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final l10n = L10n.of(context)!;
+    final path = _trackFiles[_states[_selectedStateIndex]]?[trackKey] ?? '';
+    final fileName = path.split(RegExp(r'[/\\]')).last;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: OutlinedButton(
+        onPressed: () => _pickFile(trackKey),
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+          shape: RoundedRectangleBorder(borderRadius: palette.br),
+          side: BorderSide(color: palette.sidebarDivider),
+        ),
+        child: Row(
           children: [
-            // Name + ID
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _nameController,
-                    decoration: InputDecoration(
-                      labelText: L10n.of(context)!.themeBuilderName,
-                      isDense: true,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
-                    ),
-                    onChanged: (v) {
-                      if (_autoId) _idController.text = _slugify(v);
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                SizedBox(
-                  width: 200,
-                  child: TextField(
-                    controller: _idController,
-                    decoration: InputDecoration(
-                      labelText: 'ID',
-                      isDense: true,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
-                    ),
-                    onChanged: (_) => _autoId = false,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // States + Tracks
+            Icon(path.isEmpty ? Icons.upload_file : Icons.audiotrack,
+                size: 20, color: palette.featureCardAccent),
+            const SizedBox(width: 12),
             Expanded(
-              child: Row(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Left: State list
-                  SizedBox(
-                    width: 180,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(L10n.of(context)!.themeBuilderStates, style: TextStyle(fontWeight: FontWeight.w600, color: palette.tabActiveText)),
-                        const SizedBox(height: 8),
-                        Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              border: Border.all(color: palette.sidebarDivider),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: ListView.builder(
-                              itemCount: _states.length,
-                              itemBuilder: (_, i) {
-                                final isSelected = i == _selectedStateIndex;
-                                return ListTile(
-                                  dense: true,
-                                  selected: isSelected,
-                                  selectedTileColor: palette.featureCardAccent.withValues(alpha: 0.15),
-                                  title: Text(
-                                    _states[i],
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: isSelected ? palette.featureCardAccent : palette.tabActiveText,
-                                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                                    ),
-                                  ),
-                                  trailing: _states.length > 1
-                                      ? IconButton(
-                                          icon: Icon(Icons.close, size: 16, color: palette.tokenBorderHostile),
-                                          onPressed: () => _removeState(i),
-                                        )
-                                      : null,
-                                  onTap: () => setState(() => _selectedStateIndex = i),
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton.icon(
-                            onPressed: _addState,
-                            icon: const Icon(Icons.add, size: 16),
-                            label: Text(L10n.of(context)!.themeBuilderAddState, style: const TextStyle(fontSize: 12)),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  // Right: Track file pickers
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          L10n.of(context)!.themeBuilderTracks(_states[_selectedStateIndex]),
-                          style: TextStyle(fontWeight: FontWeight.w600, color: palette.tabActiveText),
-                        ),
-                        const SizedBox(height: 8),
-                        Expanded(
-                          child: ListView(
-                            children: _trackKeys.map((trackKey) {
-                              final stateName = _states[_selectedStateIndex];
-                              final filePath = _trackFiles[stateName]?[trackKey] ?? '';
-                              final fileName = filePath.isEmpty ? '' : filePath.split('/').last.split('\\').last;
-
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 56,
-                                      child: Text(
-                                        trackKey,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: trackKey == 'base' ? palette.featureCardAccent : palette.tabText,
-                                        ),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                                        decoration: BoxDecoration(
-                                          border: Border.all(color: palette.sidebarDivider),
-                                          borderRadius: BorderRadius.circular(4),
-                                          color: palette.tabBg,
-                                        ),
-                                        child: Text(
-                                          fileName.isEmpty ? '—' : fileName,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: fileName.isEmpty ? palette.tabText.withValues(alpha: 0.4) : palette.tabActiveText,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    IconButton(
-                                      icon: Icon(Icons.folder_open, size: 18, color: palette.featureCardAccent),
-                                      tooltip: L10n.of(context)!.btnBrowse,
-                                      onPressed: () => _pickFile(trackKey),
-                                    ),
-                                    if (filePath.isNotEmpty)
-                                      IconButton(
-                                        icon: Icon(Icons.clear, size: 18, color: palette.tokenBorderHostile),
-                                        tooltip: L10n.of(context)!.marketplaceFilterClear,
-                                        onPressed: () => _clearFile(trackKey),
-                                      ),
-                                  ],
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  Text(label,
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: palette.tabActiveText)),
+                  if (path.isNotEmpty)
+                    Text(fileName,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 11,
+                            color: palette.sidebarLabelSecondary)),
                 ],
               ),
             ),
+            if (path.isEmpty)
+              const SizedBox(width: 32, height: 32)
+            else
+              IconButton(
+                icon: const Icon(Icons.clear, size: 16),
+                tooltip: l10n.btnRemove,
+                padding: EdgeInsets.zero,
+                visualDensity: VisualDensity.compact,
+                constraints:
+                    const BoxConstraints(minWidth: 32, minHeight: 32),
+                style: const ButtonStyle(
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                onPressed: () => _clearFile(trackKey),
+              ),
           ],
         ),
       ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = widget.palette;
+    final l10n = L10n.of(context)!;
+    final body = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 4),
+        TextField(
+          controller: _nameController,
+          decoration: InputDecoration(
+            labelText: l10n.themeBuilderName,
+            border: OutlineInputBorder(borderRadius: palette.br),
+          ),
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 12),
+        // Ana ses: ilk durumun temel katmanı. Gelişmiş kısım kapalıyken
+        // seçili durum hep o.
+        if (!_advanced) _track('base', l10n.soundpadSelectAudio),
+        TextField(
+          controller: _descriptionController,
+          maxLines: 2,
+          decoration: InputDecoration(
+            labelText: l10n.soundpadSoundDescription,
+            border: OutlineInputBorder(borderRadius: palette.br),
+          ),
+        ),
+        const SizedBox(height: 12),
+        CoverPickField(
+            path: _cover, onChanged: (v) => setState(() => _cover = v)),
+        const SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => setState(() {
+              _advanced = !_advanced;
+              _selectedStateIndex = 0;
+            }),
+            icon: Icon(_advanced ? Icons.expand_less : Icons.expand_more,
+                size: 18),
+            label: Text(l10n.themeBuilderAdvanced),
+          ),
+        ),
+        if (_advanced) ...[
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (var i = 0; i < _states.length; i++)
+                InputChip(
+                  label: Text(_states[i]),
+                  selected: i == _selectedStateIndex,
+                  onSelected: (_) => setState(() => _selectedStateIndex = i),
+                  onDeleted:
+                      _states.length > 1 ? () => _removeState(i) : null,
+                ),
+              ActionChip(
+                avatar: const Icon(Icons.add, size: 16),
+                label: Text(l10n.themeBuilderAddState),
+                onPressed: _addState,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _track('base', l10n.soundpadIntensityBase),
+          _track('level1', l10n.soundpadIntensityLow),
+          _track('level2', l10n.soundpadIntensityMedium),
+          _track('level3', l10n.soundpadIntensityHigh),
+        ],
+      ],
+    );
+    return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      title: Text(l10n.soundpadCreateTheme),
+      content: SizedBox(
+        width: 400,
+        child: SingleChildScrollView(child: body),
+      ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(L10n.of(context)!.btnCancel)),
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.btnCancel)),
         FilledButton(
           onPressed: _canCreate ? _onCreate : null,
-          child: Text(L10n.of(context)!.btnCreate),
+          child: Text(l10n.btnCreate),
         ),
       ],
     );
@@ -254,7 +222,6 @@ class _ThemeBuilderDialogState extends State<ThemeBuilderDialog> {
 
   bool get _canCreate {
     if (_nameController.text.trim().isEmpty) return false;
-    if (_idController.text.trim().isEmpty) return false;
     // En az bir state'de en az base track olmalı
     return _trackFiles.values.any((tracks) => tracks['base']?.isNotEmpty == true);
   }
@@ -335,8 +302,12 @@ class _ThemeBuilderDialogState extends State<ThemeBuilderDialog> {
       context,
       ThemeBuilderResult(
         name: _nameController.text.trim(),
-        id: _idController.text.trim(),
+        // Ad Latin dışı olabilir, aynı ad iki kez verilebilir: id benzersiz.
+        id: 'theme_'
+            '${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}',
         stateMap: filteredMap,
+        description: _descriptionController.text.trim(),
+        coverPath: _cover,
       ),
     );
   }

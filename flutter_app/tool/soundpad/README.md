@@ -3,7 +3,7 @@
 Sources and licences of every shipped file: [`assets/soundpad/LICENSES.md`](../../../assets/soundpad/LICENSES.md).
 
 Run from the repository root (`pip install numpy scipy soundfile mido`; the
-music also needs `fluidsynth` and `fluid-soundfont-gm`):
+music also needs `fluidsynth` and `musescore-general-soundfont`):
 
 ```bash
 python flutter_app/tool/soundpad/compose_music.py assets/soundpad

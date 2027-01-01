@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/config/app_paths.dart';
+import '../../data/services/soundpad_meta.dart';
 import '../../data/services/soundpad_engine.dart';
 import '../../data/services/soundpad_loader.dart';
 import '../../domain/entities/audio/audio_models.dart';
@@ -29,6 +30,10 @@ final soundpadLibraryProvider = FutureProvider<SoundpadLibrary>((ref) {
 
 /// Soundpad kök dizinindeki tüm dosyaların toplam boyutu (byte).
 /// Settings tab'da "kullanılan storage" göstergesini beslemek için.
+/// Kullanıcının kendi seslerine verdiği açıklama ve kapaklar.
+final soundMetaProvider = FutureProvider<Map<String, SoundMeta>>((ref) =>
+    SoundpadMetaStore.load(ref.watch(soundpadRootProvider)));
+
 final soundpadTotalSizeProvider = FutureProvider<int>((ref) async {
   final root = ref.watch(soundpadRootProvider);
   final dir = Directory(root);
