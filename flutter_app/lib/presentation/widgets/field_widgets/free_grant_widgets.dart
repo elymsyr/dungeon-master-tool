@@ -18,6 +18,7 @@ import '../../theme/markdown_theme.dart';
 import '../srd_text.dart';
 import 'entity_link.dart';
 import 'field_widget_factory.dart' show FieldWidgetFactory;
+import 'field_card.dart';
 
 /// Card widgets of the free level system (docs/free-template/DESIGN.md
 /// §8.4 Level table, §8.5 Grants): each card fills in what it grants. The
@@ -46,7 +47,7 @@ class GrantHolderFieldWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = grantItemsOf(value);
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -227,7 +228,7 @@ class LevelTableFieldWidget extends StatelessWidget {
       );
     }
 
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(12),

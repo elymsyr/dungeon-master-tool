@@ -54,15 +54,20 @@ const kDiceFabRowHeight = 72.0;
 /// dice menu above itself over a lightly dimmed screen; the dice are thrown on
 /// that same dim and a tap after they land closes it.
 class DiceFab extends ConsumerWidget {
-  const DiceFab({super.key});
+  const DiceFab({super.key, this.builder});
+
+  /// Draws another button in its place; the menu still opens over it.
+  final Widget Function(VoidCallback onPressed)? builder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final look = resolveDiceLook(ref.watch(uiStateProvider.select((s) => s.diceTheme)), ref.watch(themeProvider));
+    void open() => _open(context, look, ref.read(diceLoggerProvider));
+    if (builder != null) return builder!(open);
     return StackFab(
       heroTag: 'dice_fab',
       tooltip: L10n.of(context)!.diceRollerTooltip,
-      onPressed: () => _open(context, look, ref.read(diceLoggerProvider)),
+      onPressed: open,
       child: const Icon(Icons.casino),
     );
   }

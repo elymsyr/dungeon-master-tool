@@ -44,6 +44,9 @@ import '../../l10n/app_localizations.dart';
 import '../srd_text.dart';
 import '../../utils/external_link.dart';
 import '../dispose_on_unmount.dart';
+import 'field_card.dart';
+import '../styled/card_page.dart';
+import '../styled/kit.dart';
 
 /// Resolve a relation field value to an entity UUID. Handles three formats
 /// stored in `fields`:
@@ -70,7 +73,7 @@ String resolveRelationId(dynamic value, Map<String, Entity>? entities) {
 /// widget skips the inline description for these — the name plus the
 /// `· Class`/`· Background` subtitle already identifies them, and the full text
 /// belongs on the entity's own card, not crammed under the character's field.
-const Set<String> _noInlineDescCats = {
+const Set<String> noInlineDescCats = {
   'class',
   'subclass',
   'species',
@@ -635,6 +638,12 @@ class _LabeledFieldRow extends StatelessWidget {
   }
 }
 
+/// Long text in read mode; the Rulebook and the Gallery set it larger.
+TextStyle _readingStyle(DmToolColors? p, Color ink) =>
+    p == null || !p.isStyled
+    ? TextStyle(fontSize: 13, color: ink)
+    : TextStyle(fontSize: p.isBook ? 17 : 15, height: 1.42, color: ink);
+
 TextStyle _fieldValueStyle(BuildContext context) {
   final palette = Theme.of(context).extension<DmToolColors>();
   return TextStyle(
@@ -930,6 +939,7 @@ class _TextAreaFieldWidgetState extends ConsumerState<_TextAreaFieldWidget> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (widget.schema.label.isNotEmpty)
           Text(
             widget.schema.label,
             style: TextStyle(
@@ -944,7 +954,9 @@ class _TextAreaFieldWidgetState extends ConsumerState<_TextAreaFieldWidget> {
             controller: _controller,
             readOnly: widget.readOnly,
             maxLines: widget.readOnly ? null : 4,
-            textStyle: TextStyle(fontSize: 13, color: inkColor),
+            textStyle: widget.readOnly
+                ? _readingStyle(palette, inkColor)
+                : TextStyle(fontSize: 13, color: inkColor),
             decoration: InputDecoration(
               hintText: L10n.of(context)!.markdownMentionHintShort,
               hintStyle: TextStyle(
@@ -1026,6 +1038,7 @@ class _MarkdownFieldWidgetState extends ConsumerState<_MarkdownFieldWidget> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (widget.schema.label.isNotEmpty) ...[
             Text(
               widget.schema.label,
               style: TextStyle(
@@ -1035,10 +1048,11 @@ class _MarkdownFieldWidgetState extends ConsumerState<_MarkdownFieldWidget> {
               ),
             ),
             const SizedBox(height: 4),
+            ],
             MarkdownTextArea(
               controller: _controller,
               readOnly: true,
-              textStyle: TextStyle(fontSize: 13, color: inkColor),
+              textStyle: _readingStyle(palette, inkColor),
             ),
           ],
         ),
@@ -1659,8 +1673,18 @@ class _StatBlockFieldWidgetState extends State<_StatBlockFieldWidget> {
   @override
   Widget build(BuildContext context) {
     final stats = _stats;
+    if (widget.readOnly && paletteOf(context).isStyled) {
+      return StyledAbilities([
+        for (final key in _keys)
+          (
+            srdText(context, 'ability', key),
+            int.tryParse('${stats[key] ?? 10}') ?? 10,
+            abilityModifier(int.tryParse('${stats[key] ?? 10}') ?? 10),
+          ),
+      ]);
+    }
 
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -1675,7 +1699,7 @@ class _StatBlockFieldWidgetState extends State<_StatBlockFieldWidget> {
             Row(
               children: _keys.map((key) {
                 final val = stats[key] ?? 10;
-                final mod = ((val is int ? val : 10) - 10) ~/ 2;
+                final mod = abilityModifier(val is int ? val : 10);
                 final modStr = mod >= 0 ? '+$mod' : '$mod';
 
                 return Expanded(
@@ -1877,7 +1901,7 @@ class _CombatStatsFieldWidgetState extends State<_CombatStatsFieldWidget> {
     final gridFields = fields.where((f) => f.$3 != 'textarea').toList();
     final textareaFields = fields.where((f) => f.$3 == 'textarea').toList();
 
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -2073,7 +2097,7 @@ class _GenericListFieldWidgetState extends State<_GenericListFieldWidget> {
     final items = _items;
     final typeName = widget.schema.fieldType.name;
 
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -2241,7 +2265,7 @@ class _MarkdownListFieldWidgetState extends State<_MarkdownListFieldWidget> {
   Widget build(BuildContext context) {
     final items = _items;
 
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -2390,7 +2414,7 @@ class _ReferenceListFieldWidgetState extends State<_ReferenceListFieldWidget> {
     final noDesc =
         ref != null && isFreeTemplate(ref!.read(worldSchemaProvider))
         ? const <String>{}
-        : _noInlineDescCats;
+        : noInlineDescCats;
 
     // Read-only mode collapses identical rows into a single entry with an
     // "(×N)" suffix. Edit mode keeps each row separate so the close/equip
@@ -2420,7 +2444,37 @@ class _ReferenceListFieldWidgetState extends State<_ReferenceListFieldWidget> {
       ];
     }
 
-    return Card(
+    if (readOnly && !showEquip && paletteOf(context).isStyled) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (schema.label.isNotEmpty) StyledSection(schema.label),
+          StyledRefList([
+            for (final d in displayEntries)
+              if (entities?[d.item['id']?.toString() ?? ''] case final e?)
+                (
+                  id: e.id,
+                  name: d.count > 1
+                      ? '${srdName(context, e)} (×${d.count})'
+                      : srdName(context, e),
+                  note: widget.captions?[e.id] ?? _relationSubtitle(e),
+                  text: noDesc.contains(e.categorySlug) ? '' : e.description,
+                  onTap: ref == null
+                      ? null
+                      : () => _navigateToEntity(context, ref!, e.id, panelId),
+                  onLongPress: entityPreviewHandler(
+                    context,
+                    ref,
+                    e.id,
+                    entities,
+                  ),
+                ),
+          ]),
+        ],
+      );
+    }
+
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -3311,7 +3365,7 @@ class _LevelTableFieldWidget extends StatelessWidget {
     final rows = _rows;
     final palette = Theme.of(context).extension<DmToolColors>()!;
 
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(10),
@@ -3497,7 +3551,7 @@ class _LevelTextTableFieldWidget extends StatelessWidget {
     final rows = _rows;
     final palette = Theme.of(context).extension<DmToolColors>()!;
 
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(10),
@@ -4484,7 +4538,44 @@ class _ProficiencyTableFieldWidget extends ConsumerWidget {
     // save_bonuses / saving_throws: the rest are skills.
     final isSave = schema.fieldKey.startsWith('sav');
 
-    return Card(
+    if (readOnly && paletteOf(context).isStyled) {
+      return _StyledChecks(
+        label: schema.label,
+        rows: [
+          for (final row in rows)
+            () {
+              final name = row['name']?.toString() ?? '';
+              final proficient = row['proficient'] == true;
+              final expertise = row['expertise'] == true;
+              final misc = int.tryParse(row['misc']?.toString() ?? '') ?? 0;
+              final score = _abilityScore(row['ability']?.toString() ?? '');
+              final total =
+                  (score == null ? 0 : abilityModifier(score)) +
+                  (proficient ? pb : 0) +
+                  (expertise ? pb : 0) +
+                  misc;
+              return (
+                name: srdText(context, isSave ? 'ability' : 'skill', name),
+                total: score == null ? null : total,
+                own: proficient || expertise || misc != 0,
+                roll: score == null
+                    ? null
+                    : () => rollDice(
+                        context,
+                        ref,
+                        const {'d20': 1},
+                        modifier: total,
+                        label: name,
+                        kind: isSave ? DiceRollKind.save : DiceRollKind.skill,
+                        character: entityName,
+                      ),
+              );
+            }(),
+        ],
+      );
+    }
+
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -4659,6 +4750,113 @@ class _ProficiencyTableFieldWidget extends ConsumerWidget {
                 );
               }),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Saves or skills as a printed stat block has them: the trained ones on one
+/// line, the rest behind "all". Tapping one rolls it.
+class _StyledChecks extends StatefulWidget {
+  const _StyledChecks({required this.label, required this.rows});
+  final String label;
+  final List<({String name, int? total, bool own, VoidCallback? roll})> rows;
+
+  @override
+  State<_StyledChecks> createState() => _StyledChecksState();
+}
+
+class _StyledChecksState extends State<_StyledChecks> {
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = paletteOf(context);
+    final own = widget.rows.where((r) => r.own).toList();
+    final shown = _all ? widget.rows : own;
+    final more = own.length < widget.rows.length;
+    final body = Wrap(
+      spacing: p.isBook ? 12 : 6,
+      runSpacing: p.isBook ? 0 : 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          widget.label,
+          style: TextStyle(
+            fontFamily: p.headingFont,
+            fontSize: p.isBook ? 17 : 12.5,
+            fontWeight: FontWeight.bold,
+            color: p.isBook ? p.tabActiveText : p.accentInk,
+          ),
+        ),
+        for (final r in shown) _check(p, r),
+        if (more)
+          InkWell(
+            onTap: () => setState(() => _all = !_all),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+              child: _all
+                  ? Icon(Icons.expand_less, size: 18, color: p.accentInk)
+                  : Text(
+                      L10n.of(context)!.cardShowAll,
+                      style: TextStyle(
+                        fontFamily: p.uiFont,
+                        fontSize: p.isBook ? 15 : 12.5,
+                        fontWeight: FontWeight.bold,
+                        color: p.accentInk,
+                      ),
+                    ),
+            ),
+          ),
+      ],
+    );
+    return p.isBook
+        ? body
+        : Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 9, 12, 9),
+            decoration: BoxDecoration(
+              color: p.featureCardBg,
+              borderRadius: p.r(12),
+            ),
+            child: body,
+          );
+  }
+
+  Widget _check(
+    DmToolColors p,
+    ({String name, int? total, bool own, VoidCallback? roll}) r,
+  ) {
+    final t = r.total;
+    final mod = t == null ? '' : (t < 0 ? ' −${-t}' : ' +$t');
+    final text = Text.rich(
+      TextSpan(
+        text: r.name,
+        children: [
+          TextSpan(
+            text: mod,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ],
+      ),
+      style: TextStyle(
+        fontFamily: p.headingFont,
+        fontSize: p.isBook ? 17 : 13.5,
+        color: r.own ? p.tabActiveText : p.sidebarLabelSecondary,
+      ),
+    );
+    return Material(
+      color: p.isBook ? Colors.transparent : p.sidebarFilterBg,
+      borderRadius: p.isBook ? null : p.buttonRadius,
+      child: InkWell(
+        borderRadius: p.isBook ? null : p.buttonRadius,
+        onTap: r.roll,
+        child: Padding(
+          padding: p.isBook
+              ? const EdgeInsets.symmetric(vertical: 5)
+              : const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          child: text,
         ),
       ),
     );
@@ -4885,7 +5083,7 @@ class _SpellSlotProgressionFieldWidget extends StatelessWidget {
     final kind = parseCasterKind(entityFields?['caster_kind']);
     final hasOverride = table.isNotEmpty;
 
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(10),
@@ -5118,7 +5316,7 @@ class _CrCalculatorFieldWidget extends StatelessWidget {
       onChanged(next);
     }
 
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(10),

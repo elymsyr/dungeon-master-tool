@@ -609,8 +609,16 @@ class StyledAction {
 
 /// "..." with the rest of an item's actions.
 class StyledMoreButton extends StatelessWidget {
-  const StyledMoreButton({super.key, required this.actions, this.child});
+  const StyledMoreButton({
+    super.key,
+    this.actions = const [],
+    this.builder,
+    this.child,
+  });
   final List<StyledAction> actions;
+
+  /// For a list that depends on the moment the menu opens.
+  final List<StyledAction> Function()? builder;
   final Widget? child;
 
   @override
@@ -622,7 +630,7 @@ class StyledMoreButton extends StatelessWidget {
           : null,
       onSelected: (f) => f(),
       itemBuilder: (_) => [
-        for (final a in actions)
+        for (final a in builder?.call() ?? actions)
           PopupMenuItem(
             value: a.onTap,
             enabled: a.onTap != null,

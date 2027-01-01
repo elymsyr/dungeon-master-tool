@@ -14,6 +14,7 @@ import '../class_resources_card.dart' show UsePip;
 import '../srd_text.dart';
 import 'entity_link.dart';
 import 'field_widget_factory.dart' show FieldWidgetFactory, ProficiencyDot;
+import 'field_card.dart';
 
 /// Card widgets of the free template's combined styles (docs/free-template/
 /// DESIGN.md §8.1 Table and Skill table, §8.2 Stat table). Only free
@@ -92,7 +93,7 @@ class _StatTableFieldWidgetState extends State<StatTableFieldWidget> {
     final spec = StatTableSpec.of(widget.schema);
     final outline = Theme.of(context).colorScheme.outline;
     final scores = _scores;
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -331,7 +332,7 @@ class TableFieldWidget extends StatelessWidget {
       },
     );
 
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -638,7 +639,7 @@ class SkillTableFieldWidget extends StatelessWidget {
       );
     }
 
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -1004,7 +1005,7 @@ class ResourceFieldWidget extends StatelessWidget {
     final boxes = spec.boxes && max != null && max > 0 && max <= _maxBoxes;
     final fixed = readOnly && !play;
     final palette = Theme.of(context).extension<DmToolColors>()!;
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -1149,7 +1150,7 @@ class CombatBlockFieldWidget extends StatelessWidget {
     final cards = spec.values
         .where((v) => v.type == CombatValueType.cards)
         .firstOrNull;
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -1447,7 +1448,7 @@ class PoolFieldWidget extends StatelessWidget {
       (givers[e.fromId] ??= []).add(e);
     }
     final empty = g == null || (g.resources.isEmpty && givers.isEmpty);
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(12),

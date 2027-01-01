@@ -45,7 +45,16 @@ class DatabaseScreen extends ConsumerStatefulWidget {
   /// does not.
   final int selectionSeq;
 
+  /// Rulebook and Gallery: what a one-column Codex shows when no card is
+  /// open (the index). With it the cards are a stack above that page.
+  final Widget? home;
+
+  /// How many cards lie on that stack, for the host's back button.
+  final ValueChanged<int>? onDepthChanged;
+
   const DatabaseScreen({
+    this.home,
+    this.onDepthChanged,
     this.editMode = false,
     this.selectedEntityId,
     this.onEntitySelected,
@@ -55,10 +64,10 @@ class DatabaseScreen extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<DatabaseScreen> createState() => _DatabaseScreenState();
+  ConsumerState<DatabaseScreen> createState() => DatabaseScreenState();
 }
 
-class _DatabaseScreenState extends ConsumerState<DatabaseScreen> {
+class DatabaseScreenState extends ConsumerState<DatabaseScreen> {
   final List<_TabEntry> _leftTabs = [];
   final List<_TabEntry> _rightTabs = [];
   int _leftActiveIndex = -1;
@@ -96,7 +105,8 @@ class _DatabaseScreenState extends ConsumerState<DatabaseScreen> {
     if (existing >= 0) {
       // Telefonda liste bir geçmiş yığını — zaten açık kart tepeye taşınır,
       // böylece geri tuşu her zaman en son açılanı kapatır.
-      final phone = getScreenType(context) == ScreenType.phone;
+      final phone =
+          widget.home != null || getScreenType(context) == ScreenType.phone;
       setState(() {
         var idx = existing;
         if (phone && panel == _Panel.left && existing != tabs.length - 1) {
@@ -149,7 +159,8 @@ class _DatabaseScreenState extends ConsumerState<DatabaseScreen> {
       tabs.add(entry);
       // Yeni kart açıldıkça en eskiler kapanır; geçmiş FAB'i / sidebar
       // onları yine gösterir.
-      final limit = getScreenType(context) == ScreenType.phone
+      final limit =
+          widget.home != null || getScreenType(context) == ScreenType.phone
           ? _phoneMaxOpenTabs
           : _desktopMaxOpenTabs;
       while (tabs.length > limit) {
@@ -229,6 +240,33 @@ class _DatabaseScreenState extends ConsumerState<DatabaseScreen> {
       }
     });
     if (swapped) _persistOpenTabs();
+  }
+
+  /// Takes the top card off the stack; false when the index is showing.
+  bool closeTop() {
+    if (_leftTabs.isEmpty) return false;
+    _closeTab(_leftActiveIndex.clamp(0, _leftTabs.length - 1), _Panel.left);
+    return true;
+  }
+
+  /// Back to the index in one step.
+  void closeAll() {
+    if (_leftTabs.isEmpty) return;
+    setState(() {
+      _leftTabs.clear();
+      _leftActiveIndex = -1;
+    });
+    _persistOpenTabs();
+  }
+
+  int _reportedDepth = -1;
+
+  void _reportDepth(int depth) {
+    if (widget.onDepthChanged == null || depth == _reportedDepth) return;
+    _reportedDepth = depth;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onDepthChanged!(depth);
+    });
   }
 
   String _worldKey() => ref.read(activeCampaignProvider) ?? '';
@@ -324,9 +362,16 @@ class _DatabaseScreenState extends ConsumerState<DatabaseScreen> {
     }
 
     // Mobile: tek panel
-    if (screen == ScreenType.phone) {
-      if (_leftTabs.isEmpty) return _EmptyPanel(palette: palette);
-      final active = _leftActiveIndex.clamp(0, _leftTabs.length - 1);
+    final home = widget.home;
+    _reportDepth(home == null ? 0 : _leftTabs.length);
+    if (screen == ScreenType.phone || home != null) {
+      if (_leftTabs.isEmpty && home == null) {
+        return _EmptyPanel(palette: palette);
+      }
+      final active = _leftTabs.isEmpty
+          ? 0
+          : _leftActiveIndex.clamp(0, _leftTabs.length - 1) +
+                (home == null ? 0 : 1);
       // Sekme çubuğu yok: açık kartlar bir geçmiş yığını, geri tuşu üsttekini
       // kapatır (_handleBack). IndexedStack alttakileri mount tutuyor →
       // geri dönünce kart scroll/state'i yerinde.
@@ -334,6 +379,7 @@ class _DatabaseScreenState extends ConsumerState<DatabaseScreen> {
         index: active,
         sizing: StackFit.expand,
         children: [
+          ?home,
           for (final t in _leftTabs)
             EntityCard(
               key: ValueKey(t.entityId),
@@ -344,6 +390,27 @@ class _DatabaseScreenState extends ConsumerState<DatabaseScreen> {
               panelId: 'left',
               onDeleted: () => _closeTabForEntity(t.entityId),
             ),
+        ],
+      );
+    }
+
+    // Rulebook and Gallery: one page until a card is opened beside it. The
+    // right edge takes a dragged card.
+    if (palette.isStyled && _rightTabs.isEmpty) {
+      return Stack(
+        children: [
+          _panelOf(_Panel.left, palette, editMode, schema),
+          Positioned(
+            top: 0,
+            bottom: 0,
+            right: 0,
+            width: 220,
+            child: _DragDropZone(
+              highlightColor: palette.tabIndicator,
+              onAccept: (id) => _openTab(id, panel: _Panel.right),
+              child: const SizedBox.expand(),
+            ),
+          ),
         ],
       );
     }
@@ -360,35 +427,40 @@ class _DatabaseScreenState extends ConsumerState<DatabaseScreen> {
       onRatioChanged: (r) {
         ref.read(uiStateProvider.notifier).update((s) => s.copyWith(dbSplitterRatio: r));
       },
-      first: _DragDropZone(
-        highlightColor: palette.tabIndicator,
-        onAccept: (id) => _openTab(id, panel: _Panel.left),
-        child: _TabPanel(
-          tabs: _leftTabs,
-          activeIndex: _leftActiveIndex,
-          palette: palette,
-          editMode: editMode,
-          schema: schema,
-          panelId: 'left',
-          onSelect: (i) { setState(() => _leftActiveIndex = i); _persistOpenTabs(); },
-          onClose: (i) => _closeTab(i, _Panel.left),
-          onEntityDeleted: _closeTabForEntity,
-        ),
-      ),
-      second: _DragDropZone(
-        highlightColor: palette.tabIndicator,
-        onAccept: (id) => _openTab(id, panel: _Panel.right),
-        child: _TabPanel(
-          tabs: _rightTabs,
-          activeIndex: _rightActiveIndex,
-          palette: palette,
-          editMode: editMode,
-          schema: schema,
-          panelId: 'right',
-          onSelect: (i) { setState(() => _rightActiveIndex = i); _persistOpenTabs(); },
-          onClose: (i) => _closeTab(i, _Panel.right),
-          onEntityDeleted: _closeTabForEntity,
-        ),
+      first: _panelOf(_Panel.left, palette, editMode, schema),
+      second: _panelOf(_Panel.right, palette, editMode, schema),
+    );
+  }
+
+  Widget _panelOf(
+    _Panel panel,
+    DmToolColors palette,
+    bool editMode,
+    dynamic schema,
+  ) {
+    final left = panel == _Panel.left;
+    return _DragDropZone(
+      highlightColor: palette.tabIndicator,
+      onAccept: (id) => _openTab(id, panel: panel),
+      child: _TabPanel(
+        tabs: left ? _leftTabs : _rightTabs,
+        activeIndex: left ? _leftActiveIndex : _rightActiveIndex,
+        palette: palette,
+        editMode: editMode,
+        schema: schema,
+        panelId: left ? 'left' : 'right',
+        onSelect: (i) {
+          setState(() {
+            if (left) {
+              _leftActiveIndex = i;
+            } else {
+              _rightActiveIndex = i;
+            }
+          });
+          _persistOpenTabs();
+        },
+        onClose: (i) => _closeTab(i, panel),
+        onEntityDeleted: _closeTabForEntity,
       ),
     );
   }
@@ -505,11 +577,16 @@ class _TabBar extends ConsumerWidget {
     // Sekme adları SRD çevirisiyle gösterilir; tablo yüklenince yeniden çiz.
     ref.watch(contentTranslatorProvider);
     return Container(
-      height: 36,
-      decoration: BoxDecoration(
-        color: palette.tabBg,
-        border: Border(bottom: BorderSide(color: palette.sidebarDivider)),
-      ),
+      height: palette.isStyled ? 44 : 36,
+      padding: palette.isStyled
+          ? EdgeInsets.symmetric(horizontal: palette.isBook ? 28 : 4)
+          : null,
+      decoration: palette.isGallery
+          ? null
+          : BoxDecoration(
+              color: palette.isBook ? palette.canvasBg : palette.tabBg,
+              border: Border(bottom: BorderSide(color: palette.sidebarDivider)),
+            ),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         itemCount: tabs.length,
@@ -526,11 +603,29 @@ class _TabBar extends ConsumerWidget {
             onTap: () => onSelect(i),
             onTertiaryTapUp: (_) => onClose(i),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              margin: const EdgeInsets.only(right: 1),
-              decoration: BoxDecoration(
-                color: isActive ? palette.tabActiveBg : palette.tabBg,
+              padding: EdgeInsets.symmetric(
+                horizontal: palette.isBook ? 10 : 12,
               ),
+              margin: palette.isGallery
+                  ? const EdgeInsets.fromLTRB(0, 4, 6, 4)
+                  : const EdgeInsets.only(right: 1),
+              decoration: switch (palette.layout) {
+                LayoutStyle.klasik => BoxDecoration(
+                    color: isActive ? palette.tabActiveBg : palette.tabBg,
+                  ),
+                LayoutStyle.kitap => BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        width: 3,
+                        color: isActive ? palette.headInk : Colors.transparent,
+                      ),
+                    ),
+                  ),
+                LayoutStyle.vitrin => BoxDecoration(
+                    color: isActive ? palette.featureCardBg : null,
+                    borderRadius: palette.buttonRadius,
+                  ),
+              },
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -546,7 +641,12 @@ class _TabBar extends ConsumerWidget {
                       title,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontFamily: palette.isStyled ? palette.headingFont : null,
+                        fontSize: palette.isBook
+                            ? 16
+                            : palette.isGallery
+                            ? 13
+                            : 12,
                         color: isActive ? palette.tabActiveText : palette.tabText,
                         fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
                       ),

@@ -37,6 +37,12 @@ import '../../widgets/markdown_text_area.dart';
 import '../../widgets/perf/image_cache_size.dart';
 import '../../widgets/projection/projectable.dart';
 import '../../l10n/app_localizations.dart';
+import '../../../application/providers/combat_provider.dart';
+import '../../widgets/dice/dice_fab.dart';
+import '../../widgets/field_widgets/entity_link.dart' show entityPreviewHandler;
+import '../../widgets/srd_text.dart';
+import '../../widgets/styled/card_page.dart';
+import '../map/world_map_screen.dart' show mapIconFromName;
 
 /// Module-level cache: sorted/filtered field schema lists per category.
 /// Key: identity of EntityCategorySchema. Cleared automatically when category
@@ -426,6 +432,13 @@ class _EntityCardState extends ConsumerState<EntityCard> {
           : baseTheme;
     }
     final cardTheme = _cachedCardTheme!;
+
+    if (palette.isStyled && widget.readOnly) {
+      return Theme(
+        data: cardTheme,
+        child: _styledPage(entity, cat, palette, tx, subtitle, isPlayer),
+      );
+    }
 
     final showPortraitSlot = hasPortrait || !widget.readOnly;
     final portrait = showPortraitSlot
@@ -822,6 +835,304 @@ class _EntityCardState extends ConsumerState<EntityCard> {
         ),
       ),
     );
+  }
+
+  /// Read mode in the Rulebook and the Gallery: fields sorted into short
+  /// facts and parts that draw themselves, laid out by [StyledCardPage].
+  Widget _styledPage(
+    Entity entity,
+    EntityCategorySchema? cat,
+    DmToolColors palette,
+    ContentTranslator tx,
+    String subtitle,
+    bool isPlayer,
+  ) {
+    final l10n = L10n.of(context)!;
+    final labels = ref.read(contentTranslatorProvider);
+    final free = isFreeTemplate(ref.read(worldSchemaProvider));
+    final sections = <CardSection>[];
+    if (cat != null) {
+      final cache = _getSchemaCache(cat);
+      void add(String title, List<FieldSchema> fields) {
+        final facts = <CardFact>[];
+        final blocks = <CardBlock>[];
+        for (final f in fieldsVisibleToRole(fields, isPlayer: isPlayer)) {
+          if (!_shownInReadMode(f, entity, free)) continue;
+          // Some packs repeat the description in a field of its own.
+          final text = entity.fields[f.fieldKey];
+          if (text is String &&
+              text.length > 40 &&
+              text.trim() == entity.description.trim()) {
+            continue;
+          }
+          final fact = _factOf(f, entity, tx, free);
+          if (fact != null) {
+            facts.add(fact);
+            continue;
+          }
+          final reading = _isReading(f, entity);
+          blocks.add(
+            CardBlock(
+              tx.field(f).label,
+              _buildFieldWidget(
+                reading ? f.copyWith(label: '') : f,
+                entity,
+                palette,
+              ),
+              reading: reading,
+            ),
+          );
+        }
+        if (facts.isNotEmpty || blocks.isNotEmpty) {
+          sections.add(CardSection(title, facts, blocks));
+        }
+      }
+
+      add('', cache.ungrouped);
+      for (final g in cache.sortedGroups) {
+        add(
+          labels.tr(ContentTranslator.schemaScope, g.name),
+          cache.grouped[g.groupId] ?? const [],
+        );
+      }
+    }
+
+    // What the line under the name already says is not said twice.
+    final said = subtitle.toLowerCase();
+    bool isSaid(CardFact f) =>
+        f.values.isNotEmpty &&
+        !f.numeric &&
+        said.isNotEmpty &&
+        f.values.every(
+          (v) => v.text.length > 2 && said.contains(v.text.toLowerCase()),
+        );
+    final pool = [
+      for (final s in sections) ...s.facts.where((f) => !isSaid(f)),
+    ];
+    // Key values come from the template: its first numbers, or, where a card
+    // has none, its first short values.
+    bool short(CardFact f, int n) =>
+        f.values.length == 1 && f.text.length <= n && f.label.length <= 18;
+    final numbers = pool.where((f) => f.numeric && short(f, 7)).toList();
+    final List<CardFact> highlights = numbers.length >= 2
+        ? numbers.take(4).toList()
+        : pool.where((f) => short(f, 26)).take(4).toList();
+
+    final combat = ref.read(combatProvider.notifier);
+    final canFight = !isPlayer && combat.canAddToEncounter(entity.id);
+
+    return StyledCardPage(
+      kind: entity.categorySlug,
+      name: entity.name.isEmpty
+          ? l10n.lblUnknown
+          : tx.tr(entity.categorySlug, entity.name),
+      subtitle: subtitle,
+      icon: cat == null ? Icons.article_outlined : mapIconFromName(cat.icon),
+      images: [
+        if (entity.imagePath.isNotEmpty) entity.imagePath,
+        ...entity.images,
+      ],
+      onImage: (i) => setState(() => _currentImageIndex = i),
+      highlights: highlights,
+      description: entity.description.isEmpty
+          ? null
+          : CardText(tx.tr(entity.categorySlug, entity.description)),
+      sections: [
+        for (final s in sections)
+          CardSection(
+            s.title,
+            [
+              for (final f in s.facts)
+                if (!highlights.contains(f) && !isSaid(f)) f,
+            ],
+            s.blocks,
+          ),
+      ],
+      notes: isPlayer || entity.dmNotes.isEmpty
+          ? null
+          : CardText(entity.dmNotes),
+      colophon: [
+        if (entity.source.isNotEmpty) l10n.cardSourceLine(entity.source),
+        if (entity.tags.isNotEmpty) entity.tags.join(', '),
+        if (entity.linked) l10n.cardFromPackage,
+      ].join(' · '),
+      marks: [
+        Builder(
+          builder: (_) {
+            final pinned = ref
+                .watch(pinnedEntityIdsProvider)
+                .contains(widget.entityId);
+            return IconButton(
+              icon: Icon(
+                pinned ? Icons.push_pin : Icons.push_pin_outlined,
+                color: pinned ? palette.headInk : palette.tabActiveText,
+              ),
+              iconSize: 20,
+              tooltip: pinned ? l10n.btnUnpin : l10n.pinToTop,
+              onPressed: () => ref
+                  .read(pinnedEntityIdsProvider.notifier)
+                  .toggle(widget.entityId),
+            );
+          },
+        ),
+        _EntityWorldMenu(
+          entityId: widget.entityId,
+          entity: entity,
+          currentImageIndex: _currentImageIndex,
+        ),
+      ],
+      onFight: !canFight
+          ? null
+          : () {
+              final ready = ref.read(combatProvider).activeEncounter != null;
+              if (ready) combat.addCombatantFromEntity(entity.id);
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    duration: const Duration(seconds: 2),
+                    content: Text(
+                      ready
+                          ? l10n.cardAddedToBattle(entity.name)
+                          : l10n.cardNoBattle,
+                    ),
+                  ),
+                );
+            },
+    );
+  }
+
+  bool _shownInReadMode(FieldSchema f, Entity entity, bool free) {
+    // The Pool stores only spent values; what fills it is granted.
+    if (f.fieldType == FieldType.autoResources) {
+      final ctx = _grantContext(entity);
+      if (ctx == null) return false;
+      final g = computeGrants(entity.fields, ctx);
+      return g.resources.isNotEmpty || g.entries.isNotEmpty;
+    }
+    // Unchecked, it is still there to tick.
+    if (free && f.fieldType == FieldType.boolean_) return true;
+    return _isFieldVisibleInReadOnly(f, entity.fields[f.fieldKey]);
+  }
+
+  List<String> _refIds(dynamic v) {
+    final entities = ref.read(entityProvider);
+    return [
+      if (v is List)
+        for (final e in v)
+          e is Map && e['id'] is String
+              ? e['id'] as String
+              : resolveRelationId(e, entities),
+    ].where((id) => entities.containsKey(id)).toList();
+  }
+
+  /// Parts worth a heading: long text and linked cards that bring their text.
+  bool _isReading(FieldSchema f, Entity entity) {
+    final v = entity.fields[f.fieldKey];
+    if (f.fieldType == FieldType.markdown || f.fieldType == FieldType.textarea) {
+      return true;
+    }
+    return f.isList && f.fieldType == FieldType.relation && !f.hasEquip &&
+        _refIds(v).isNotEmpty;
+  }
+
+  /// [f] as a short fact, or null when it has to draw itself.
+  CardFact? _factOf(
+    FieldSchema f,
+    Entity entity,
+    ContentTranslator tx,
+    bool free,
+  ) {
+    final raw = entity.fields[f.fieldKey];
+    final value = tx.value(entity.categorySlug, f, raw);
+    final label = tx.field(f).label;
+    final entities = ref.read(entityProvider);
+    CardValue link(String id) => CardValue(
+      srdName(context, entities[id]!),
+      onTap: () => navigateToEntity(
+        ref,
+        id,
+        sourcePanel: widget.panelId,
+        context: context,
+      ),
+      onLongPress: entityPreviewHandler(context, ref, id, entities),
+    );
+
+    if (f.isList) {
+      if (f.fieldType == FieldType.relation && !f.hasEquip) {
+        final ids = _refIds(raw);
+        // Linked cards with text of their own are read, not listed. Classes
+        // and the like carry a whole chapter: their name is enough.
+        if (ids.isEmpty ||
+            ids.any(
+              (id) =>
+                  entities[id]!.description.isNotEmpty &&
+                  (free ||
+                      !noInlineDescCats.contains(entities[id]!.categorySlug)),
+            )) {
+          return null;
+        }
+        return CardFact(label, [for (final id in ids.toSet()) link(id)]);
+      }
+      if (f.fieldType == FieldType.enum_ && value is List) {
+        return CardFact(label, [for (final v in value) CardValue('$v')]);
+      }
+      return null;
+    }
+    switch (f.fieldType) {
+      case FieldType.integer:
+      case FieldType.float_:
+      case FieldType.characterLevel:
+        return CardFact(label, [CardValue('$value')], numeric: true);
+      case FieldType.text:
+      case FieldType.enum_:
+      case FieldType.date:
+        final t = '$value';
+        if (t.length > 80) return null;
+        return CardFact(label, [
+          CardValue(t),
+        ], numeric: num.tryParse(t) != null);
+      case FieldType.dice:
+        final t = '$value';
+        return CardFact(label, [
+          CardValue(
+            t,
+            onTap: parseDiceNotation(t) == null
+                ? null
+                : () => rollDiceNotation(context, ref, t, label: label),
+          ),
+        ]);
+      case FieldType.boolean_:
+        // In a free world the box stays live outside edit mode.
+        return free ? null : CardFact(label, const []);
+      case FieldType.tagList:
+        if (value is! List) return null;
+        return CardFact(label, [for (final v in value) CardValue('$v')]);
+      case FieldType.relation:
+        final id = resolveRelationId(raw, entities);
+        return entities.containsKey(id) ? CardFact(label, [link(id)]) : null;
+      case FieldType.rangedSenseList:
+        if (value is! List || value.isEmpty) return null;
+        final out = <CardValue>[];
+        for (final row in value) {
+          if (row is! Map) return null;
+          final id = resolveRelationId(row['sense_ref'], entities);
+          if (!entities.containsKey(id)) return null;
+          final sense = link(id);
+          out.add(
+            CardValue(
+              row['range_ft'] == null
+                  ? sense.text
+                  : '${sense.text} ${row['range_ft']} ft',
+              onTap: sense.onTap,
+              onLongPress: sense.onLongPress,
+            ),
+          );
+        }
+        return CardFact(label, out);
+      default:
+        return null;
+    }
   }
 
   /// Build the SRD-style italic subtitle line for known categories.
@@ -1787,7 +2098,15 @@ class _EntityWorldMenuState extends ConsumerState<_EntityWorldMenu> {
                 color: palette.srdHeadingRed,
               ),
             )
-          : Icon(Icons.public, size: 18, color: palette.srdHeadingRed),
+          : Icon(
+              Icons.public,
+              size: palette.isStyled ? 20 : 18,
+              color: !palette.isStyled
+                  ? palette.srdHeadingRed
+                  : isShared
+                  ? palette.accentInk
+                  : palette.tabActiveText,
+            ),
       itemBuilder: (context) => [
         if (canProject) ...[
           PopupMenuItem(

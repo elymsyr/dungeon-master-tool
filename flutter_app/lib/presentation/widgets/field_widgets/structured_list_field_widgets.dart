@@ -10,6 +10,7 @@ import 'entity_link.dart';
 import '../../l10n/app_localizations.dart';
 import '../srd_text.dart';
 import '../../theme/dm_tool_colors.dart';
+import 'field_card.dart';
 
 /// Typed structured-list editors for the structured list FieldTypes:
 ///   - classFeatures
@@ -72,7 +73,7 @@ class _StructuredListShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (readOnly && rows.isEmpty) return const SizedBox.shrink();
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -1039,7 +1040,7 @@ class EquipmentChoiceGroupsFieldWidget extends StatelessWidget {
     final groups = _coerceGroups(value);
     final palette = Theme.of(context);
 
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -2004,7 +2005,7 @@ class SubspeciesOptionsFieldWidget extends StatelessWidget {
 
     void writeRows(List<Map<String, dynamic>> next) => onChanged(next);
 
-    return Card(
+    return FieldCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(10),

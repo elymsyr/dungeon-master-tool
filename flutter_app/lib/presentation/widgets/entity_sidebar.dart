@@ -14,6 +14,7 @@ import '../../application/providers/pinned_entity_provider.dart';
 import '../../application/providers/role_provider.dart';
 import '../../application/providers/shared_entity_provider.dart';
 import '../../application/providers/ui_state_provider.dart';
+import '../../application/providers/visible_entity_provider.dart';
 import '../../application/services/entity_share_prepare.dart';
 import '../../domain/entities/online/world_role.dart';
 import '../../domain/entities/schema/builtin/content.dart'
@@ -28,6 +29,11 @@ import '../../domain/services/free_template.dart'
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import '../../domain/services/entity_search.dart';
+import '../../application/providers/campaign_provider.dart';
+import '../screens/database/database_screen.dart' show dbRecentEntitiesProvider;
+import '../screens/map/world_map_screen.dart' show mapIconFromName;
+import 'styled/codex_index.dart';
+import 'styled/kit.dart';
 
 /// Sol sidebar — entity listesi, arama, kategori filtresi.
 /// Python ui/widgets/entity_sidebar.py karşılığı.
@@ -46,7 +52,12 @@ class EntitySidebar extends ConsumerStatefulWidget {
   /// would otherwise share one bucket and inherit the last package's filters.
   final String? filterScope;
 
+  /// Rulebook and Gallery: drawn as a page of its own (phone), not as the
+  /// index beside one.
+  final bool page;
+
   const EntitySidebar({
+    this.page = false,
     this.schema,
     this.onEntitySelected,
     this.onCreateEntity,
@@ -450,6 +461,22 @@ class _EntitySidebarState extends ConsumerState<EntitySidebar> {
       _othersCache = others;
     }
 
+    if (palette.isStyled) {
+      return _styledIndex(
+        palette,
+        l10n,
+        categories: categories,
+        catMap: catMap,
+        summaries: summaries,
+        matched: matched,
+        others: others,
+        pinned: pinned,
+        shared: sharedEntityIds,
+        sources: allSources,
+        isPlayer: isPlayer,
+      );
+    }
+
     return Column(
       children: [
         // Arama
@@ -832,6 +859,205 @@ class _EntitySidebarState extends ConsumerState<EntitySidebar> {
           ),
         ],
       ],
+    );
+  }
+
+  /// Categories worth a tap of their own: what the DM writes first, then the
+  /// fullest ones. The rest stay in the category filter.
+  List<EntityCategorySchema> _quickCategories(
+    List<EntityCategorySchema> categories,
+    List<_EntitySummary> summaries,
+  ) {
+    if (identical(summaries, _quickSrc) && identical(widget.schema, _quickSchema)) {
+      return _quick;
+    }
+    _quickSrc = summaries;
+    _quickSchema = widget.schema;
+    final counts = <String, int>{};
+    for (final e in summaries) {
+      counts[e.categorySlug] = (counts[e.categorySlug] ?? 0) + 1;
+    }
+    final list = [
+      for (final c in categories)
+        if (_tierFor(c.slug) > 0 && (counts[c.slug] ?? 0) > 0) c,
+    ];
+    list.sort((a, b) {
+      final t = _tierFor(b.slug).compareTo(_tierFor(a.slug));
+      return t != 0 ? t : counts[b.slug]!.compareTo(counts[a.slug]!);
+    });
+    return _quick = list.take(14).toList();
+  }
+
+  List<_EntitySummary>? _quickSrc;
+  WorldSchema? _quickSchema;
+  List<EntityCategorySchema> _quick = const [];
+
+  ArtSource _artOf(String id, EntityCategorySchema? cat) {
+    final e = ref.read(visibleEntityProvider)[id];
+    return ArtSource(
+      path: e == null
+          ? ''
+          : e.imagePath.isNotEmpty
+          ? e.imagePath
+          : (e.images.firstOrNull ?? ''),
+      icon: cat == null ? Icons.article_outlined : mapIconFromName(cat.icon),
+    );
+  }
+
+  Widget _styledIndex(
+    DmToolColors palette,
+    L10n l10n, {
+    required List<EntityCategorySchema> categories,
+    required Map<String, EntityCategorySchema> catMap,
+    required List<_EntitySummary> summaries,
+    required List<_EntitySummary> matched,
+    required List<_EntitySummary> others,
+    required Set<String> pinned,
+    required Set<String> shared,
+    required Set<String> sources,
+    required bool isPlayer,
+  }) {
+    void change(VoidCallback f) {
+      setState(() {
+        f();
+        _visibleLimit = _kPageSize;
+      });
+      _persistFilter();
+    }
+
+    final quick = _quickCategories(categories, summaries);
+    final single = _selectedSlugs.length == 1 ? _selectedSlugs.first : null;
+    final tabs = <(String?, String)>[
+      (null, l10n.filterAll),
+      for (final c in quick) (c.slug, c.name),
+      // Chosen in the filter but not among the quick ones: show it as well.
+      if (single != null && quick.every((c) => c.slug != single))
+        (single, catMap[single]?.name ?? single),
+    ];
+
+    final searching = _searchQuery.trim().isNotEmpty;
+    final fullTotal = matched.length + others.length;
+    final cap = _visibleLimit.clamp(0, fullTotal);
+    final visMatched = matched.length <= cap ? matched.length : cap;
+    final visOthers = (cap - visMatched).clamp(0, others.length);
+    final headerIndex = visOthers > 0 ? visMatched : -1;
+    final hasMore = fullTotal > cap;
+
+    final recentIds = widget.pinning
+        ? ref.watch(
+            dbRecentEntitiesProvider(ref.watch(activeCampaignProvider) ?? ''),
+          )
+        : const <String>[];
+    final tx = ref.watch(contentTranslatorProvider);
+    final entities = ref.read(visibleEntityProvider);
+
+    String letterOf(_EntitySummary e) => e.name.isEmpty
+        ? ''
+        : tx.isIdentity
+        ? e.name.characters.first.toUpperCase()
+        : e.name.characters.first
+              .replaceAll('i', 'İ')
+              .replaceAll('ı', 'I')
+              .toUpperCase();
+
+    return CodexIndex(
+      page: widget.page,
+      search: _searchController,
+      searching: searching,
+      count: l10n.codexCount('${matched.length}'),
+      categories: tabs,
+      category: _selectedSlugs.isEmpty ? null : (single ?? ' '),
+      onCategory: (slug) => change(() {
+        _selectedSlugs.clear();
+        if (slug != null) _selectedSlugs.add(slug);
+      }),
+      filters: [
+        if (categories.isNotEmpty)
+          CodexFilter(
+            Icons.filter_list,
+            l10n.codexCategory,
+            _selectedSlugs.length,
+            () => _openFilterDialog(categories),
+            () => change(_selectedSlugs.clear),
+          ),
+        CodexFilter(
+          Icons.label_outline,
+          l10n.codexSource,
+          _selectedSources.length,
+          sources.isEmpty ? null : () => _openSourceFilterDialog(sources),
+          () => change(_selectedSources.clear),
+        ),
+        if (widget.pinning && !isPlayer)
+          CodexFilter(
+            Icons.public,
+            l10n.codexSharing,
+            _selectedShareModes.length,
+            _openShareFilterDialog,
+            () => change(_selectedShareModes.clear),
+          ),
+      ],
+      sortLabel: switch (_sortMode) {
+        _SortMode.name => l10n.codexSortName,
+        _SortMode.category => l10n.codexSortCategory,
+        _SortMode.source => l10n.codexSortSource,
+      },
+      sorts: [
+        StyledAction(Icons.sort_by_alpha, l10n.codexSortName,
+            () => change(() => _sortMode = _SortMode.name)),
+        StyledAction(Icons.filter_list, l10n.codexSortCategory,
+            () => change(() => _sortMode = _SortMode.category)),
+        StyledAction(Icons.label_outline, l10n.codexSortSource,
+            () => change(() => _sortMode = _SortMode.source)),
+      ],
+      onCreate: isPlayer ? null : () => _showCreateDialog(context, categories),
+      recent: [
+        for (final id in recentIds.take(12))
+          if (entities[id] case final e?)
+            CodexRecent(
+              isSrdCard(e.source) ? tx.tr(e.categorySlug, e.name) : e.name,
+              _artOf(id, catMap[e.categorySlug]),
+              () => widget.onEntitySelected?.call(id),
+            ),
+      ],
+      scroll: _scrollController,
+      emptyText:
+          summaries.isEmpty ? l10n.sidebarNoEntities : l10n.sidebarNoResults,
+      itemCount: cap + (headerIndex >= 0 ? 1 : 0) + (hasMore ? 1 : 0),
+      itemBuilder: (context, index) {
+        if (hasMore && index == cap + (headerIndex >= 0 ? 1 : 0)) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Center(
+              child: StyledCaption(l10n.sidebarLoadingMore('${fullTotal - cap}')),
+            ),
+          );
+        }
+        if (index == headerIndex) {
+          return _OtherEntitiesHeader(count: others.length, palette: palette);
+        }
+        final isOther = headerIndex >= 0 && index > headerIndex;
+        final e = isOther ? others[index - headerIndex - 1] : matched[index];
+        String? letter;
+        if (palette.isBook &&
+            _sortMode == _SortMode.name &&
+            !searching &&
+            !pinned.contains(e.id)) {
+          final prev = index == 0 ? null : matched[index - 1];
+          final l = letterOf(e);
+          if (prev == null || pinned.contains(prev.id) || letterOf(prev) != l) {
+            letter = l;
+          }
+        }
+        return _entityRow(
+          e,
+          catMap,
+          palette,
+          dimmed: isOther,
+          pinned: pinned.contains(e.id),
+          shared: shared.contains(e.id),
+          letter: letter,
+        );
+      },
     );
   }
 
@@ -1592,6 +1818,7 @@ class _EntitySidebarState extends ConsumerState<EntitySidebar> {
     required bool dimmed,
     required bool pinned,
     required bool shared,
+    String? letter,
   }) {
     final cat = catMap[entity.categorySlug];
     final color = cat != null ? _parseColor(cat.color) : palette.tabText;
@@ -1631,14 +1858,27 @@ class _EntitySidebarState extends ConsumerState<EntitySidebar> {
         ),
       ),
     );
-    final inner = _entityRowInner(
-      entity,
-      color,
-      cat?.name ?? entity.categorySlug,
-      palette,
-      pinned,
-      shared,
-    );
+    final inner = palette.isStyled
+        ? CodexRow(
+            page: widget.page,
+            name: entity.name,
+            category: cat?.name ?? entity.categorySlug,
+            source: entity.source,
+            art: _artOf(entity.id, cat),
+            color: color,
+            letter: letter,
+            pinned: pinned,
+            shared: shared,
+            onTap: () => widget.onEntitySelected?.call(entity.id),
+          )
+        : _entityRowInner(
+            entity,
+            color,
+            cat?.name ?? entity.categorySlug,
+            palette,
+            pinned,
+            shared,
+          );
     final row = Opacity(
       opacity: dimmed ? 0.5 : 1.0,
       child: touchDrag

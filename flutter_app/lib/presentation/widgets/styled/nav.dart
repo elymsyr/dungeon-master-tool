@@ -33,10 +33,14 @@ class StyledBottomNav extends StatefulWidget {
     required this.entries,
     required this.selected,
     required this.onSelect,
+    this.trailing,
   });
   final List<NavEntry> entries;
   final int selected;
   final ValueChanged<int> onSelect;
+
+  /// Stays at the thumb while the entries scroll (the dice).
+  final Widget? trailing;
 
   @override
   State<StyledBottomNav> createState() => _StyledBottomNavState();
@@ -98,19 +102,42 @@ class _StyledBottomNavState extends State<StyledBottomNav> {
     if (p.isBook) {
       return Material(
         color: p.bindingBg,
-        child: SafeArea(top: false, child: row),
+        child: SafeArea(
+          top: false,
+          child: widget.trailing == null
+              ? row
+              : Row(
+                  children: [
+                    Expanded(child: row),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 0, 12, 0),
+                      child: widget.trailing,
+                    ),
+                  ],
+                ),
+        ),
       );
     }
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-        child: Glass(
-          radius: p.corner == CornerStyle.large
-              ? BorderRadius.circular(32)
-              : p.cbr,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: row,
+        child: Row(
+          children: [
+            Expanded(
+              child: Glass(
+                radius: p.corner == CornerStyle.large
+                    ? BorderRadius.circular(32)
+                    : p.cbr,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: row,
+              ),
+            ),
+            if (widget.trailing != null) ...[
+              const SizedBox(width: 8),
+              widget.trailing!,
+            ],
+          ],
         ),
       ),
     );
@@ -206,8 +233,12 @@ class BookSpine extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     this.foot = const [],
+    this.extra = const [],
   });
   final Widget head;
+
+  /// Under the chapters, after a rule: things that open beside the page.
+  final List<Widget> extra;
   final List<NavEntry> entries;
   final int selected;
   final ValueChanged<int> onSelect;
@@ -279,6 +310,13 @@ class BookSpine extends StatelessWidget {
                     ),
                   ),
                 ),
+              if (extra.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 14, 22, 10),
+                  child: BookRule(color: p.onBinding.withValues(alpha: 0.25)),
+                ),
+                ...extra,
+              ],
               const Spacer(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 8, 14),
@@ -290,8 +328,13 @@ class BookSpine extends StatelessWidget {
                         sidebarLabelSecondary: p.onBinding.withValues(
                           alpha: 0.8,
                         ),
+                        tabActiveText: p.onBinding,
+                        tabText: p.onBinding,
                       ),
                     ],
+                    popupMenuTheme: Theme.of(context).popupMenuTheme.copyWith(
+                      iconColor: p.onBinding.withValues(alpha: 0.85),
+                    ),
                   ),
                   child: IconButtonTheme(
                     data: IconButtonThemeData(
