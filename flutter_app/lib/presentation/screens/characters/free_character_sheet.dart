@@ -118,8 +118,8 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
   int? _guideStep;
   bool _guideChecked = false;
   final Map<String, GlobalKey> _fieldKeys = {};
-  final Map<String, GlobalKey<EntityCardCollapsibleGroupCardState>>
-  _groupKeys = {};
+  final Map<String, GlobalKey<EntityCardCollapsibleGroupCardState>> _groupKeys =
+      {};
   Map<String, int> _fieldRows = const {};
 
   /// Held from initState: `ref` is gone in dispose.
@@ -421,7 +421,12 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
       entities: ctx.entities,
     );
     if (picks == null || !mounted) return;
-    final after = levelUp(fields, ctx, picked: picks.picked, added: picks.added);
+    final after = levelUp(
+      fields,
+      ctx,
+      picked: picks.picked,
+      added: picks.added,
+    );
     final l10n = L10n.of(context)!;
     // What it grants, shown before anything changes; [Level Up] applies it
     // and the same dialog stays.
@@ -842,7 +847,11 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
         PopupMenuItem(
           value: value,
           child: Row(
-            children: [Icon(icon, size: 18), const SizedBox(width: 8), Text(text)],
+            children: [
+              Icon(icon, size: 18),
+              const SizedBox(width: 8),
+              Text(text),
+            ],
           ),
         );
     return PopupMenuButton<String>(
@@ -1060,8 +1069,7 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
                   child: SectionJumpPad(
                     palette: palette,
                     sections: [for (final t in _navTargets) t.label],
-                    onSelect: (i) =>
-                        _jumpToRow(_navTargets[i].row),
+                    onSelect: (i) => _jumpToRow(_navTargets[i].row),
                   ),
                 ),
               ],
@@ -1315,32 +1323,53 @@ class _FreeCharacterSheetState extends ConsumerState<FreeCharacterSheet> {
       );
     }
 
-    if (cols <= 1) return [for (final f in fields) tile(f)];
+    List<Widget> rows(int cols) => cols <= 1
+        ? [for (final f in fields) tile(f)]
+        : [
+            for (final row in splitFieldRows(fields, cols, useCache: false))
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (i, f) in row.indexed) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(
+                      flex: f.gridColumnSpan.clamp(1, cols),
+                      child: tile(f, compact: true),
+                    ),
+                  ],
+                  // A short row keeps its cells at full-row widths.
+                  if (row.fold(
+                        0,
+                        (n, f) => n + f.gridColumnSpan.clamp(1, cols),
+                      ) <
+                      cols)
+                    Expanded(
+                      flex:
+                          cols -
+                          row.fold(
+                            0,
+                            (n, f) => n + f.gridColumnSpan.clamp(1, cols),
+                          ),
+                      child: const SizedBox.shrink(),
+                    ),
+                ],
+              ),
+          ];
+
+    if (cols <= 1) return rows(cols);
+    // Dar sütunda alanın 140 px'lik etiketi değere yer bırakmıyor: hücre
+    // [_minCellWidth]'in altına inecekse daha az sütun kullan.
     return [
-      for (final row in splitFieldRows(fields, cols, useCache: false))
-        Row(
+      LayoutBuilder(
+        builder: (context, box) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final (i, f) in row.indexed) ...[
-              if (i > 0) const SizedBox(width: 8),
-              Expanded(
-                flex: f.gridColumnSpan.clamp(1, cols),
-                child: tile(f, compact: true),
-              ),
-            ],
-            // A short row keeps its cells at full-row widths.
-            if (row.fold(0, (n, f) => n + f.gridColumnSpan.clamp(1, cols)) <
-                cols)
-              Expanded(
-                flex:
-                    cols -
-                    row.fold(0, (n, f) => n + f.gridColumnSpan.clamp(1, cols)),
-                child: const SizedBox.shrink(),
-              ),
-          ],
+          children: rows((box.maxWidth ~/ _minCellWidth).clamp(1, cols)),
         ),
+      ),
     ];
   }
+
+  static const _minCellWidth = 220;
 
   static const _ungroupedKey = ValueKey('free_sheet_ungrouped');
 

@@ -1,0 +1,105 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:dungeon_master_tool/core/config/app_paths.dart';
+import 'package:dungeon_master_tool/data/database/app_database.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/test_database.dart';
+
+/// Not a test of this tree (`.txt` keeps it out of test and analyze): copy
+/// it into a checkout of a RELEASED tag as `test/zz_gen_fixture_test.dart`
+/// and run it there. See README.md.
+///
+/// Writes a SQL dump of a database as the RELEASED code creates it, with a
+/// marked value in every column of every table.
+void main() {
+  test('generate', () async {
+    final out = File(Platform.environment['FIXTURE_OUT']!);
+    final tag = Platform.environment['FIXTURE_TAG']!;
+    final tmp = await Directory.systemTemp.createTemp('fixture');
+    AppPaths.dataRoot = tmp.path;
+    AppPaths.worldsDir = '${tmp.path}/worlds';
+    registerSqliteFallback();
+    final db = AppDatabase.forUser(null);
+
+    final tables = await db
+        .customSelect("SELECT name, sql FROM sqlite_master WHERE type='table' "
+            "AND name NOT LIKE 'sqlite_%' ORDER BY name")
+        .get();
+    for (final t in tables) {
+      final table = t.read<String>('name');
+      final ddl = t.read<String>('sql');
+      final cols = await db.customSelect('PRAGMA table_info($table)').get();
+      // Row 1 is a world I run (DM), row 2 one I joined as a player.
+      for (final n in [1, 2]) {
+        final names = <String>[], values = <Object>[];
+        for (final c in cols) {
+          final col = c.read<String>('name');
+          final type = c.read<String>('type').toUpperCase();
+          names.add('"$col"');
+          final isFlag = RegExp('CHECK \\("$col" IN \\(0, 1\\)\\)').hasMatch(ddl);
+          Object v;
+          if (col == 'id' && type.contains('INT')) {
+            v = n;
+          } else if (col == 'id') {
+            v = '$table-$n';
+          } else if (col == 'world_id') {
+            v = 'worlds-$n';
+          } else if (col == 'package_id') {
+            v = 'packages-$n';
+          } else if (table == 'world_members' && col == 'role') {
+            v = n == 1 ? 'dm' : 'player';
+          } else if (table == 'world_packages' && col == 'package_name') {
+            v = 'v_packages_name_$n';
+          } else if (col == 'name' || col == 'world_name' || col == 'package_name') {
+            v = 'v_${table}_${col}_$n';
+          } else if (col.endsWith('_json') || col == 'payload') {
+            v = '{"k":"${table}_${col}_$n"}';
+          } else if (isFlag) {
+            v = n == 1 ? 1 : 0;
+          } else if (type.contains('INT')) {
+            v = 1700000000 + n;
+          } else if (type.contains('REAL')) {
+            v = n + 0.5;
+          } else if (type.contains('BLOB')) {
+            v = Uint8List.fromList([n]);
+          } else {
+            v = 'v_${table}_${col}_$n';
+          }
+          values.add(v);
+        }
+        await db.customStatement(
+            'INSERT OR REPLACE INTO $table (${names.join(',')}) '
+            'VALUES (${List.filled(names.length, '?').join(',')})',
+            values);
+      }
+    }
+
+    final sql = StringBuffer()
+      ..writeln('-- Database as $tag writes it. Generated; do not edit by hand.')
+      ..writeln('-- See test/upgrade/README.md.')
+      ..writeln('PRAGMA user_version = ${db.schemaVersion};');
+    final objects = await db
+        .customSelect("SELECT type, name, sql FROM sqlite_master WHERE sql IS "
+            "NOT NULL AND name NOT LIKE 'sqlite_%' "
+            "ORDER BY type = 'table' DESC, name")
+        .get();
+    for (final o in objects) {
+      sql.writeln('${o.read<String>('sql').replaceAll('\n', ' ')};');
+      if (o.read<String>('type') != 'table') continue;
+      final table = o.read<String>('name');
+      final cols = await db.customSelect('PRAGMA table_info($table)').get();
+      final names = [for (final c in cols) c.read<String>('name')];
+      final quoted = names.map((c) => 'quote("$c")').join(" || ',' || ");
+      for (final r
+          in await db.customSelect('SELECT $quoted AS v FROM $table').get()) {
+        sql.writeln('INSERT INTO "$table" (${names.map((c) => '"$c"').join(',')})'
+            ' VALUES (${r.read<String>('v')});');
+      }
+    }
+    await db.close();
+    await out.writeAsString(sql.toString());
+    await tmp.delete(recursive: true);
+  });
+}

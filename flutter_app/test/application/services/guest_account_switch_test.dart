@@ -58,6 +58,9 @@ void main() {
         .into(db.worlds)
         .insert(WorldsCompanion.insert(id: 'w1', worldName: worldName));
     await db.close();
+    // The app writes this on the first open; without it the next
+    // `AppDatabase.forUser` reads the file as pre-v12 and renames it away.
+    await File(p.join(tmp.path, 'db', '.v12_cut_applied')).writeAsString('test');
   }
 
   Future<void> seedGuestMedia() async {
