@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../widgets/styled/kit.dart';
 import '../../widgets/styled/option_row.dart';
-import '../../widgets/styled_layouts.dart';
+import '../../widgets/styled/card_art.dart';
 import '../../../core/utils/screen_type.dart';
 import '../../../application/providers/builtin_package_provider.dart';
 import '../../../application/providers/package_provider.dart';
