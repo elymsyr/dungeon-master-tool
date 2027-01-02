@@ -4421,6 +4421,9 @@ class _UpgradesPanel extends StatelessWidget {
     final raw = character.entity.fields['pending_choices'];
     final all = readPendingChoices(raw);
     if (all.isEmpty) return const SizedBox.shrink();
+    final orange = palette.isStyled
+        ? palette.legible(Colors.orange)
+        : Colors.orange;
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Container(
@@ -4435,14 +4438,14 @@ class _UpgradesPanel extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.upgrade, size: 14, color: Colors.orange),
+                Icon(Icons.upgrade, size: 14, color: orange),
                 const SizedBox(width: 6),
                 Text(
                   L10n.of(context)!.charUpgradesPending('${all.length}'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: Colors.orange,
+                    color: orange,
                   ),
                 ),
               ],
@@ -4453,6 +4456,32 @@ class _UpgradesPanel extends StatelessWidget {
               runSpacing: 4,
               children: [
                 for (final p in all)
+                  if (paletteOf(context).isStyled)
+                    InkWell(
+                      onTap: () => onResolve(p),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                pendingChoiceLabel(context, p),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right,
+                              size: 18,
+                              color: paletteOf(context).accentInk,
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else
                   ActionChip(
                     label: Text(pendingChoiceLabel(context, p)),
                     avatar: const Icon(Icons.priority_high,
