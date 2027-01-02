@@ -1,6 +1,15 @@
-name: Analyze & Test (manual)
+# Her PR'da (behind-goblin / main'e), sürüm yayınlanırken (build.yml çağırır)
+# ve elle.
+name: Analyze & Test
 
 on:
+  pull_request:
+    branches: [main, behind-goblin]
+    paths:
+      - "flutter_app/**"
+      - "cloudflare/**"
+      - ".github/workflows/analyze-test.yml"
+  workflow_call:
   workflow_dispatch:
     inputs:
       run_analyze:
@@ -19,7 +28,7 @@ env:
 jobs:
   analyze:
     name: Analyze
-    if: ${{ inputs.run_analyze }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_analyze }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -54,7 +63,7 @@ jobs:
 
   test:
     name: Test
-    if: ${{ inputs.run_tests }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_tests }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

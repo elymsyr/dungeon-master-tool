@@ -1,5 +1,7 @@
 import 'package:uuid/uuid.dart';
 
+import '../entities/schema/builtin/srd_core/renamed_cards.dart';
+
 /// Blueprint → world/package wire-format dönüşümü.
 ///
 /// `tool/content/` altındaki blueprint'ler (`world-blueprint.json` +
@@ -448,8 +450,11 @@ class WorldBlueprintConverter {
       return {'_ref': slug, 'name': name};
     }
 
-    // Kural 3: SRD'de varsa yeniden üretme, referans ver.
-    if (known != null && known.contains(name)) {
+    // Kural 3: SRD'de varsa yeniden üretme, referans ver. Yeniden adlandırılan
+    // bir kartın eski adı da geçerli — okuma tarafı yeni ada çözer.
+    if (known != null &&
+        (known.contains(name) ||
+            renamedCardNewNames.containsKey('$slug:$name'))) {
       return {'slug': slug, 'name': name};
     }
 

@@ -13,8 +13,18 @@ env:
   WORKING_DIR: flutter_app
 
 jobs:
+  # ── Sürüm kapısı ───────────────────────────────────────────────
+  # Yayında testler kırmızıysa hiçbir paket derlenmez. Elle derlemede (deneme
+  # APK'sı) atlanır.
+  test:
+    name: Tests
+    if: github.event_name == 'release'
+    uses: ./.github/workflows/analyze-test.yml
+
   # ── Android (APK) ──────────────────────────────────────────────
   build-android:
+    needs: test
+    if: ${{ !cancelled() && needs.test.result != 'failure' }}
     name: Android
     runs-on: ubuntu-22.04
     steps:
@@ -102,6 +112,8 @@ jobs:
 
   # ── Windows ────────────────────────────────────────────────────
   build-windows:
+    needs: test
+    if: ${{ !cancelled() && needs.test.result != 'failure' }}
     name: Windows
     runs-on: windows-2022
     steps:
@@ -156,6 +168,8 @@ jobs:
 
   # ── Linux ──────────────────────────────────────────────────────
   build-linux:
+    needs: test
+    if: ${{ !cancelled() && needs.test.result != 'failure' }}
     name: Linux
     runs-on: ubuntu-22.04
     steps:
@@ -213,6 +227,8 @@ jobs:
 
   # ── iOS (IPA – no code signing) ────────────────────────────────
   build-ios:
+    needs: test
+    if: ${{ !cancelled() && needs.test.result != 'failure' }}
     name: iOS
     runs-on: macos-15
     steps:
@@ -264,6 +280,8 @@ jobs:
 
   # ── macOS ──────────────────────────────────────────────────────
   build-macos:
+    needs: test
+    if: ${{ !cancelled() && needs.test.result != 'failure' }}
     name: macOS
     runs-on: macos-15
     steps:

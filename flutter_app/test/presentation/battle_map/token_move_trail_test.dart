@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:dungeon_master_tool/core/config/app_paths.dart';
 import 'package:dungeon_master_tool/application/providers/combat_provider.dart';
 import 'package:dungeon_master_tool/application/providers/projection_provider.dart';
 import 'package:dungeon_master_tool/domain/entities/projection/battle_map_snapshot.dart';
@@ -35,6 +38,9 @@ class _NoSaveCombat extends CombatNotifier {
 }
 
 void main() {
+  // The projection controller reads the data root when it builds.
+  setUpAll(() => AppPaths.dataRoot = Directory.systemTemp.path);
+
   test('re-dragging the same token continues the trail; undo steps back', () {
     final container = ProviderContainer(
       overrides: [combatProvider.overrideWith((_) => _NoSaveCombat())],

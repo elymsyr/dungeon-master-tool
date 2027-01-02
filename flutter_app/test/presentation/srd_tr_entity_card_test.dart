@@ -1,7 +1,6 @@
 import 'package:dungeon_master_tool/application/providers/campaign_provider.dart';
 import 'package:dungeon_master_tool/application/providers/content_translator_provider.dart';
 import 'package:dungeon_master_tool/application/providers/entity_provider.dart';
-import 'package:dungeon_master_tool/application/providers/locale_provider.dart';
 import 'package:dungeon_master_tool/data/database/database_provider.dart';
 import 'package:dungeon_master_tool/domain/entities/schema/builtin/builtin_dnd5e_v2_schema.dart';
 import 'package:dungeon_master_tool/presentation/l10n/app_localizations.dart';
@@ -13,14 +12,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_database.dart';
 
-/// Dil ayarını diske yazmadan değiştirir (gerçek `setLocale` bir kayıt
-/// zamanlayıcısı kurar).
-class _TestLocale extends LocaleNotifier {
-  _TestLocale(super.ref) {
-    state = const Locale('tr');
-  }
-  void set(String code) => state = Locale(code);
-}
+/// İçerik dili arayüz dilinden ayrı bir ayar (`srdLanguage`) — testte diske
+/// yazmadan değiştirilir.
+final _testLanguage = StateProvider<String>((_) => 'tr');
 
 /// **SRD TR Faz 4.7 — koruma testleri.** Gerçek dünya (in-memory DB, SRD
 /// kartları), gerçek çeviri tabloları (`assets/srd_l10n/tr`), gerçek
@@ -37,7 +31,8 @@ void main() {
     final db = openTestDatabase();
     final container = ProviderContainer(overrides: [
       appDatabaseProvider.overrideWithValue(db),
-      localeProvider.overrideWith(_TestLocale.new),
+      contentLanguageProvider
+          .overrideWith((ref) => ref.watch(_testLanguage)),
     ]);
 
     Future<void> waitTranslator(bool loaded) => tester.runAsync(() async {
@@ -137,7 +132,7 @@ void main() {
 
     // İngilizceye dönünce aynı kart İngilizce.
     await tester.runAsync(() async {
-      (container.read(localeProvider.notifier) as _TestLocale).set('en');
+      container.read(_testLanguage.notifier).state = 'en';
       container.read(contentTranslatorProvider);
     });
     await waitTranslator(false);
