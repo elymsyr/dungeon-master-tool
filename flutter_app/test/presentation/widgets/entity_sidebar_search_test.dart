@@ -17,7 +17,7 @@ void main() {
           {String source = '',
           List<String> tags = const [],
           bool linked = false}) =>
-      (
+      EntitySummary(
         id: id,
         name: name,
         categorySlug: 'monster',

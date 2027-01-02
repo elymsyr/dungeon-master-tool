@@ -23,6 +23,29 @@ enum CornerStyle { none, small, large }
 Color inkOn(Color bg) =>
     bg.computeLuminance() > 0.18 ? Colors.black : Colors.white;
 
+/// Every row of a list asks for the same few colours, and finding one takes a
+/// dozen luminances.
+final _readableCache = <(Color, Color, double), Color>{};
+
+Color _readable(Color c, Color bg, double ratio) {
+  final key = (c, bg, ratio);
+  final known = _readableCache[key];
+  if (known != null) return known;
+  final b = bg.computeLuminance();
+  double contrast(Color x) {
+    final a = x.computeLuminance();
+    return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05);
+  }
+
+  final target = inkOn(bg);
+  var out = c;
+  for (var t = 0.1; contrast(out) < ratio && t <= 1; t += 0.1) {
+    out = Color.lerp(c, target, t)!;
+  }
+  if (_readableCache.length > 600) _readableCache.clear();
+  return _readableCache[key] = out;
+}
+
 extension DmStyle on DmToolColors {
   /// A corner of [x] pixels, as the user's corner setting draws it.
   double rad(double x) => switch (corner) {
@@ -40,20 +63,8 @@ extension DmStyle on DmToolColors {
   bool get isDarkPage => canvasBg.computeLuminance() < 0.4;
 
   /// [c] pushed towards white or black until it can be read on [on].
-  Color readable(Color c, {Color? on, double ratio = 4.5}) {
-    final bg = on ?? canvasBg;
-    double contrast(Color x) {
-      final a = x.computeLuminance(), b = bg.computeLuminance();
-      return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05);
-    }
-
-    final target = inkOn(bg);
-    var out = c;
-    for (var t = 0.1; contrast(out) < ratio && t <= 1; t += 0.1) {
-      out = Color.lerp(c, target, t)!;
-    }
-    return out;
-  }
+  Color readable(Color c, {Color? on, double ratio = 4.5}) =>
+      _readable(c, on ?? canvasBg, ratio);
 
   /// [c] readable both on the page and on a panel.
   Color legible(Color c, [double ratio = 4.5]) => readable(

@@ -35,7 +35,7 @@ class MindMapCanvas extends ConsumerStatefulWidget {
 }
 
 class _MindMapCanvasState extends ConsumerState<MindMapCanvas>
-    with WidgetsBindingObserver {
+    {
   // Cursor position in canvas space (for connecting-draft line)
   Offset? _cursorCanvas;
   final _canvasFocusNode = FocusNode();
@@ -51,29 +51,10 @@ class _MindMapCanvasState extends ConsumerState<MindMapCanvas>
   bool _stylusSeen = false;
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
   void dispose() {
     _canvasFocusNode.dispose();
     _live.dispose();
-    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
-  }
-
-  @override
-  void didChangeMetrics() {
-    // Update viewport size on window resize without rebuilding widget tree
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final box = context.findRenderObject() as RenderBox?;
-      if (box != null && box.hasSize) {
-        ref.read(mindMapProvider.notifier).updateViewportSize(box.size);
-      }
-    });
   }
 
   @override
@@ -83,10 +64,18 @@ class _MindMapCanvasState extends ConsumerState<MindMapCanvas>
     // card (a visible hitch at pen-up); the stroke layer watches them alone.
     final mapState = ref.watch(
         mindMapProvider.select((s) => s.copyWith(strokes: const [])));
-    return ListenableBuilder(
+    final body = ListenableBuilder(
       listenable: Listenable.merge([notifier.penColor, notifier.erasing]),
       builder: (context, _) =>
           _buildBody(context, notifier, mapState, notifier.penColor.value),
+    );
+    // Centring, zooming and "add" all work from the middle of the canvas, so
+    // its size has to be known before the window is ever resized.
+    return LayoutBuilder(
+      builder: (context, box) {
+        notifier.updateViewportSize(box.biggest);
+        return body;
+      },
     );
   }
 
@@ -454,9 +443,7 @@ class _MindMapCanvasState extends ConsumerState<MindMapCanvas>
 
   Rect _computeViewportRect(MindMapNotifier notifier) {
     final vt = notifier.viewTransform.value;
-    final box = context.findRenderObject() as RenderBox?;
-    if (box == null) return const Rect.fromLTWH(-5000, -5000, 10000, 10000);
-    final size = box.size;
+    final size = notifier.viewportSize;
     return Rect.fromLTWH(
       -vt.panOffset.dx / vt.scale,
       -vt.panOffset.dy / vt.scale,
@@ -571,20 +558,20 @@ class _MindMapCanvasState extends ConsumerState<MindMapCanvas>
       items: [
         PopupMenuItem(
           value: 'note',
-          child: _menuItem(Icons.note_add, 'Add Note', palette),
+          child: _menuItem(Icons.note_add, L10n.of(context)!.mindMapAddNote, palette),
         ),
         PopupMenuItem(
           value: 'image',
-          child: _menuItem(Icons.image, 'Add Image', palette),
+          child: _menuItem(Icons.image, L10n.of(context)!.mindMapAddImage, palette),
         ),
         PopupMenuItem(
           value: 'workspace',
-          child: _menuItem(Icons.grid_view, 'Add Workspace', palette),
+          child: _menuItem(Icons.grid_view, L10n.of(context)!.mindMapAddWorkspace, palette),
         ),
         const PopupMenuDivider(),
         PopupMenuItem(
           value: 'entity',
-          child: _menuItem(Icons.dataset_outlined, 'Add from Database', palette),
+          child: _menuItem(Icons.dataset_outlined, L10n.of(context)!.sessionAddFromDatabase, palette),
         ),
       ],
     ).then((value) {

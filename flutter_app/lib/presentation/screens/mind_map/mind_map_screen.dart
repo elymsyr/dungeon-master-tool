@@ -3,13 +3,16 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../application/providers/entity_provider.dart';
 import '../../../application/providers/campaign_provider.dart';
 import '../../../application/providers/mind_map_id_provider.dart';
 import '../../../application/services/pending_write_buffer.dart';
 import '../../../domain/entities/mind_map.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/dice/dice_fab.dart';
+import '../../dialogs/entity_selector_dialog.dart';
 import '../../widgets/styled/canvas_tools.dart';
+import '../../widgets/styled/kit.dart';
 import '../../widgets/pen_color_picker.dart';
 import 'mind_map_canvas.dart';
 import 'mind_map_notifier.dart';
@@ -202,28 +205,166 @@ class _MindMapScreenState extends ConsumerState<MindMapScreen> {
           IgnorePointer(
             child: CanvasEmpty(
               icon: Icons.account_tree_outlined,
-              text: widget.editMode
-                  ? L10n.of(context)!.mindMapEmpty
-                  : '${L10n.of(context)!.mindMapEmpty} '
-                        '${L10n.of(context)!.mindMapEmptyEdit}',
+              text: L10n.of(context)!.mindMapEmpty,
             ),
           ),
 
-        // Floating zoom controls — stacked right above the host's dice button,
-        // same size and spacing. Padding: the Scaffold insets its FAB by the
-        // safe area too (landscape phone, no bottom bar).
-        Positioned(
-          right: palette.isStyled
-              ? canvasInsets(context).right
-              : kFabMargin + MediaQuery.paddingOf(context).right,
-          bottom: palette.isStyled
-              ? canvasInsets(context).bottom
-              : kAboveDiceFab + MediaQuery.paddingOf(context).bottom,
-          child: _FloatingControls(
-            notifier: notifier,
-            mapState: mapState,
-            palette: palette,
+        if (palette.isStyled) ...[
+          Positioned(
+            right: canvasInsets(context).right,
+            bottom: canvasInsets(context).bottom,
+            child: CanvasToolColumn(
+              children: [
+                CanvasButton(
+                  icon: Icons.add,
+                  tooltip: L10n.of(context)!.zoomIn,
+                  onTap: notifier.zoomIn,
+                ),
+                CanvasButton(
+                  icon: Icons.remove,
+                  tooltip: L10n.of(context)!.zoomOut,
+                  onTap: notifier.zoomOut,
+                ),
+              ],
+            ),
           ),
+          _styledBar(palette, notifier, mapState),
+        ] else
+          // Floating zoom controls — stacked right above the host's dice
+          // button, same size and spacing. Padding: the Scaffold insets its FAB
+          // by the safe area too (landscape phone, no bottom bar).
+          Positioned(
+            right: kFabMargin + MediaQuery.paddingOf(context).right,
+            bottom: kAboveDiceFab + MediaQuery.paddingOf(context).bottom,
+            child: _FloatingControls(
+              notifier: notifier,
+              mapState: mapState,
+              palette: palette,
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Rulebook and Gallery: what the map can do, by name. With a pen in hand
+  /// the bar is the pen's.
+  Widget _styledBar(
+    DmToolColors palette,
+    MindMapNotifier notifier,
+    MindMapState mapState,
+  ) {
+    final l10n = L10n.of(context)!;
+    final menus = _FloatingControls(
+      notifier: notifier,
+      mapState: mapState,
+      palette: palette,
+    );
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        notifier.penColor,
+        notifier.penWidth,
+        notifier.erasing,
+      ]),
+      builder: (context, _) {
+        final pen = notifier.penColor.value;
+        final erasing = notifier.erasing.value;
+        final workspaces = notifier.workspaces;
+        return CanvasBar(
+          tools: [
+            if (pen == null) ...[
+              CanvasTool(Icons.add_box_outlined, l10n.btnAdd, (_) => _add()),
+              CanvasTool(
+                Icons.edit_outlined,
+                l10n.mindMapPen,
+                (_) => notifier.selectPen(notifier.lastPenColor),
+              ),
+              if (workspaces.isNotEmpty)
+                CanvasTool(
+                  Icons.grid_view_rounded,
+                  l10n.mindMapAreas,
+                  (ctx) => menus._showWorkspaceMenu(ctx, workspaces),
+                ),
+              CanvasTool(
+                Icons.center_focus_strong,
+                l10n.canvasCenter,
+                (_) => notifier.centerView(),
+              ),
+            ] else ...[
+              CanvasTool(
+                Icons.pan_tool_outlined,
+                l10n.mindMapMoveTool,
+                (_) => notifier.exitPen(),
+              ),
+              CanvasTool(
+                Icons.edit_outlined,
+                l10n.mindMapPen,
+                (_) => notifier.selectPen(notifier.lastPenColor),
+                on: !erasing,
+              ),
+              CanvasTool(
+                Icons.auto_fix_normal,
+                l10n.mindMapEraser,
+                (_) => notifier.toggleEraser(),
+                on: erasing,
+              ),
+              CanvasTool(
+                Icons.palette_outlined,
+                l10n.mindMapPenColor,
+                (ctx) => menus._showPenColors(ctx, pen),
+                sign: PenSwatch(color: pen),
+              ),
+              CanvasTool(
+                Icons.line_weight,
+                l10n.mindMapPenWidth,
+                (ctx) => menus._showPenWidths(ctx, pen),
+                sign: _WidthLine(
+                  width: notifier.penWidth.value,
+                  color: palette.tabActiveText,
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  void _add() {
+    final l10n = L10n.of(context)!;
+    final notifier = ref.read(mindMapProvider.notifier);
+    final at = notifier.viewportCenter;
+    showCanvasAddSheet(
+      context,
+      title: l10n.mindMapAddTo,
+      hint: l10n.mapAddHint,
+      actions: [
+        StyledAction(
+          Icons.sticky_note_2_outlined,
+          l10n.mindMapAddNote,
+          () => notifier.addNode(at, 'note'),
+        ),
+        StyledAction(
+          Icons.menu_book_outlined,
+          l10n.sessionAddFromDatabase,
+          () async {
+            final picked = await showEntitySelectorDialog(
+              context: context,
+              ref: ref,
+            );
+            final id = picked?.firstOrNull;
+            final entity = id == null ? null : ref.read(entityProvider)[id];
+            if (entity != null) notifier.addEntityNode(at, id!, entity.name);
+          },
+        ),
+        StyledAction(
+          Icons.image_outlined,
+          l10n.mindMapAddImage,
+          () => notifier.addNode(at, 'image'),
+        ),
+        StyledAction(
+          Icons.grid_view_rounded,
+          l10n.mindMapAddWorkspace,
+          () => notifier.addWorkspace(at),
         ),
       ],
     );
@@ -493,15 +634,6 @@ class _FloatingButtonState extends State<_FloatingButton> {
   @override
   Widget build(BuildContext context) {
     final palette = widget.palette;
-    if (palette.isStyled) {
-      return CanvasButton(
-        icon: widget.icon,
-        tooltip: widget.tooltip,
-        on: widget.active,
-        onTap: widget.onPressed,
-        child: widget.child,
-      );
-    }
     final lit = _hovered || widget.active;
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),

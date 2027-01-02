@@ -152,7 +152,7 @@ class _EntitySidebarState extends ConsumerState<EntitySidebar> {
         continue;
       }
       en[e.id] = e.name;
-      out.add((
+      out.add(EntitySummary(
         id: e.id,
         name: n,
         categorySlug: e.categorySlug,

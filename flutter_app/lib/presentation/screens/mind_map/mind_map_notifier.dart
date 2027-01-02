@@ -483,6 +483,8 @@ class MindMapNotifier extends StateNotifier<MindMapState>
     });
   }
 
+  Size get viewportSize => _viewportSize;
+
   void updateViewportSize(Size size) {
     _viewportSize = size;
   }
@@ -491,6 +493,11 @@ class MindMapNotifier extends StateNotifier<MindMapState>
     final vt = viewTransform.value;
     return (screenPt - vt.panOffset) / vt.scale;
   }
+
+  /// The middle of what is on screen.
+  Offset get viewportCenter => screenToCanvas(
+    Offset(_viewportSize.width / 2, _viewportSize.height / 2),
+  );
 
   Offset canvasToScreen(Offset canvasPt) {
     final vt = viewTransform.value;

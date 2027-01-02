@@ -165,7 +165,10 @@ class StyledWorldFrame extends StatelessWidget {
         child: bar,
       ),
       body: p.isGallery
-          ? _ScrimOnScroll(child: RepaintBoundary(child: body))
+          ? _ScrimOnScroll(
+              page: (selected, overArt),
+              child: RepaintBoundary(child: body),
+            )
           : RepaintBoundary(child: body),
       bottomNavigationBar: landscape || entries.length < 2
           ? null
@@ -413,7 +416,10 @@ class StyledWorldFrame extends StatelessWidget {
 
 /// Darkens the page under the floating top row once it has scrolled there.
 class _ScrimOnScroll extends StatefulWidget {
-  const _ScrimOnScroll({required this.child});
+  const _ScrimOnScroll({required this.page, required this.child});
+
+  /// Which page is open: each keeps its own scroll position.
+  final Object page;
   final Widget child;
 
   @override
@@ -422,6 +428,13 @@ class _ScrimOnScroll extends StatefulWidget {
 
 class _ScrimOnScrollState extends State<_ScrimOnScroll> {
   final _on = ValueNotifier(false);
+  final _scrolled = <Object, bool>{};
+
+  @override
+  void didUpdateWidget(_ScrimOnScroll old) {
+    super.didUpdateWidget(old);
+    if (old.page != widget.page) _on.value = _scrolled[widget.page] ?? false;
+  }
 
   @override
   void dispose() {
@@ -434,7 +447,9 @@ class _ScrimOnScrollState extends State<_ScrimOnScroll> {
     final bg = paletteOf(context).canvasBg;
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
-        if (n.metrics.axis == Axis.vertical) _on.value = n.metrics.pixels > 90;
+        if (n.metrics.axis == Axis.vertical) {
+          _on.value = _scrolled[widget.page] = n.metrics.pixels > 90;
+        }
         return false;
       },
       child: Stack(

@@ -25,5 +25,16 @@ tags: [system]
 - Whatever the classic page hides or disables (joined worlds: no copy, export or share; free templates: no marketplace) has to be left out of the `StyledAction` lists as well.
 - In a card's edit mode inputs always show their box (`cardBorderlessInputs: false`).
 
+## Getting around
+- Phone: what does not fit the bottom bar is behind a last entry, "More" (`StyledBottomNav._rest`). In a world the bar holds Codex, Session, Map; the rest is in the sheet, and the one that is open takes the last place.
+- Session on a phone is one tab with two named sides, Combat and Battle Map (`StyledSwitch`). The hidden side is `Offstage` with its tickers off; painting the map under the list cost a frame's worth of time.
+- World map and mind map: one `CanvasBar` with named tools; "Add" drops things in the middle of the view. Long press still adds at the finger.
+
+## Speed
+Measured in a profile build on a desktop with a software GPU (360×780 at 2x), so only the ratios mean something.
+- **No `BackdropFilter`.** The floating bars of Vitrin blurred what was under them on every frame and tripled the raster time (14–29 ms → 57–96 ms). `Glass` is an almost opaque panel now. No `ShaderMask` or `Opacity` over a scrolling page either.
+- **Pictures are decoded to the box they fill** (`CoverImage`, `extent` on `AssetRefImage` / `StyledArt` / `styledArt`). Give `extent` whenever the box size is known.
+- Entity equality uses `jsonEquals` (identity first, no allocation) and the codex list sorts `EntitySummary` objects, not records: with 3000 cards the two cost 130 ms when a world opened.
+
 ## Links
 - [[World-and-Content]] · [[Character-System]] · [[Combat-and-VTT]] · [[Template-System]]

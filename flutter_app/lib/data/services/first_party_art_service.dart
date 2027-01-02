@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:archive/archive_io.dart'
     show InputFileStream, OutputFileStream, ZipDecoder;
 import 'package:flutter/foundation.dart' show debugPrint;
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 import 'package:path/path.dart' as p;
 
 import '../../core/config/app_paths.dart';
@@ -36,6 +36,31 @@ class FirstPartyArtService {
   final FirstPartyCatalogService _catalog;
 
   static const String bundleDir = 'assets/art/srd';
+
+  static Set<String>? _bundled;
+  static Future<void>? _bundledLoad;
+
+  /// Uygulamaya gömülü görsellerin listesi; [bundledAsset] bundan sonra
+  /// beklemeden cevap verir.
+  static Future<void> loadBundledList() => _bundledLoad ??= () async {
+    try {
+      final all = await AssetManifest.loadFromAssetBundle(rootBundle);
+      _bundled = {
+        for (final a in all.listAssets())
+          if (a.startsWith('$bundleDir/')) a,
+      };
+    } catch (_) {
+      _bundled = const {};
+    }
+  }();
+
+  /// [name] bundle'daysa asset yolu. Ekranda göstermek için diske kopyalamaya
+  /// gerek yok: kart listesi kaydırılırken her satır için bir dosya yazmak
+  /// telefonda takılmaya yol açıyordu. Liste henüz yüklenmediyse null.
+  static String? bundledAsset(String name) {
+    final path = '$bundleDir/$name';
+    return (_bundled?.contains(path) ?? false) ? path : null;
+  }
 
   /// Artık hiçbir kartın göstermediği cache'lenmiş kart görsellerini siler.
   ///

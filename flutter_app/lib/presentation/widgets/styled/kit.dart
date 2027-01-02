@@ -1,7 +1,8 @@
 // Parts shared by every screen of the Rulebook (kitap) and Gallery (vitrin)
 // layouts. Colours, radii and fonts come from DmToolColors only.
+
+import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
@@ -9,6 +10,8 @@ import '../../../core/utils/screen_type.dart';
 import '../../../domain/value_objects/asset_ref.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../asset_ref_image.dart';
+import '../perf/cover_image.dart';
+import 'reading_text.dart';
 
 DmToolColors paletteOf(BuildContext context) =>
     Theme.of(context).extension<DmToolColors>()!;
@@ -47,12 +50,15 @@ class StyledArt extends StatelessWidget {
     super.key,
     this.iconSize = 28,
     this.alignment = Alignment.center,
-    this.cacheWidth,
+    this.extent,
   });
   final ArtSource source;
   final double iconSize;
   final Alignment alignment;
-  final int? cacheWidth;
+
+  /// The longest side of its box in logical pixels; the width of the screen
+  /// (up to 620) when it is not said. Pictures are decoded to this size.
+  final double? extent;
 
   @override
   Widget build(BuildContext context) {
@@ -82,45 +88,33 @@ class StyledArt extends StatelessWidget {
         ),
       ),
     );
-    final asset = source.asset;
-    if (asset != null && asset.isNotEmpty) {
-      return Image.asset(
-        asset,
+    final side = extent ?? math.min(MediaQuery.sizeOf(context).width, 620.0);
+    if (source.path.isNotEmpty && (source.asset ?? '').isEmpty &&
+        source.bytes == null && (source.url ?? '').isEmpty) {
+      return AssetRefImage(
+        ref: AssetRef(source.path),
         fit: BoxFit.cover,
         alignment: alignment,
-        cacheWidth: cacheWidth,
-        errorBuilder: (_, _, _) => blank,
+        extent: side,
+        placeholder: ColoredBox(color: p.featureCardBg),
+        errorWidget: blank,
       );
     }
-    if (source.bytes != null) {
-      return Image.memory(
-        source.bytes!,
-        fit: BoxFit.cover,
-        alignment: alignment,
-        cacheWidth: cacheWidth,
-        gaplessPlayback: true,
-        errorBuilder: (_, _, _) => blank,
-      );
-    }
-    final url = source.url;
-    if (url != null && url.isNotEmpty) {
-      return Image.network(
-        url,
-        fit: BoxFit.cover,
-        alignment: alignment,
-        cacheWidth: cacheWidth,
-        errorBuilder: (_, _, _) => blank,
-        loadingBuilder: (_, child, progress) =>
-            progress == null ? child : blank,
-      );
-    }
-    if (source.path.isEmpty) return blank;
-    return AssetRefImage(
-      ref: AssetRef(source.path),
+    final ImageProvider? image = switch (source) {
+      ArtSource(:final asset?) when asset.isNotEmpty => AssetImage(asset),
+      ArtSource(:final bytes?) => MemoryImage(bytes),
+      ArtSource(:final url?) when url.isNotEmpty => NetworkImage(url),
+      _ => null,
+    };
+    if (image == null) return blank;
+    return Image(
+      image: CoverImage.fit(context, image, side),
       fit: BoxFit.cover,
-      cacheWidth: cacheWidth,
-      placeholder: ColoredBox(color: p.featureCardBg),
-      errorWidget: blank,
+      alignment: alignment,
+      filterQuality: FilterQuality.low,
+      gaplessPlayback: true,
+      errorBuilder: (_, _, _) => blank,
+      loadingBuilder: (_, child, progress) => progress == null ? child : blank,
     );
   }
 }
@@ -157,7 +151,14 @@ class StyledPlate extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: r,
-        child: StyledArt(source, iconSize: iconSize, alignment: alignment),
+        child: StyledArt(
+          source,
+          iconSize: iconSize,
+          alignment: alignment,
+          extent: width == null && height == null
+              ? null
+              : math.max(width ?? 0, height ?? 0),
+        ),
       ),
     );
   }
@@ -194,7 +195,9 @@ class ArtFade extends StatelessWidget {
   }
 }
 
-/// Blurred surface that floats over pictures (Gallery).
+/// The surface of what floats over pictures (Gallery). Almost solid and not
+/// blurred: a blur reads back and filters the whole screen on every frame, and
+/// with two or three of these on a page that alone cost a phone its frame rate.
 class Glass extends StatelessWidget {
   const Glass({
     super.key,
@@ -210,33 +213,25 @@ class Glass extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = paletteOf(context);
     final r = radius ?? p.buttonRadius;
-    return ClipRRect(
-      borderRadius: r,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: p.featureCardBg.withValues(alpha: 0.72),
-            borderRadius: r,
-            border: Border.all(color: p.tabActiveText.withValues(alpha: 0.12)),
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: IconButtonTheme(
-              data: IconButtonThemeData(
-                style: IconButton.styleFrom(
-                  foregroundColor: p.tabActiveText,
-                  minimumSize: const Size(42, 42),
-                  padding: EdgeInsets.zero,
-                  iconSize: 21,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  shape: RoundedRectangleBorder(borderRadius: r),
-                ),
-              ),
-              child: Padding(padding: padding, child: child),
-            ),
+    return Material(
+      // Any thinner and the text passing under it can be read.
+      color: p.featureCardBg.withValues(alpha: 0.97),
+      shape: RoundedRectangleBorder(
+        borderRadius: r,
+        side: BorderSide(color: p.tabActiveText.withValues(alpha: 0.12)),
+      ),
+      child: IconButtonTheme(
+        data: IconButtonThemeData(
+          style: IconButton.styleFrom(
+            foregroundColor: p.tabActiveText,
+            minimumSize: const Size(42, 42),
+            padding: EdgeInsets.zero,
+            iconSize: 21,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            shape: RoundedRectangleBorder(borderRadius: r),
           ),
         ),
+        child: Padding(padding: padding, child: child),
       ),
     );
   }
@@ -847,6 +842,88 @@ class _StyledTabsState<T> extends State<StyledTabs<T>> {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Two or three views of one page side by side, each with its name. Filled in
+/// the Gallery, ruled boxes in the Rulebook.
+class StyledSwitch<T> extends StatelessWidget {
+  const StyledSwitch({
+    super.key,
+    required this.options,
+    required this.current,
+    required this.onSelect,
+  });
+  final List<(T, IconData, String)> options;
+  final T current;
+  final ValueChanged<T> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = paletteOf(context);
+    final row = Row(
+      children: [
+        for (final (id, icon, label) in options)
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: id == current,
+              child: Material(
+                color: id == current ? p.tabActiveText : Colors.transparent,
+                borderRadius: p.buttonRadius,
+                child: InkWell(
+                  borderRadius: p.buttonRadius,
+                  onTap: () => onSelect(id),
+                  child: SizedBox(
+                    height: 40,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          icon,
+                          size: 18,
+                          color: id == current
+                              ? p.canvasBg
+                              : p.sidebarLabelSecondary,
+                        ),
+                        const SizedBox(width: 7),
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: p.uiFont,
+                              fontSize: p.isBook ? 16 : 14,
+                              fontWeight: FontWeight.bold,
+                              color: id == current
+                                  ? p.canvasBg
+                                  : p.tabActiveText,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+    return Material(
+      color: p.isBook ? Colors.transparent : p.sidebarFilterBg,
+      shape: RoundedRectangleBorder(
+        borderRadius: p.buttonRadius,
+        side: p.isBook
+            ? BorderSide(color: p.tabActiveText, width: 1.5)
+            : BorderSide.none,
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(p.isBook ? 1.5 : 3),
+        child: TightText(child: row),
       ),
     );
   }

@@ -218,7 +218,7 @@ class SoundCard extends StatelessWidget {
     final art = coverFile != null
         ? Image.file(File(coverFile!), fit: BoxFit.cover, cacheWidth: 300,
             errorBuilder: (_, _, _) => const StyledArt(ArtSource(icon: null)))
-        : StyledArt(ArtSource(asset: coverAsset, icon: null), cacheWidth: 300);
+        : StyledArt(ArtSource(asset: coverAsset, icon: null), extent: 120);
     return Container(
       padding: EdgeInsets.symmetric(vertical: p.isBook ? 12 : 8),
       decoration: BoxDecoration(

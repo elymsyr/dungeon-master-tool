@@ -4,19 +4,239 @@ import '../../theme/dm_tool_colors.dart';
 import 'kit.dart';
 import 'world_frame.dart';
 
-/// Where the tools of a map stand: clear of the top row, the navigation and
-/// the dice, all of which may lie over it.
+/// Height of [CanvasBar] on a phone, with the gap above it.
+const double _barRoom = 62;
+
+/// Where the tools of a map stand: clear of the top row, the navigation, the
+/// dice and the [CanvasBar], all of which may lie over it.
 EdgeInsets canvasInsets(BuildContext context) {
   final p = paletteOf(context);
   final safe = MediaQuery.paddingOf(context);
   final wide = styledWide(context);
   return EdgeInsets.fromLTRB(
     16 + safe.left,
-    12 + safe.top,
+    12 + safe.top + (wide ? _barRoom : 0),
     (p.isGallery && wide ? 18 : 16) + safe.right,
-    (p.isGallery && wide ? 78 : 16) + safe.bottom,
+    (p.isGallery && wide ? 78 : 16) + safe.bottom + (wide ? 0 : _barRoom),
   );
 }
+
+/// One named tool of a map.
+class CanvasTool {
+  const CanvasTool(
+    this.icon,
+    this.label,
+    this.onTap, {
+    this.on = false,
+    this.sign,
+  });
+  final IconData icon;
+  final String label;
+
+  /// Called with the button's own context, for a menu that opens beside it.
+  final void Function(BuildContext)? onTap;
+  final bool on;
+
+  /// Drawn in place of [icon] (a pen colour, a line width).
+  final Widget? sign;
+}
+
+/// Everything a map can do, by name: a strip over the navigation on a phone, a
+/// row on top on wide screens. Put it in a [Stack].
+class CanvasBar extends StatelessWidget {
+  const CanvasBar({super.key, required this.tools});
+  final List<CanvasTool> tools;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = paletteOf(context);
+    final wide = styledWide(context);
+    final safe = MediaQuery.paddingOf(context);
+    final row = Row(
+      mainAxisSize: wide ? MainAxisSize.min : MainAxisSize.max,
+      children: [
+        for (final t in tools)
+          if (wide)
+            CanvasBarCell.tool(t)
+          else
+            Expanded(child: CanvasBarCell.tool(t, expand: true)),
+      ],
+    );
+    if (wide) {
+      return Positioned(
+        left: 16 + safe.left,
+        top: 10 + safe.top,
+        child: Glass(
+          radius: p.r(14),
+          padding: const EdgeInsets.all(3),
+          child: row,
+        ),
+      );
+    }
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: p.isBook
+          ? Material(
+              color: p.canvasBg,
+              shape: Border(top: BorderSide(color: p.sidebarDivider)),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  4 + safe.left, 2, 4 + safe.right, 2 + safe.bottom),
+                child: row,
+              ),
+            )
+          : Padding(
+              padding: EdgeInsets.fromLTRB(
+                12 + safe.left, 0, 12 + safe.right, 8 + safe.bottom),
+              child: Glass(
+                radius: p.r(14),
+                padding: const EdgeInsets.all(2),
+                child: row,
+              ),
+            ),
+    );
+  }
+}
+
+/// A sign with its name under it. In hand it is ruled (Rulebook) or filled
+/// (Gallery).
+class CanvasBarCell extends StatelessWidget {
+  const CanvasBarCell({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.active = false,
+    this.expand = false,
+    this.sign,
+  });
+
+  CanvasBarCell.tool(CanvasTool t, {super.key, this.expand = false})
+    : icon = t.icon,
+      label = t.label,
+      onTap = t.onTap,
+      active = t.on,
+      sign = t.sign;
+
+  final IconData icon;
+  final String label;
+  final void Function(BuildContext)? onTap;
+  final bool active, expand;
+  final Widget? sign;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = paletteOf(context);
+    final filled = active && p.isGallery;
+    final ink = filled
+        ? inkOn(p.tabActiveText)
+        : active
+        ? p.headInk
+        : p.tabActiveText;
+    final color = onTap == null ? ink.withValues(alpha: 0.35) : ink;
+    return Material(
+      color: filled ? p.tabActiveText : Colors.transparent,
+      borderRadius: p.r(14),
+      child: InkWell(
+        borderRadius: p.r(14),
+        onTap: onTap == null ? null : () => onTap!(context),
+        child: Container(
+          constraints: BoxConstraints(minWidth: expand ? 0 : 58),
+          height: 50,
+          padding: EdgeInsets.symmetric(horizontal: expand ? 1 : 8),
+          foregroundDecoration: active && p.isBook
+              ? BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: p.headInk, width: 3),
+                  ),
+                )
+              : null,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SizedBox(
+                height: 22,
+                child: Center(
+                  // As wide as the sign: in a wrapping bar it took the row.
+                  widthFactor: 1,
+                  child: sign ?? Icon(icon, size: 20, color: color),
+                ),
+              ),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontFamily: p.uiFont,
+                    fontSize: expand ? (p.isBook ? 13 : 11.5) : (p.isBook ? 14 : 12.5),
+                    fontWeight: active ? FontWeight.bold : FontWeight.w500,
+                    color: color,
+                    height: 1.1,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The things that can be put on a map, in a sheet.
+Future<void> showCanvasAddSheet(
+  BuildContext context, {
+  required String title,
+  required List<StyledAction> actions,
+  String? hint,
+}) => showCanvasSheet(
+  context,
+  builder: (sheet) {
+    final p = paletteOf(sheet);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        StyledTitle(title, size: 26),
+        const SizedBox(height: 8),
+        for (final a in actions)
+          InkWell(
+            onTap: () {
+              Navigator.pop(sheet);
+              a.onTap?.call();
+            },
+            child: SizedBox(
+              height: 52,
+              child: Row(
+                children: [
+                  Icon(a.icon, size: 21, color: p.tabActiveText),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      a.label,
+                      style: TextStyle(
+                        fontFamily: p.bodyFont,
+                        fontSize: p.isBook ? 18 : 15.5,
+                        color: p.tabActiveText,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        if (hint != null) ...[
+          const SizedBox(height: 10),
+          StyledCaption(hint, maxLines: 3),
+        ],
+      ],
+    );
+  },
+);
 
 /// A tool lying on a map: a square of the page (Rulebook), a dark or light
 /// glass button (Gallery). With a [label] it is a pill.

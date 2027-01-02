@@ -229,7 +229,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
               Positioned(
                 left: inset.left,
                 top: styled ? inset.top : 8,
-                bottom: styled ? MediaQuery.paddingOf(context).bottom + 16 : 16,
+                bottom: styled ? inset.bottom : 16,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -308,15 +308,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                           ),
                         ),
                       ),
-                    if (styled)
-                      CanvasButton(
-                        icon: Icons.timeline,
-                        label: L10n.of(context)!.mapEra,
-                        tooltip: L10n.of(context)!.mapEra,
-                        on: _eraBarOpen,
-                        onTap: _toggleEraBar,
-                      )
-                    else
+                    if (!styled)
                     Material(
                       color: Colors.transparent,
                       child: InkWell(
@@ -436,29 +428,6 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
         child: CanvasToolColumn(
           children: [
             CanvasButton(
-              icon: Icons.layers_outlined,
-              tooltip: l10n.mapLayers,
-              onTap: () => showCanvasSheet(
-                context,
-                builder: (_) => _layersSheet(palette, notifier),
-              ),
-            ),
-            // Dokunmatikte sağ tık yok: kart listeden eklenir.
-            if (Platform.isAndroid || Platform.isIOS)
-              CanvasButton(
-                icon: Icons.add_location_alt_outlined,
-                tooltip: l10n.mapTakePin,
-                onTap: () => _showEntityPickerForMap(
-                  notifier.viewportCenterCanvas,
-                  notifier,
-                ),
-              ),
-            CanvasButton(
-              icon: Icons.center_focus_strong,
-              tooltip: l10n.mindMapCenterView,
-              onTap: notifier.resetView,
-            ),
-            CanvasButton(
               icon: Icons.add,
               tooltip: l10n.zoomIn,
               onTap: () => notifier.zoomAtPoint(const Offset(0, 0), -1),
@@ -471,7 +440,88 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
           ],
         ),
       ),
+      Consumer(
+        builder: (context, ref, _) {
+          final hasMap = ref.watch(
+            worldMapProvider.select((s) => s.imagePath.isNotEmpty),
+          );
+          // Oyuncu yansıtamaz.
+          final player =
+              ref.watch(currentWorldRoleProvider).valueOrNull ==
+              WorldRole.player;
+          return CanvasBar(
+            tools: [
+              CanvasTool(
+                Icons.add_location_alt_outlined,
+                l10n.btnAdd,
+                (_) => _showAddSheet(palette, notifier),
+              ),
+              CanvasTool(
+                Icons.layers_outlined,
+                l10n.canvasLayers,
+                (_) => showCanvasSheet(
+                  context,
+                  builder: (_) => _layersSheet(palette, notifier),
+                ),
+              ),
+              CanvasTool(
+                Icons.timeline,
+                l10n.mapEra,
+                (_) => _toggleEraBar(),
+                on: _eraBarOpen,
+              ),
+              CanvasTool(
+                hasMap ? Icons.map_outlined : Icons.add_photo_alternate_outlined,
+                l10n.bmMenuMap,
+                (_) => notifier.pickMapImage(this.context),
+              ),
+              CanvasTool(
+                Icons.center_focus_strong,
+                l10n.canvasCenter,
+                (_) => notifier.resetView(),
+              ),
+              if (!player)
+                CanvasTool(
+                  Icons.cast,
+                  l10n.btnProject,
+                  (_) => _projectMap(palette),
+                ),
+            ],
+          );
+        },
+      ),
     ];
+  }
+
+  /// Sağ tık menüsündekiler, adlarıyla.
+  void _showAddSheet(DmToolColors palette, WorldMapNotifier notifier) {
+    final l10n = L10n.of(context)!;
+    final at = notifier.viewportCenterCanvas;
+    showCanvasAddSheet(
+      context,
+      title: l10n.mapAddToMap,
+      hint: Platform.isAndroid || Platform.isIOS
+          ? l10n.mapAddHint
+          : l10n.mapHintMouse,
+      actions: [
+        StyledAction(
+          Icons.menu_book_outlined,
+          l10n.sessionAddFromDatabase,
+          () => _showEntityPickerForMap(at, notifier),
+        ),
+        StyledAction(
+          Icons.push_pin_outlined,
+          l10n.mapAddPin,
+          () => _showAddPinDialog(at, notifier),
+        ),
+        StyledAction(Icons.flag_outlined, l10n.mapAddTimelinePin, () {
+          if (!ref.read(worldMapProvider).showTimeline) {
+            notifier.toggleTimelineVisibility();
+          }
+          _showTimelineEntryDialog(at, notifier, palette);
+        }),
+      ],
+    );
   }
 
   Widget _layersSheet(DmToolColors palette, WorldMapNotifier notifier) {
@@ -482,12 +532,6 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
         final types = <String>{for (final p in s.pins) p.pinType}.toList()
           ..sort();
         final schema = ref.read(worldSchemaProvider);
-        final touch = Platform.isAndroid || Platform.isIOS;
-        void then(VoidCallback f) {
-          Navigator.pop(context);
-          f();
-        }
-
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -537,39 +581,6 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                     },
                   ),
               ],
-            ),
-            const SizedBox(height: 22),
-            Row(
-              children: [
-                Expanded(
-                  child: StyledSoftButton(
-                    icon: Icons.map_outlined,
-                    label: s.imagePath.isEmpty
-                        ? l10n.mapLoadMap
-                        : l10n.mapChangeImage,
-                    onTap: () => then(
-                      () => notifier.pickMapImage(this.context),
-                    ),
-                  ),
-                ),
-                // Oyuncu yansıtamaz.
-                if (ref.watch(currentWorldRoleProvider).valueOrNull !=
-                    WorldRole.player) ...[
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: StyledSoftButton(
-                      icon: Icons.cast,
-                      label: l10n.btnProject,
-                      onTap: () => then(() => _projectMap(palette)),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 14),
-            StyledCaption(
-              touch ? l10n.mapHintTouch : l10n.mapHintMouse,
-              maxLines: 3,
             ),
           ],
         );

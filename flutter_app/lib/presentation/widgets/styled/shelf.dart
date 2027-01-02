@@ -102,7 +102,7 @@ class ShelfHero extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          StyledArt(item.art, iconSize: 64, cacheWidth: 1100),
+          StyledArt(item.art, iconSize: 64, extent: 420),
           const ArtFade(from: 0.3),
           Positioned(
             left: 16,

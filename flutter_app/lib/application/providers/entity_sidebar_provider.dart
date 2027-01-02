@@ -2,17 +2,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'visible_entity_provider.dart';
 
-/// Compact row tuple consumed by the sidebar list. Same shape as the inline
-/// `.select(...)` projection that used to live in `entity_sidebar.dart`.
-typedef EntitySummary = ({
-  String id,
-  String name,
-  String categorySlug,
-  String source,
-  List<String> tags,
-  String? packageId,
-  bool linked,
-});
+/// Compact row consumed by the sidebar list. A class and not a record: writing
+/// a record into a typed list checks its whole shape, and sorting three
+/// thousand of them spent 60 ms on those checks alone.
+class EntitySummary {
+  const EntitySummary({
+    required this.id,
+    required this.name,
+    required this.categorySlug,
+    required this.source,
+    required this.tags,
+    required this.packageId,
+    required this.linked,
+  });
+  final String id, name, categorySlug, source;
+  final List<String> tags;
+  final String? packageId;
+  final bool linked;
+}
 
 /// Memoized summary list. Riverpod identity-compares the provider output,
 /// so as long as `visibleEntityProvider`'s map reference is stable the
@@ -34,7 +41,7 @@ final entitySummaryListProvider = Provider<List<EntitySummary>>(
     final map = ref.watch(visibleEntityProvider);
     return [
       for (final e in map.values)
-        (
+        EntitySummary(
           id: e.id,
           name: e.name,
           categorySlug: e.categorySlug,

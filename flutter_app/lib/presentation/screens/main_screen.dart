@@ -1363,7 +1363,8 @@ class _MainScreenState extends ConsumerState<MainScreen>
     required Widget tabStack,
     required Widget index,
   }) {
-    const phoneOrder = [0, 1, 2, 3, 6, 5, 4];
+    // The first three or four stand in the bar, the rest behind "More".
+    const phoneOrder = [0, 1, 3, 6, 2, 5, 4];
     final order = wide ? const [0, 1, 2, 3] : phoneOrder;
     void select(int i) {
       // Kodeks'teyken Kodeks'e dokunmak listeye döner.

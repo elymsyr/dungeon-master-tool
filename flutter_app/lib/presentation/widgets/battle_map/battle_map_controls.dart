@@ -13,6 +13,7 @@ import '../../screens/battle_map/battle_map_notifier.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../dice/dice_fab.dart';
 import '../pen_color_picker.dart';
+import '../styled/canvas_tools.dart';
 import '../styled/kit.dart';
 import 'battle_map_style.dart';
 import 'battlemap_picker_flow.dart';
@@ -215,6 +216,7 @@ class BattleMapBar extends ConsumerWidget {
       return Container(
         height: palette.isStyled ? 54 : kBattleMapMobileToolbarHeight,
         color: palette.isStyled ? palette.canvasBg : palette.tabBg,
+        padding: EdgeInsets.symmetric(horizontal: palette.isStyled ? 8 : 0),
         child: Row(
           children: [
             for (final t in tools) Expanded(child: t),
@@ -592,60 +594,6 @@ class _SheetCard extends StatelessWidget {
 }
 
 class _BarButton extends StatelessWidget {
-  /// Rulebook: a word under its sign, ruled when in hand. Gallery: a pill.
-  Widget _styled(DmToolColors p) {
-    final filled = active && p.isGallery;
-    final color = filled
-        ? inkOn(p.tabActiveText)
-        : active
-        ? p.headInk
-        : p.tabActiveText;
-    return Opacity(
-      opacity: onTap == null ? 0.35 : 1,
-      child: Material(
-        color: filled ? p.tabActiveText : Colors.transparent,
-        borderRadius: p.r(14),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            constraints: BoxConstraints(minWidth: expand ? 0 : 58),
-            height: expand ? 50 : 52,
-            padding: EdgeInsets.symmetric(horizontal: expand ? 1 : 8),
-            foregroundDecoration: active && p.isBook
-                ? BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(color: p.headInk, width: 3),
-                    ),
-                  )
-                : null,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 20, color: color),
-                const SizedBox(height: 3),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontFamily: p.uiFont,
-                      fontSize: expand ? 11 : (p.isBook ? 14 : 12.5),
-                      fontWeight: active ? FontWeight.bold : FontWeight.w500,
-                      color: color,
-                      height: 1.1,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   final IconData icon;
   final String label;
   final bool active;
@@ -663,7 +611,15 @@ class _BarButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<DmToolColors>()!;
-    if (palette.isStyled) return _styled(palette);
+    if (palette.isStyled) {
+      return CanvasBarCell(
+        icon: icon,
+        label: label,
+        active: active,
+        expand: expand,
+        onTap: onTap == null ? null : (_) => onTap!(),
+      );
+    }
     final color = active ? palette.tabIndicator : palette.tabText;
     return Opacity(
       opacity: onTap == null ? 0.35 : 1,

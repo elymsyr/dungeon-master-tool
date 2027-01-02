@@ -559,7 +559,7 @@ class StyledPoster extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: p.r(12),
-                child: StyledArt(item.art, iconSize: 44, cacheWidth: 700),
+                child: StyledArt(item.art, iconSize: 44, extent: 280),
               ),
               Material(
                 type: MaterialType.transparency,

@@ -7,7 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/services/asset_ref_resolver.dart';
 import '../../application/services/media_seal.dart';
 import '../../domain/value_objects/asset_ref.dart';
+import '../../data/services/first_party_art_service.dart';
 import '../l10n/app_localizations.dart';
+import 'perf/cover_image.dart';
 import 'perf/image_cache_size.dart';
 import 'styled/reading_text.dart';
 import 'sealed_image.dart';
@@ -27,6 +29,8 @@ class AssetRefImage extends ConsumerStatefulWidget {
     this.height,
     this.cacheWidth,
     this.cacheHeight,
+    this.extent,
+    this.alignment = Alignment.center,
     this.placeholder,
     this.errorWidget,
   });
@@ -37,6 +41,11 @@ class AssetRefImage extends ConsumerStatefulWidget {
   final double? height;
   final int? cacheWidth;
   final int? cacheHeight;
+
+  /// The longest side of the box it covers, in logical pixels: the picture is
+  /// decoded to that and no larger. See [CoverImage].
+  final double? extent;
+  final Alignment alignment;
   final Widget? placeholder;
   final Widget? errorWidget;
 
@@ -77,6 +86,11 @@ class _AssetRefImageState extends ConsumerState<AssetRefImage> {
   /// yerini bırakır.
   Future<File?> _resolve() async {
     final target = widget.ref;
+    if (target.isArt && FirstPartyArtService.bundledAsset(target.artName!) == null) {
+      await FirstPartyArtService.loadBundledList();
+      if (!mounted) return null;
+    }
+    if (_bundled != null) return null;
     final file = await ref.read(assetRefResolverProvider).resolve(target);
     if (file != null) _sealed = MediaSeal.isSealedSync(file);
     if (file == null && target.isContent && mounted && widget.ref == target) {
@@ -93,8 +107,15 @@ class _AssetRefImageState extends ConsumerState<AssetRefImage> {
     return file;
   }
 
+  /// The picture ships with the app: no file, no wait.
+  String? get _bundled => widget.ref.isArt
+      ? FirstPartyArtService.bundledAsset(widget.ref.artName!)
+      : null;
+
   @override
   Widget build(BuildContext context) {
+    final asset = _bundled;
+    if (asset != null) return _image(context, AssetImage(asset));
     return FutureBuilder<File?>(
       future: _future,
       builder: (ctx, snap) {
@@ -108,6 +129,8 @@ class _AssetRefImageState extends ConsumerState<AssetRefImage> {
                 ),
               );
         }
+        final asset = _bundled;
+        if (asset != null) return _image(context, AssetImage(asset));
         final file = snap.data;
         if (file == null) {
           final error =
@@ -124,36 +147,46 @@ class _AssetRefImageState extends ConsumerState<AssetRefImage> {
             child: error,
           );
         }
-        var autoW = widget.width != null
-            ? cachePxFromLogical(context, widget.width!)
-            : null;
-        var autoH = widget.height != null
-            ? cachePxFromLogical(context, widget.height!)
-            : null;
-        // Decode on one axis only. Setting both cacheWidth and cacheHeight
-        // makes ResizeImage stretch the bitmap to those exact dims, distorting
-        // the image before `fit` ever applies. Keep the larger axis so the
-        // decoded resolution stays generous.
-        if (autoW != null && autoH != null) {
-          if (autoW >= autoH) {
-            autoH = null;
-          } else {
-            autoW = null;
-          }
-        }
-        return Image(
-          image: ResizeImage.resizeIfNeeded(
-            widget.cacheWidth ?? autoW,
-            widget.cacheHeight ?? autoH,
-            _sealed ? SealedFileImage(file) : FileImage(file),
-          ),
-          fit: widget.fit,
-          width: widget.width,
-          height: widget.height,
-          errorBuilder: (_, _, _) =>
-              widget.errorWidget ?? const Icon(Icons.broken_image_outlined),
-        );
+        return _image(context, _sealed ? SealedFileImage(file) : FileImage(file));
       },
+    );
+  }
+
+  Widget _image(BuildContext context, ImageProvider source) {
+    final extent = widget.extent;
+    var autoW = widget.width != null
+        ? cachePxFromLogical(context, widget.width!)
+        : null;
+    var autoH = widget.height != null
+        ? cachePxFromLogical(context, widget.height!)
+        : null;
+    // Decode on one axis only. Setting both cacheWidth and cacheHeight
+    // makes ResizeImage stretch the bitmap to those exact dims, distorting
+    // the image before `fit` ever applies. Keep the larger axis so the
+    // decoded resolution stays generous.
+    if (autoW != null && autoH != null) {
+      if (autoW >= autoH) {
+        autoH = null;
+      } else {
+        autoW = null;
+      }
+    }
+    return Image(
+      image: extent != null
+          ? CoverImage.fit(context, source, extent)
+          : ResizeImage.resizeIfNeeded(
+              widget.cacheWidth ?? autoW,
+              widget.cacheHeight ?? autoH,
+              source,
+            ),
+      fit: widget.fit,
+      width: widget.width,
+      height: widget.height,
+      alignment: widget.alignment,
+      // Decoded to the size it is shown at: there is nothing to scale down.
+      filterQuality: extent != null ? FilterQuality.low : FilterQuality.medium,
+      errorBuilder: (_, _, _) =>
+          widget.errorWidget ?? const Icon(Icons.broken_image_outlined),
     );
   }
 }

@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../core/utils/deep_copy.dart';
+import '../../core/utils/json_equals.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -458,7 +458,7 @@ class EntityNotifier extends StateNotifier<Map<String, Entity>>
     if (prev.isNotEmpty) {
       for (final entry in entities.entries) {
         final existing = prev[entry.key];
-        if (existing != null && existing == entry.value) {
+        if (existing != null && _sameEntity(existing, entry.value)) {
           entities[entry.key] = existing;
         }
       }
@@ -659,7 +659,7 @@ class EntityNotifier extends StateNotifier<Map<String, Entity>>
         _listEquals(o, e) ? f : e;
     final fields = Map<String, dynamic>.from(fork.fields);
     for (final k in {...orig.fields.keys, ...edited.fields.keys}) {
-      if (_kFieldEquality.equals(orig.fields[k], edited.fields[k])) continue;
+      if (jsonEquals(orig.fields[k], edited.fields[k])) continue;
       if (edited.fields.containsKey(k)) {
         fields[k] = edited.fields[k];
       } else {
@@ -719,15 +719,19 @@ class EntityNotifier extends StateNotifier<Map<String, Entity>>
     return true;
   }
 
-  // E4 / F1: deep-equality via `DeepCollectionEquality` from
-  // package:collection. Replaces the previous per-key `jsonEncode`
-  // pairwise comparison — that was allocating two JSON strings for every
-  // field on every update. With 50-field characters this dominated CPU
-  // during description editing.
-  static const _kFieldEquality = DeepCollectionEquality();
+  /// Full equality of two cards, cheap parts first. Same answer as Freezed's
+  /// `==`, which compares the collections with `DeepCollectionEquality`.
+  bool _sameEntity(Entity a, Entity b) =>
+      a.id == b.id &&
+      a.categorySlug == b.categorySlug &&
+      a.source == b.source &&
+      a.packageId == b.packageId &&
+      a.packageEntityId == b.packageEntityId &&
+      a.linked == b.linked &&
+      !_isContentChanged(a, b);
 
   bool _mapEquals(Map<String, dynamic> a, Map<String, dynamic> b) =>
-      _kFieldEquality.equals(a, b);
+      jsonEquals(a, b);
 
   /// Birden fazla entity'yi tek seferde ekle (paket import için).
   /// Çağıran taraf önceden pushUndo() yapmalıdır.

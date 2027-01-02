@@ -5,7 +5,7 @@ path: flutter_app/lib/data/services/first_party_art_service.dart
 layer: data
 language: dart
 status: stable
-updated: 2026-09-15
+updated: 2027-01-02
 tags: [file]
 ---
 
@@ -22,7 +22,7 @@ tags: [file]
 - Triggers: [[asset_ref_resolver]] `resolve()` bir `dmt-art://` ref gördüğünde.
 
 **Outputs**
-- Public API: `resolve(String name) → Future<File?>`; `prefetchBundle(...)`; `bundleDir` sabiti.
+- Public API: `resolve(String name) → Future<File?>`; `prefetchBundle(...)`; `loadBundledList()` / `bundledAsset(name) → String?`; `bundleDir` sabiti.
 - Writes: `cacheDir/art/{uuid}.webp` (tmp + rename).
 - Events / Drift / Supabase yazımı: yok.
 
@@ -37,6 +37,7 @@ tags: [file]
 - **Kaynak sırası** disk cache → app bundle. Catalog'a tek tek istek YOK. `rootBundle.load` miss'te fırlatır, yakalanır; bu yüzden bundle'da olmayan ~6.2k görsel için ilk çözümde bir yakalanmış exception vardır (dosya başına bir kez, sonrası disk cache).
 - **Cache** `AppPaths.cacheDir/art/{uuid}.webp`. Yazma `tmp + rename` — yarıda kalan indirme sonsuza dek servis edilen bozuk dosya bırakmasın.
 - **`prefetchBundle(bundleKey, names)`** — kurulumun tek art yolu. Paket başına R2'de hazır duran zip'i (`catalog/art-bundle/{slug}@{ver}.zip`, üreteci `tool/art_gen/pack_art_bundles.py`) `downloadCatalogTo` ile **doğrudan diske** indirir (en büyük arşiv ~100 MB; tamamını `BytesBuilder` ile RAM'e almak mobilde OOM'du — 2026-09-07'de düzeltildi), sonra `InputFileStream` ile stream'leyerek cache dizinine açar. **Neden zip:** tek tek indirmede 1000+ istek worker'ın public catalog rate limit'ini (300/dk/IP) aşıyordu. Bundle'daki (SRD) görseller zip'e girmez.
+- **Bundle görselleri ekrana doğrudan asset'ten gelir** (`loadBundledList()` + `bundledAsset(name)`, `AssetRefImage` kullanır): dosyaya kopyalanmaz. `resolve()` yalnız `File` isteyen yerler için kopyalar.
 - **Görsel başına indirme yolu yoktur.** `catalog/art/*.webp` objeleri R2'den kaldırıldı; zip inmezse görsel gelmez, kurulum yine de başarılı sayılır (ref pack'te kalır).
 - **Path guard:** `name` içinde `/`, `\`, `..` varsa null. Ref pack verisinden geliyor, cache dizininin dışına yazamamalı.
 - **Bundle görselleri diskte iki kez yer kaplar** (APK içinde + cache'te), çünkü Flutter asset'i `File` olarak açılamaz. Sadece görüntülenenler için, cache silinebilir.

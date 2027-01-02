@@ -80,7 +80,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       });
     }
 
-    return LayoutBuilder(builder: (context, constraints) {
+    final body = LayoutBuilder(builder: (context, constraints) {
       final panelWidth = turnScreen
           ? constraints.maxWidth
           : phone
@@ -96,7 +96,20 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         children: [
           // Map — pushed aside by the panel on wide screens, under it on a
           // phone. Always the first child, so it never remounts.
-          Positioned(left: mapLeft, top: 0, right: 0, bottom: 0, child: const ClipRect(child: _SessionBattleMap())),
+          // Laid out but not drawn while the turn list covers it.
+          Positioned(
+            left: mapLeft,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            child: TickerMode(
+              enabled: !(turnScreen && open),
+              child: Offstage(
+                offstage: turnScreen && open,
+                child: const ClipRect(child: _SessionBattleMap()),
+              ),
+            ),
+          ),
           if (open)
             Positioned(
               left: 0,
@@ -168,6 +181,32 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         ],
       );
     });
+    if (!turnScreen) return body;
+    // The list and the map are two sides of one tab, both named in plain sight.
+    final l10n = L10n.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 2, 20, 8),
+          child: StyledSwitch<bool>(
+            current: open,
+            options: [
+              (true, Icons.format_list_numbered, l10n.sessionCombat),
+              (false, Icons.grid_on, l10n.sessionBattleMap),
+            ],
+            onSelect: (v) => setState(() => _encounterOpen = v),
+          ),
+        ),
+        Expanded(
+          // Nothing scrolls under the top row here; the switch is in between.
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (_) => true,
+            child: body,
+          ),
+        ),
+      ],
+    );
   }
 
   // ============================================================
@@ -261,6 +300,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     final row = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // The styled phone has the switch on top for this.
+          if (!(phone && palette.isStyled))
           IconButton(
             icon: Icon(open ? Icons.menu_open : Icons.menu, size: 18),
             tooltip: l10n.sessionCombat,
@@ -919,11 +960,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               ? _promptRollInitiative
               : null,
           tools: [
-            IconButton(
-              icon: Icon(phone ? Icons.map_outlined : Icons.menu_open),
-              tooltip: phone ? l10n.tabMap : l10n.mainCloseSidebar,
-              onPressed: () => setState(() => _encounterOpen = false),
-            ),
+            if (!phone)
+              IconButton(
+                icon: const Icon(Icons.menu_open),
+                tooltip: l10n.mainCloseSidebar,
+                onPressed: () => setState(() => _encounterOpen = false),
+              ),
             if (enc != null) BattleMapCastButton(encounterId: enc.id),
             if (!phone)
               IconButton(

@@ -5,9 +5,11 @@ import '../../theme/dm_tool_colors.dart';
 import '../asset_ref_image.dart';
 
 /// A card's picture in the styled layouts, or [icon] on a tinted field.
+/// [extent] is the longest side of its box.
 Widget styledArt(
   String path,
   DmToolColors palette, {
+  required double extent,
   IconData icon = Icons.public,
   double iconSize = 28,
 }) {
@@ -24,6 +26,7 @@ Widget styledArt(
   return AssetRefImage(
     ref: AssetRef(path),
     fit: BoxFit.cover,
+    extent: extent,
     errorWidget: fallback,
   );
 }

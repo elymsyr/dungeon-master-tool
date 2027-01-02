@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -635,7 +636,12 @@ class _EntityCardState extends ConsumerState<EntityCard> {
               child: SizedBox(
                 width: 112,
                 height: 150,
-                child: styledArt(artPath, palette, icon: Icons.person),
+                child: styledArt(
+                  artPath,
+                  palette,
+                  extent: 150,
+                  icon: Icons.person,
+                ),
               ),
             ),
           ],
@@ -782,7 +788,14 @@ class _EntityCardState extends ConsumerState<EntityCard> {
                     SizedBox(
                       height: 360,
                       width: double.infinity,
-                      child: styledArt(artPath, palette),
+                      child: styledArt(
+                        artPath,
+                        palette,
+                        extent: math.max(
+                          360,
+                          MediaQuery.sizeOf(context).width,
+                        ),
+                      ),
                     ),
                     Container(
                       margin: const EdgeInsets.only(top: 320),

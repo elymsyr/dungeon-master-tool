@@ -54,7 +54,7 @@ class StyledDetail extends StatelessWidget {
                         SizedBox(
                           height: art.isEmpty ? 110 : (phone ? 190 : 260),
                           width: double.infinity,
-                          child: StyledArt(art, iconSize: 48, cacheWidth: 1100),
+                          child: StyledArt(art, iconSize: 48, extent: 420),
                         ),
                         Positioned(
                           right: 10,

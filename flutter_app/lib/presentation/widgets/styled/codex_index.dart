@@ -1,6 +1,8 @@
 // The list of a world's cards in the Rulebook and Gallery layouts: a table of
 // contents with dotted leaders, or rows led by a picture. The same widget is
 // the Codex page of a phone and the index beside the page on wide screens.
+import 'dart:ui' show PointMode;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
@@ -531,11 +533,15 @@ class _Leader extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final dot = Paint()..color = color.withValues(alpha: 0.55);
-    // Dots sit on one grid, so the leaders of the rows line up.
-    for (var x = size.width; x > 0; x -= 6) {
-      canvas.drawCircle(Offset(x, 1), 0.8, dot);
-    }
+    final dot = Paint()
+      ..color = color.withValues(alpha: 0.55)
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    // Dots sit on one grid, so the leaders of the rows line up. One call for
+    // the line: a page shows some nine hundred dots.
+    canvas.drawPoints(PointMode.points, [
+      for (var x = size.width; x > 0; x -= 6) Offset(x, 1),
+    ], dot);
   }
 
   @override

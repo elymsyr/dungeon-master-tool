@@ -1,6 +1,9 @@
 // Navigation of the Rulebook and Gallery layouts.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import 'reading_text.dart';
 import 'kit.dart';
@@ -26,9 +29,10 @@ class _Dot extends StatelessWidget {
   );
 }
 
-/// Phone navigation: bookmarks hanging from the binding (Rulebook), or a
-/// glass bar floating over the page (Gallery). More than five entries scroll.
-class StyledBottomNav extends StatefulWidget {
+/// Phone navigation: bookmarks hanging from the binding (Rulebook), or a bar
+/// floating over the page (Gallery). What does not fit is behind a last,
+/// named entry; a row that scrolled sideways hid half of a world's tabs.
+class StyledBottomNav extends StatelessWidget {
   const StyledBottomNav({
     super.key,
     required this.entries,
@@ -40,105 +44,41 @@ class StyledBottomNav extends StatefulWidget {
   final int selected;
   final ValueChanged<int> onSelect;
 
-  /// Stays at the thumb while the entries scroll (the dice).
+  /// Stays at the thumb beside the entries (the dice).
   final Widget? trailing;
-
-  @override
-  State<StyledBottomNav> createState() => _StyledBottomNavState();
-}
-
-class _StyledBottomNavState extends State<StyledBottomNav> {
-  final _keys = <int, GlobalKey>{};
-
-  @override
-  void initState() {
-    super.initState();
-    _reveal();
-  }
-
-  @override
-  void didUpdateWidget(StyledBottomNav old) {
-    super.didUpdateWidget(old);
-    if (old.selected != widget.selected) _reveal();
-  }
-
-  void _reveal() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    final ctx = _keys[widget.selected]?.currentContext;
-    if (ctx != null) {
-      Scrollable.ensureVisible(
-        ctx,
-        alignment: 0.5,
-        duration: const Duration(milliseconds: 200),
-      );
-    }
-  });
 
   @override
   Widget build(BuildContext context) {
     final p = paletteOf(context);
-    final scrolls = widget.entries.length > 5;
-    final cells = [
-      for (final (i, e) in widget.entries.indexed)
-        KeyedSubtree(
-          key: _keys[i] ??= GlobalKey(),
-          child: Semantics(
-            selected: i == widget.selected,
-            button: true,
-            child: InkWell(
-              onTap: () => widget.onSelect(i),
-              child: TightText(
-                child: p.isBook
-                    ? _bookmark(p, e, i == widget.selected, scrolls)
-                    : _glassCell(p, e, i == widget.selected, scrolls),
+    final row = LayoutBuilder(
+      builder: (context, box) {
+        final fit = (box.maxWidth / (p.isBook ? 69 : 60)).floor();
+        final all = entries.length <= math.max(fit, 5);
+        final shown = all ? entries.length : math.max(fit - 1, 1);
+        return Row(
+          children: [
+            for (var i = 0; i < shown; i++)
+              Expanded(
+                child: _cell(p, entries[i], i == selected, () => onSelect(i)),
               ),
-            ),
-          ),
-        ),
-    ];
-    final row = scrolls
-        // Fades out at both ends, so a cut word reads as "there is more".
-        ? ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (r) {
-              final edge = (18 / r.width).clamp(0.0, 0.4);
-              return LinearGradient(
-                colors: const [
-                  Color(0x00000000),
-                  Color(0xFF000000),
-                  Color(0xFF000000),
-                  Color(0x00000000),
-                ],
-                stops: [0, edge, 1 - edge, 1],
-              ).createShader(r);
-            },
-            // A new width (first layout, another font) keeps the open tab in
-            // view.
-            child: NotificationListener<ScrollMetricsNotification>(
-              onNotification: (_) {
-                _reveal();
-                return false;
-              },
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Row(children: cells),
-              ),
-            ),
-          )
-        : Row(children: [for (final c in cells) Expanded(child: c)]);
+            if (!all) Expanded(child: _rest(context, p, shown)),
+          ],
+        );
+      },
+    );
     if (p.isBook) {
       return Material(
         color: p.bindingBg,
         child: SafeArea(
           top: false,
-          child: widget.trailing == null
+          child: trailing == null
               ? row
               : Row(
                   children: [
                     Expanded(child: row),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(6, 0, 12, 0),
-                      child: widget.trailing,
+                      child: trailing,
                     ),
                   ],
                 ),
@@ -160,20 +100,83 @@ class _StyledBottomNavState extends State<StyledBottomNav> {
                 child: row,
               ),
             ),
-            if (widget.trailing != null) ...[
-              const SizedBox(width: 8),
-              widget.trailing!,
-            ],
+            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
           ],
         ),
       ),
     );
   }
 
-  Widget _bookmark(DmToolColors p, NavEntry e, bool on, bool scrolls) =>
+  Widget _cell(DmToolColors p, NavEntry e, bool on, VoidCallback onTap) =>
+      Semantics(
+        selected: on,
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: p.isBook ? null : BorderRadius.circular(28),
+          child: TightText(
+            child: p.isBook ? _bookmark(p, e, on) : _glassCell(p, e, on),
+          ),
+        ),
+      );
+
+  /// The last entry: the tabs from [from] on, or the one of them that is open.
+  Widget _rest(BuildContext context, DmToolColors p, int from) {
+    final inside = selected >= from;
+    final e = inside ? entries[selected] : null;
+    return _cell(
+      p,
+      NavEntry(
+        e?.icon ?? Icons.more_horiz,
+        e?.label ?? L10n.of(context)!.bmMore,
+        badge: entries.skip(from).any((x) => x.badge),
+      ),
+      inside,
+      () => showModalBottomSheet<void>(
+        context: context,
+        useSafeArea: true,
+        isScrollControlled: true,
+        builder: (sheet) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = from; i < entries.length; i++)
+                  ListTile(
+                    minTileHeight: 56,
+                    shape: RoundedRectangleBorder(borderRadius: p.r(12)),
+                    leading: Icon(
+                      entries[i].icon,
+                      color: i == selected ? p.accentInk : p.tabActiveText,
+                    ),
+                    title: Text(
+                      entries[i].label,
+                      style: TextStyle(
+                        fontFamily: p.headingFont,
+                        fontSize: p.isBook ? 20 : 16.5,
+                        fontWeight: FontWeight.bold,
+                        color: i == selected ? p.accentInk : p.tabActiveText,
+                      ),
+                    ),
+                    trailing: entries[i].badge ? const _Dot() : null,
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      onSelect(i);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _bookmark(DmToolColors p, NavEntry e, bool on) =>
       Container(
         height: 58,
-        padding: EdgeInsets.symmetric(horizontal: scrolls ? 13 : 2),
+        padding: const EdgeInsets.symmetric(horizontal: 3),
         // The ribbon hangs over the line of words without moving it.
         child: Stack(
           alignment: Alignment.topCenter,
@@ -192,8 +195,6 @@ class _StyledBottomNavState extends State<StyledBottomNav> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Center(
-                // A scrolling bar is as wide as its words.
-                widthFactor: scrolls ? 1 : null,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Row(
@@ -219,10 +220,9 @@ class _StyledBottomNavState extends State<StyledBottomNav> {
         ),
       );
 
-  Widget _glassCell(DmToolColors p, NavEntry e, bool on, bool scrolls) =>
+  Widget _glassCell(DmToolColors p, NavEntry e, bool on) =>
       Container(
         height: 60,
-        width: scrolls ? 72 : null,
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
