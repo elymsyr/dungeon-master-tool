@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
+import 'reading_text.dart';
 import 'kit.dart';
 
 /// A filter that opens its own dialog; [count] > 0 when it is on.
@@ -247,7 +248,7 @@ class CodexIndex extends StatelessWidget {
         const SizedBox(height: 8),
         SizedBox(
           height: d + 22,
-          child: ListView.separated(
+          child: TightText(child: ListView.separated(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
             itemCount: recent.length,
@@ -278,7 +279,7 @@ class CodexIndex extends StatelessWidget {
                 ),
               );
             },
-          ),
+          )),
         ),
       ],
     );

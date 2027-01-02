@@ -9,6 +9,7 @@ import '../../theme/dm_tool_colors.dart';
 import '../../widgets/styled/card_page.dart';
 import '../../widgets/styled/kit.dart';
 import '../../widgets/styled/nav.dart';
+import '../../widgets/styled/reading_text.dart';
 import '../../widgets/styled/world_frame.dart';
 
 /// A group of fields with its heading.
@@ -532,7 +533,9 @@ class StyledSheet extends StatelessWidget {
         ],
       ),
     );
-    final statRow = Row(children: [for (final s in stats) stat(s)]);
+    final statRow = TightText(
+      child: Row(children: [for (final s in stats) stat(s)]),
+    );
     return [
       if (p.isBook) ...[
         BookRule(heavy: true, color: p.headInk),
@@ -609,7 +612,7 @@ class StyledSheet extends StatelessWidget {
           children: [
             for (final (i, a) in actions.indexed) ...[
               if (i > 0) const SizedBox(width: 8),
-              Expanded(child: _action(p, a)),
+              Expanded(child: TightText(child: _action(p, a))),
             ],
           ],
         ),

@@ -23,6 +23,17 @@ class ReadingText extends StatelessWidget {
   }
 }
 
+/// Text in a place that cannot grow (a tab bar, six scores in a row): it
+/// follows the phone's text size only part of the way.
+class TightText extends StatelessWidget {
+  const TightText({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      MediaQuery.withClampedTextScaling(maxScaleFactor: 1.1, child: child);
+}
+
 class _ReadingScaler extends TextScaler {
   const _ReadingScaler(this.base, this.boost);
   final TextScaler base;

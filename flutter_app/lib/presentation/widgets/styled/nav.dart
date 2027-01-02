@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/dm_tool_colors.dart';
+import 'reading_text.dart';
 import 'kit.dart';
 
 class NavEntry {
@@ -85,9 +86,11 @@ class _StyledBottomNavState extends State<StyledBottomNav> {
             button: true,
             child: InkWell(
               onTap: () => widget.onSelect(i),
-              child: p.isBook
-                  ? _bookmark(p, e, i == widget.selected, scrolls)
-                  : _glassCell(p, e, i == widget.selected, scrolls),
+              child: TightText(
+                child: p.isBook
+                    ? _bookmark(p, e, i == widget.selected, scrolls)
+                    : _glassCell(p, e, i == widget.selected, scrolls),
+              ),
             ),
           ),
         ),

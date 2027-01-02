@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../asset_ref_image.dart';
 import '../markdown_text_area.dart';
+import 'reading_text.dart';
 import 'kit.dart';
 
 class CardValue {
@@ -406,7 +407,7 @@ class _StyledCardPageState extends State<StyledCardPage> {
 
     // Numbers stand in one row; words need room, so they go two by two.
     final perRow = words ? 2 : facts.length;
-    Widget row(List<CardFact> part) => IntrinsicHeight(child: Row(
+    Widget row(List<CardFact> part) => TightText(child: IntrinsicHeight(child: Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < perRow; i++) ...[
@@ -425,7 +426,7 @@ class _StyledCardPageState extends State<StyledCardPage> {
           ),
         ],
       ],
-    ));
+    )));
     return Column(
       children: [
         for (var i = 0; i < facts.length; i += perRow) ...[
@@ -832,7 +833,9 @@ class StyledAbilities extends StatelessWidget {
     }
 
     final row = Row(
-      children: [for (final s in scores) Expanded(child: column(s))],
+      children: [
+        for (final s in scores) Expanded(child: TightText(child: column(s))),
+      ],
     );
     if (p.isBook) {
       return Column(

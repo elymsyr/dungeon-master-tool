@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/utils/screen_type.dart';
 import '../../theme/dm_tool_colors.dart';
+import 'reading_text.dart';
 import 'kit.dart';
 
 class LibraryItem {
@@ -593,7 +594,7 @@ class StyledPoster extends StatelessWidget {
         ),
         SizedBox(
           height: 46,
-          child: InkWell(
+          child: TightText(child: InkWell(
             onTap: item.onOpen,
             child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -617,7 +618,7 @@ class StyledPoster extends StatelessWidget {
               ),
             ],
           ),
-          ),
+          )),
         ),
       ],
     );
