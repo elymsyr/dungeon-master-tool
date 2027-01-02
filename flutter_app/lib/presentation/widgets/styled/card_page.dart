@@ -369,7 +369,10 @@ class _StyledCardPageState extends State<StyledCardPage> {
         ),
       );
       final label = Text(
-        f.label,
+        // Over a number the words stand one under the other, whole.
+        words || f.label.length < 10
+            ? f.label
+            : f.label.replaceFirst(' ', '\n'),
         maxLines: 2,
         textAlign: words ? TextAlign.start : TextAlign.center,
         overflow: TextOverflow.ellipsis,
@@ -387,7 +390,7 @@ class _StyledCardPageState extends State<StyledCardPage> {
         child: Padding(
           padding: EdgeInsets.symmetric(
             vertical: p.isBook ? 9 : 10,
-            horizontal: words && p.isBook ? 0 : 8,
+            horizontal: words ? (p.isBook ? 0 : 8) : 3,
           ),
           child: Column(
             crossAxisAlignment: words
@@ -397,7 +400,7 @@ class _StyledCardPageState extends State<StyledCardPage> {
               if (words) ...[label, const SizedBox(height: 2), text] else ...[
                 text,
                 const SizedBox(height: 3),
-                label,
+                FittedBox(fit: BoxFit.scaleDown, child: label),
               ],
             ],
           ),
