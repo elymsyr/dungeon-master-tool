@@ -36,6 +36,7 @@ import '../../widgets/styled/canvas_tools.dart';
 import '../../widgets/styled/kit.dart';
 import '../../widgets/styled/pane.dart';
 import '../../widgets/styled/reading_text.dart';
+import '../../widgets/perf/text_outline.dart';
 
 /// World Map tab root — toolbar + pannable/zoomable image canvas with pins
 /// and timeline support.
@@ -953,10 +954,13 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
           // F2/F3: viewport-culled pin + painter layer. Rebuilds at
           //        cullTick (gesture-END / discrete zoom), not on every
           //        scale tick.
-          ValueListenableBuilder<int>(
-            valueListenable: notifier.cullTick,
-            builder: (_, _, _) =>
-                _buildCulledPinLayer(palette, notifier, mapState),
+          // Its own layer: a pan moves it, and doesn't draw every label again.
+          RepaintBoundary(
+            child: ValueListenableBuilder<int>(
+              valueListenable: notifier.cullTick,
+              builder: (_, _, _) =>
+                  _buildCulledPinLayer(palette, notifier, mapState),
+            ),
           ),
         ],
       ),
@@ -1764,19 +1768,6 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
 // Draggable map pin (hold-and-drag to move)
 // ---------------------------------------------------------------------------
 
-/// Hard black outline for pin icon + label — 8 zero-blur shadows around the
-/// glyph. Keeps pins readable on light map backgrounds.
-const _pinOutline = <Shadow>[
-  Shadow(color: Colors.black, offset: Offset(-1, -1)),
-  Shadow(color: Colors.black, offset: Offset(1, -1)),
-  Shadow(color: Colors.black, offset: Offset(-1, 1)),
-  Shadow(color: Colors.black, offset: Offset(1, 1)),
-  Shadow(color: Colors.black, offset: Offset(0, -1.2)),
-  Shadow(color: Colors.black, offset: Offset(0, 1.2)),
-  Shadow(color: Colors.black, offset: Offset(-1.2, 0)),
-  Shadow(color: Colors.black, offset: Offset(1.2, 0)),
-];
-
 class _DraggablePin extends StatefulWidget {
   final MapPin pin;
   final DmToolColors palette;
@@ -1901,7 +1892,7 @@ class _DraggablePinState extends State<_DraggablePin> {
             widget.iconData,
             size: iconSize,
             color: displayColor,
-            shadows: _pinOutline,
+            shadows: mapTextOutline,
           ),
           Transform.translate(
             offset: const Offset(0, -4),
@@ -1911,7 +1902,7 @@ class _DraggablePinState extends State<_DraggablePin> {
                 fontSize: _fontSize,
                 color: Colors.white,
                 fontWeight: FontWeight.w600,
-                shadows: _pinOutline,
+                shadows: mapTextOutline,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

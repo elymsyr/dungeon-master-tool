@@ -33,7 +33,6 @@ dependencies:
   go_router: ^14.8.1
 
   # Fonts
-  google_fonts: ^6.2.1
 
   # UI
   cupertino_icons: ^1.0.8
@@ -83,6 +82,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.3
   mocktail: ^1.0.0
+  # Only tool/fonts/bundle_fonts.py reads it: where a font file comes from.
+  google_fonts: ^6.2.1
   # test/support/test_database.dart registers a sqlite3 library resolver so
   # Drift-backed tests run on hosts that ship only libsqlite3.so.0 (no -dev
   # package). Transitive via drift, declared here for the analyzer.
@@ -121,6 +122,78 @@ flutter:
         - asset: assets/fonts/StyleManrope-Regular.ttf
         - asset: assets/fonts/StyleManrope-Bold.ttf
           weight: 700
+    # Palette fonts (palettes_classic.dart). Named here and not loaded at run
+    # time: every font loaded while the app runs lays out all its text again.
+    - family: JetBrains Mono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+    - family: PT Serif
+      fonts:
+        - asset: assets/fonts/PTSerif-Regular.ttf
+    - family: Noto Serif
+      fonts:
+        - asset: assets/fonts/NotoSerif-Regular.ttf
+    - family: Playfair Display
+      fonts:
+        - asset: assets/fonts/PlayfairDisplay-Regular.ttf
+    # Dice numbers (`diceFont`): digits only, so they are families of their own
+    # and never picked for a bold word.
+    - family: Dice JetBrains Mono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-ExtraBold.ttf
+          weight: 800
+    - family: Dice PT Serif
+      fonts:
+        - asset: assets/fonts/PTSerif-Bold.ttf
+          weight: 800
+    - family: Dice Noto Serif
+      fonts:
+        - asset: assets/fonts/NotoSerif-ExtraBold.ttf
+          weight: 800
+    - family: Dice Playfair Display
+      fonts:
+        - asset: assets/fonts/PlayfairDisplay-ExtraBold.ttf
+          weight: 800
+    - family: Dice Cinzel
+      fonts:
+        - asset: assets/fonts/Cinzel-ExtraBold.ttf
+          weight: 800
+    - family: Dice Philosopher
+      fonts:
+        - asset: assets/fonts/Philosopher-Bold.ttf
+          weight: 800
+    - family: Dice Cormorant Garamond
+      fonts:
+        - asset: assets/fonts/CormorantGaramond-Bold.ttf
+          weight: 800
+    - family: Dice Rye
+      fonts:
+        - asset: assets/fonts/Rye-Regular.ttf
+          weight: 800
+    - family: Dice IM Fell English SC
+      fonts:
+        - asset: assets/fonts/IMFellEnglishSC-Regular.ttf
+          weight: 800
+    - family: Dice Audiowide
+      fonts:
+        - asset: assets/fonts/Audiowide-Regular.ttf
+          weight: 800
+    - family: Dice UnifrakturMaguntia
+      fonts:
+        - asset: assets/fonts/UnifrakturMaguntia-Regular.ttf
+          weight: 800
+    - family: Dice Quicksand
+      fonts:
+        - asset: assets/fonts/Quicksand-Bold.ttf
+          weight: 800
+    - family: Dice Uncial Antiqua
+      fonts:
+        - asset: assets/fonts/UncialAntiqua-Regular.ttf
+          weight: 800
+    - family: Dice Cinzel Decorative
+      fonts:
+        - asset: assets/fonts/CinzelDecorative-Bold.ttf
+          weight: 800
   assets:
     - assets/app_icon_transparent.png
     # Supporter badge art (supporter_badge.dart).
@@ -130,9 +203,8 @@ flutter:
     # Help wiki pages (help_wiki_dialog.dart); de/fr fall back to en.
     - assets/help/en/
     - assets/help/tr/
-    # Palette + dice fonts, subsetted (`tool/fonts/bundle_fonts.py`).
-    # google_fonts loads them from here; runtime fetching is off (main.dart).
-    - assets/fonts/
+    # The fonts above are subsetted by `tool/fonts/bundle_fonts.py`.
+    - assets/fonts/OFL.txt
     # Open game content licences, shown on the licence page (main.dart).
     - assets/licenses/
     # BB-1: the Open5e import packs (~32MB) are EXCLUDED from production builds.

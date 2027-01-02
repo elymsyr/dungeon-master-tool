@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
+import '../perf/fade_paint.dart';
 import 'kit.dart';
 
 /// A value from the template's own columns (AC, speed, morale).
@@ -376,19 +377,14 @@ class _StyledBattleState extends State<StyledBattle> {
                     ),
                   ),
                   IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          stops: const [0.35, 0.86, 0.96],
-                          colors: [
-                            p.featureCardBg.withValues(alpha: 0),
-                            p.featureCardBg.withValues(alpha: 0.96),
-                            p.featureCardBg,
-                          ],
-                        ),
-                      ),
+                    child: FadePaint(
+                      stops: const [0.35, 0.86, 0.96, 1],
+                      colors: [
+                        p.featureCardBg.withValues(alpha: 0),
+                        p.featureCardBg.withValues(alpha: 0.96),
+                        p.featureCardBg,
+                        p.featureCardBg,
+                      ],
                     ),
                   ),
                   Positioned(

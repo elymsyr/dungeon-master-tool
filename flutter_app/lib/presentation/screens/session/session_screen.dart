@@ -39,6 +39,7 @@ import '../battle_map/battle_map_screen.dart';
 import '../../widgets/srd_text.dart';
 import '../../../application/providers/content_translator_provider.dart';
 import '../../widgets/styled/reading_text.dart';
+import '../../widgets/perf/text_outline.dart';
 
 /// Session tab: the battle map fills it. The encounter (combatant list)
 /// opens from the left, its controls sit in a bottom bar that is always on
@@ -2018,7 +2019,7 @@ class _SessionChatState extends ConsumerState<_SessionChat> {
       fontSize: palette.isStyled ? 14 : 11,
       color: onLight ? palette.uiFloatingText : Colors.white,
       shadows:
-          onLight ? null : const [Shadow(blurRadius: 3, color: Colors.black)],
+          onLight ? null : mapTextOutline,
     );
     // Tap region: scrolling the log doesn't count as "tapped outside".
     return TextFieldTapRegion(

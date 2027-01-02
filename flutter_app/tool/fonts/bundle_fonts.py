@@ -1,8 +1,7 @@
 """Bundles the Google Fonts the app uses into assets/fonts/, subsetted.
 
-google_fonts loads `<Family>-<Variant>.ttf` from the assets before it tries
-the network, and the app turns runtime fetching off, so every family/weight
-the app asks for must be listed here.
+Every family/weight the app asks for must be listed here and declared under
+`fonts:` in pubspec.yaml (dice fonts as `Dice <Family>`).
 
   uv run --with fonttools python tool/fonts/bundle_fonts.py
 

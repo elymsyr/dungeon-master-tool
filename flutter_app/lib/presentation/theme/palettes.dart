@@ -284,7 +284,12 @@ CornerStyle cornerOfOldTheme(String name) => switch (name) {
 
 /// The palette with the layout's and the corner setting's values filled in.
 /// [LayoutStyle.klasik] keeps the palette's own look apart from the corners.
-DmToolColors styledPalette(String name, LayoutStyle layout, CornerStyle corner) {
+DmToolColors styledPalette(String name, LayoutStyle layout, CornerStyle corner) =>
+    _styled[(name, layout, corner)] ??= _style(name, layout, corner);
+
+final _styled = <(String, LayoutStyle, CornerStyle), DmToolColors>{};
+
+DmToolColors _style(String name, LayoutStyle layout, CornerStyle corner) {
   final (radius, card, chip) = switch (corner) {
     CornerStyle.none => (0.0, 0.0, 0.0),
     CornerStyle.small => (4.0, 6.0, 6.0),

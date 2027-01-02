@@ -7,7 +7,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_scene/scene.dart' hide Material;
-import 'package:google_fonts/google_fonts.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../../l10n/app_localizations.dart';
@@ -343,11 +342,15 @@ class DiceLook {
 }
 
 /// What a look's numbers are drawn in; the picker labels its chip in it too.
-/// One weight only: each family/weight is a file in assets/fonts/, added by
+/// One weight only: each is a `Dice …` family in pubspec.yaml, its file made by
 /// tool/fonts/bundle_fonts.py (digits only).
 TextStyle diceFont(DiceLook look) => look.font == null
     ? const TextStyle(fontFamily: 'serif', fontWeight: FontWeight.w800)
-    : GoogleFonts.getFont(look.font!, fontWeight: FontWeight.w800).copyWith(fontFamilyFallback: const ['serif']);
+    : TextStyle(
+        fontFamily: 'Dice ${look.font}',
+        fontFamilyFallback: const ['serif'],
+        fontWeight: FontWeight.w800,
+      );
 
 /// The dice look for a `diceTheme` setting: 'auto' follows [appTheme].
 String resolveDiceLook(String setting, String appTheme) {
@@ -446,18 +449,10 @@ class DiceKit {
 
   static Future<DiceKit> _build(DiceLook look, Iterable<DieShape> shapes) async {
     try {
-      // Ask for the font before anything else: pendingFonts() waits on every
-      // font google_fonts is loading, and the picker's chips start a dozen
-      // more as soon as they build. The atlas bakes the numbers in, so the
-      // font must be in first (it loads from assets/fonts/; a missing file
-      // is logged and the numbers fall back to serif).
-      diceFont(look);
-      final font = GoogleFonts.pendingFonts();
       // Touch the GPU once first: without Flutter GPU this throws right here,
       // before the engine starts its own loads (whose failures go unhandled).
       Texture2D.fromPixels(Uint8List(4), 1, 1);
       await Scene.initializeStaticResources();
-      await font;
       final looks = <String, (MeshGeometry, PhysicallyBasedMaterial)>{}, backs = {...looks};
       // All shapes at once: their atlases rasterize side by side.
       await Future.wait([for (final s in shapes) () async {

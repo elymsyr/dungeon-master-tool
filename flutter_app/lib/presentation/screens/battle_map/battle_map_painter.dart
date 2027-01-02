@@ -9,6 +9,7 @@ import '../../../domain/value_objects/map_shape.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../../widgets/battle_map/grid_coordinates.dart';
 import 'battle_map_notifier.dart';
+import '../../widgets/perf/text_outline.dart';
 import 'render/aoe_render.dart';
 import 'render/map_image_render.dart';
 
@@ -186,12 +187,19 @@ class BattleMapPainter extends CustomPainter {
     final xLeft = math.max(0.0, visibleLeft - gs);
     final xRight = math.min(canvasW, visibleRight + gs);
 
+    // One path, not a draw for every line.
+    final lines = Path();
     for (double x = startX; x <= endX; x += gs) {
-      canvas.drawLine(Offset(x, yTop), Offset(x, yBot), paint);
+      lines
+        ..moveTo(x, yTop)
+        ..lineTo(x, yBot);
     }
     for (double y = startY; y <= endY; y += gs) {
-      canvas.drawLine(Offset(xLeft, y), Offset(xRight, y), paint);
+      lines
+        ..moveTo(xLeft, y)
+        ..lineTo(xRight, y);
     }
+    canvas.drawPath(lines, paint);
 
     if (mapState.gridCoordinates) {
       paintGridCoordinates(
@@ -476,7 +484,7 @@ class BattleMapPainter extends CustomPainter {
           fontSize: 12,
           fontWeight: FontWeight.bold,
           color: Colors.white,
-          shadows: [Shadow(blurRadius: 3, color: Colors.black)],
+          shadows: mapTextOutline,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -838,9 +846,7 @@ class BattleMapForegroundPainter extends CustomPainter {
         style: const TextStyle(
           color: Colors.white,
           fontSize: 12,
-          shadows: [
-            Shadow(blurRadius: 3, color: Colors.black, offset: Offset(1, 1)),
-          ],
+          shadows: mapTextOutline,
         ),
       ),
       textDirection: TextDirection.ltr,

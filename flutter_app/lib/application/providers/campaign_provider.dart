@@ -98,38 +98,23 @@ class CampaignInfo {
 
 /// Kampanya listesi + template bilgileri. v12: worlds tablosundan oku, schema
 /// adını world_settings.settings_json içindeki `_world_schema.name`'den çıkar.
-/// N+1 var ama dünya sayısı küçük (typ < 20).
+/// Ad, blob çözülmeden SQLite'tan okunur (bkz. WorldSettingsDao.watchKey).
 final campaignInfoListProvider = FutureProvider<List<CampaignInfo>>((
   ref,
 ) async {
   final db = ref.watch(appDatabaseProvider);
   final worlds = await db.worldsDao.getAll();
-  final infos = <CampaignInfo>[];
-  for (final w in worlds) {
-    final settingsRow = await db.worldSettingsDao.get(w.id);
-    String templateName = '';
-    var isFree = false;
-    if (settingsRow != null && settingsRow.settingsJson.isNotEmpty) {
-      try {
-        final decoded = jsonDecode(settingsRow.settingsJson);
-        if (decoded is Map) {
-          final schema = decoded['_world_schema'];
-          if (schema is Map && schema['name'] is String) {
-            templateName = schema['name'] as String;
-          }
-          isFree = schema is Map && schema['freeRootId'] != null;
-        }
-      } catch (_) {}
-    }
-    infos.add(CampaignInfo(
-      id: w.id,
-      name: w.worldName,
-      templateName: templateName,
-      isFree: isFree,
-      updatedAt: w.updatedAt,
-    ));
-  }
-  return infos;
+  final templates = await db.worldSettingsDao.templates();
+  return [
+    for (final w in worlds)
+      CampaignInfo(
+        id: w.id,
+        name: w.worldName,
+        templateName: templates[w.id]?.name ?? '',
+        isFree: templates[w.id]?.isFree ?? false,
+        updatedAt: w.updatedAt,
+      ),
+  ];
 });
 
 /// worldId → set of attached package names (from the `world_packages`

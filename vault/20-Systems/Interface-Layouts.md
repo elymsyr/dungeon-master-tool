@@ -35,6 +35,12 @@ Measured in a profile build on a desktop with a software GPU (360×780 at 2x), s
 - **No `BackdropFilter`.** The floating bars of Vitrin blurred what was under them on every frame and tripled the raster time (14–29 ms → 57–96 ms). `Glass` is an almost opaque panel now. No `ShaderMask` or `Opacity` over a scrolling page either.
 - **Pictures are decoded to the box they fill** (`CoverImage`, `extent` on `AssetRefImage` / `StyledArt` / `styledArt`). Give `extent` whenever the box size is known.
 - Entity equality uses `jsonEquals` (identity first, no allocation) and the codex list sorts `EntitySummary` objects, not records: with 3000 cards the two cost 130 ms when a world opened.
+- **No gradients on the styled pages.** `FadePaint` draws fades as coloured corners. One gradient as wide as the page cost a third of the frame, a grid of gradient placeholders 30 ms of 42.
+- **No blurred text shadows on maps.** `mapTextOutline` instead: each blurred `Shadow` is a blur pass per frame, and a battle map with two dozen tokens had seventy (62 ms → 27 ms). Map grids are one path, mind map dashes ready `Vertices`; world map pins have a `RepaintBoundary` so that a pan doesn't draw the labels again.
+- **Long forms grow over frames.** `SpreadColumn` (entity card, settings, theme picker) builds the first screen at once and the rest in the frames right after, one column per frame.
+- **Fonts are declared in `pubspec.yaml`, never loaded at run time**: a font that arrives later lays out every text again. Dice digits are the `Dice <Family>` families.
+- **`settings_json` is never decoded to read or write one key** (`WorldSettingsDao.watchKey` / `readKeys` / `writeKeys`, SQLite does it on its own isolate). With the schema copy the blob is close to 1 MB, and every hit point, turn and map nudge decoded it twice on the UI thread. Opening a world decodes it in `Isolate.run`.
+- `test/presentation/theme/paint_cost_test.dart` keeps blurs, gradients and blurred map labels from coming back.
 
 ## Links
 - [[World-and-Content]] · [[Character-System]] · [[Combat-and-VTT]] · [[Template-System]]

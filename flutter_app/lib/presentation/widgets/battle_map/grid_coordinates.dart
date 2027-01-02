@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/painting.dart';
+import '../perf/text_outline.dart';
 
 /// Spreadsheet-style column name: 0 → A, 25 → Z, 26 → AA.
 String columnLabel(int index) {
@@ -49,7 +50,7 @@ void paintGridCoordinates(
             fontSize: fontSize,
             fontWeight: FontWeight.w600,
             height: 1,
-            shadows: const [Shadow(blurRadius: 3)],
+            shadows: mapTextOutline,
           ),
         ),
         textDirection: TextDirection.ltr,

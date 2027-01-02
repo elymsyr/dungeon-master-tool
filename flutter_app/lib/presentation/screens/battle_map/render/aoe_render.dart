@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../domain/value_objects/grid_distance.dart';
 import '../../../../domain/value_objects/map_shape.dart';
+import '../../../widgets/perf/text_outline.dart';
 
 /// Cross-painter hex→Color memo. Replaces the painters' previously-separate
 /// `_aoeColorCache` (DM) and `_hexCache` (player) — identical bodies, now one
@@ -114,7 +115,7 @@ void drawShapeLabel(
         color: color,
         fontSize: fontSize,
         fontWeight: FontWeight.w600,
-        shadows: const [Shadow(blurRadius: 3, color: Colors.black)],
+        shadows: mapTextOutline,
       ),
     ),
     textDirection: TextDirection.ltr,

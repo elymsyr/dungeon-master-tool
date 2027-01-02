@@ -5,7 +5,7 @@ path: flutter_app/lib/application/services/unused_media_sweeper.dart
 layer: application
 language: dart
 status: active
-updated: 2026-10-08
+updated: 2027-01-02
 tags: [file]
 ---
 
@@ -27,6 +27,7 @@ tags: [file]
 
 ## Dependencies & Links
 - Depends on: [[local_media_localizer]] (klasör adları), `trash_dao.dart`
+- Sıra: önce silinebilecek kadar eski dosya var mı bakılır (yoksa dünya hiç taranmaz), sonra dünya 4 ms'lik dilimlerle taranır; öksüz dosya çıkarsa silmeden önce çöp kutusu ve dünya tek parça yeniden taranır.
 - Used by: [[campaign_provider]] (`sweepUnusedMedia`), `main_screen.dart`
 - Domain map: [[Media-and-Assets]]
 - System flow: [[Sync-and-Realtime]] (`.dmtz`)

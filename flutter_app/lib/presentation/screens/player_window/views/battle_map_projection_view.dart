@@ -24,6 +24,7 @@ import '../../battle_map/render/aoe_render.dart';
 import '../../../../application/providers/content_translator_provider.dart';
 import '../../../../domain/services/content_translator.dart';
 import '../../../theme/dm_tool_colors.dart';
+import '../../../widgets/perf/text_outline.dart';
 
 /// Player-window view of a battle map. Receives a [BattleMapSnapshot] over
 /// IPC, decodes the background and fog images on demand, and renders them
@@ -755,20 +756,25 @@ class _BattleMapProjectionPainter extends CustomPainter {
     if (snapshot.gridVisible && snapshot.grid.cell > 0) {
       final gridPaint = Paint()
         ..color = const Color(0x37ffffff)
+        ..style = PaintingStyle.stroke
         ..strokeWidth = 1;
       final step = snapshot.grid.cell * scale;
       final gx0 = destRect.left + snapshot.gridOffsetX * scale;
       final gy0 = destRect.top + snapshot.gridOffsetY * scale;
       final gx1 = destRect.right;
       final gy1 = destRect.bottom;
+      final lines = Path();
       for (double x = gx0; x <= gx1; x += step) {
-        canvas.drawLine(
-            Offset(x, destRect.top), Offset(x, gy1), gridPaint);
+        lines
+          ..moveTo(x, destRect.top)
+          ..lineTo(x, gy1);
       }
       for (double y = gy0; y <= gy1; y += step) {
-        canvas.drawLine(
-            Offset(destRect.left, y), Offset(gx1, y), gridPaint);
+        lines
+          ..moveTo(destRect.left, y)
+          ..lineTo(gx1, y);
       }
+      canvas.drawPath(lines, gridPaint);
       if (snapshot.gridCoordinates) {
         paintGridCoordinates(
           canvas,
@@ -838,7 +844,7 @@ class _BattleMapProjectionPainter extends CustomPainter {
             fontSize: compact ? 9 : (chip ? 12 : 13),
             fontWeight: FontWeight.bold,
             shadows:
-                chip ? null : const [Shadow(color: Colors.black, blurRadius: 3)],
+                chip ? null : mapTextOutline,
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -1077,9 +1083,7 @@ class _BattleMapProjectionPainter extends CustomPainter {
                 color: Colors.white,
                 fontSize: fontSize,
                 fontWeight: FontWeight.bold,
-                shadows: const [
-                  Shadow(blurRadius: 2, color: Colors.black54),
-                ],
+                shadows: mapTextOutline,
               ),
             ),
             textDirection: TextDirection.ltr,
@@ -1135,7 +1139,7 @@ class _BattleMapProjectionPainter extends CustomPainter {
                 color: Colors.white,
                 fontSize: fontSize,
                 fontWeight: FontWeight.w700,
-                shadows: const [Shadow(blurRadius: 3, color: Colors.black)],
+                shadows: mapTextOutline,
               ),
             ),
             textDirection: TextDirection.ltr,

@@ -339,7 +339,7 @@ class StyledLibrary extends StatelessWidget {
                 itemCount: rest.length + 1,
                 itemBuilder: (_, i) => i == rest.length
                     ? _newPoster(context, p)
-                    : StyledPoster(rest[i]),
+                    : StyledPoster(rest[i], extent: math.max(w, w / posterAspect)),
               );
             },
           ),
@@ -544,8 +544,11 @@ class StyledLibrary extends StatelessWidget {
 
 /// A picture with its name below it (Gallery).
 class StyledPoster extends StatelessWidget {
-  const StyledPoster(this.item, {super.key});
+  const StyledPoster(this.item, {super.key, this.extent = 280});
   final LibraryItem item;
+
+  /// The longest side of its picture.
+  final double extent;
 
   @override
   Widget build(BuildContext context) {
@@ -559,7 +562,7 @@ class StyledPoster extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: p.r(12),
-                child: StyledArt(item.art, iconSize: 44, extent: 280),
+                child: StyledArt(item.art, iconSize: 44, extent: extent),
               ),
               Material(
                 type: MaterialType.transparency,

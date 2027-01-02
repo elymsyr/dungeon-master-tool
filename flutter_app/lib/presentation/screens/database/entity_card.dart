@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../widgets/styled/kit.dart';
 import '../../widgets/styled/option_row.dart';
+import '../../widgets/perf/spread_column.dart';
 import '../../widgets/styled/card_art.dart';
 import '../../../core/utils/screen_type.dart';
 import '../../../application/providers/builtin_package_provider.dart';
@@ -773,6 +774,12 @@ class _EntityCardState extends ConsumerState<EntityCard> {
       ],
     ];
 
+    final body = SpreadColumn(
+      page: (widget.entityId, widget.readOnly),
+      first: 4,
+      boundaries: true,
+      children: children,
+    );
     return Theme(
       data: cardTheme,
       child: Container(
@@ -806,21 +813,11 @@ class _EntityCardState extends ConsumerState<EntityCard> {
                           top: Radius.circular(palette.rad(16)),
                         ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final c in children) RepaintBoundary(child: c),
-                        ],
-                      ),
+                      child: body,
                     ),
                   ],
                 )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final c in children) RepaintBoundary(child: c),
-                  ],
-                ),
+              : body,
         ),
       ),
     );
@@ -1209,11 +1206,13 @@ class _EntityCardState extends ConsumerState<EntityCard> {
     final compactRow = cols > 1;
 
     if (cols <= 1) {
-      return Column(
+      return SpreadColumn(
+        page: (widget.entityId, widget.readOnly),
+        first: 2,
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: fields
-            .map((f) => _buildFieldWidget(f, entity, palette))
-            .toList(),
+        children: [
+          for (final f in fields) _buildFieldWidget(f, entity, palette),
+        ],
       );
     }
 
@@ -1222,7 +1221,9 @@ class _EntityCardState extends ConsumerState<EntityCard> {
     // Filtered (read-only) path skips cache since the list is rebuilt per build.
     final rows = splitFieldRows(fields, cols, useCache: cached);
 
-    return Column(
+    return SpreadColumn(
+      page: (widget.entityId, widget.readOnly),
+      first: 2,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: rows.map((rowFields) {
         final children = <Widget>[];
@@ -1308,14 +1309,15 @@ class _EntityCardState extends ConsumerState<EntityCard> {
         EntityCardSectionHeading(title: L10n.of(context)!.propertiesTitle, palette: palette),
       );
       widgets.add(const SizedBox(height: 8));
-      widgets.add(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: ungrouped
-              .map((f) => _buildFieldWidget(f, entity, palette))
-              .toList(),
-        ),
-      );
+      // One by one, so the page can spread them over frames.
+      for (final f in ungrouped) {
+        widgets.add(
+          Align(
+            alignment: AlignmentDirectional.topStart,
+            child: _buildFieldWidget(f, entity, palette),
+          ),
+        );
+      }
     }
 
     // Grouped fields — collapsible, no boxed chrome, optional centered.

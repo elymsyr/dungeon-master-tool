@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../dice/dice_fab.dart';
+import '../perf/fade_paint.dart';
 import 'kit.dart';
 import 'nav.dart';
 
@@ -468,19 +469,13 @@ class _ScrimOnScrollState extends State<_ScrimOnScroll> {
                   duration: const Duration(milliseconds: 180),
                   child: child,
                 ),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: const [0, 0.6, 1],
-                      colors: [
-                        bg,
-                        bg.withValues(alpha: 0.8),
-                        bg.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
+                child: FadePaint(
+                  stops: const [0, 0.6, 1],
+                  colors: [
+                    bg,
+                    bg.withValues(alpha: 0.8),
+                    bg.withValues(alpha: 0),
+                  ],
                 ),
               ),
             ),

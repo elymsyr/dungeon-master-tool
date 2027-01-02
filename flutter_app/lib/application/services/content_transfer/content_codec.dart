@@ -233,17 +233,12 @@ class ContentCodec {
     final entities = await _db.worldEntitiesDao.getByWorld(worldId);
     final sessions = await _db.worldSessionsDao.getByWorld(worldId);
     final mapRow = await _db.worldMapDataDao.get(worldId);
-    final settingsRow = await _db.worldSettingsDao.get(worldId);
-
-    var settings = const <String, DateTime>{};
-    if (settingsRow != null && settingsRow.settingsJson.isNotEmpty) {
-      try {
-        final decoded = jsonDecode(settingsRow.settingsJson);
-        if (decoded is Map) {
-          settings = readSectionStamps(Map<String, dynamic>.from(decoded));
-        }
-      } catch (_) {}
-    }
+    final stamps = (await _db.worldSettingsDao.readKeys(worldId, [
+      kSectionStampsKey,
+    ]))?.single;
+    final settings = readSectionStamps({
+      kSectionStampsKey: stamps == null ? null : jsonDecode(stamps),
+    });
 
     return WorldSectionStamps(
       entities: {for (final e in entities) e.id: e.updatedAt.toUtc()},

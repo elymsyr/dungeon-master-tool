@@ -10,6 +10,7 @@ import '../../../core/utils/screen_type.dart';
 import '../../../domain/value_objects/asset_ref.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../asset_ref_image.dart';
+import '../perf/fade_paint.dart';
 import '../perf/cover_image.dart';
 import 'reading_text.dart';
 
@@ -63,23 +64,17 @@ class StyledArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = paletteOf(context);
-    final blank = DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.alphaBlend(
-              p.featureCardAccent.withValues(alpha: 0.26),
-              p.featureCardBg,
-            ),
-            Color.alphaBlend(
-              p.featureCardAccent.withValues(alpha: 0.08),
-              p.featureCardBg,
-            ),
-          ],
+    final blank = FadePaint.diagonal(
+      colors: [
+        Color.alphaBlend(
+          p.featureCardAccent.withValues(alpha: 0.26),
+          p.featureCardBg,
         ),
-      ),
+        Color.alphaBlend(
+          p.featureCardAccent.withValues(alpha: 0.08),
+          p.featureCardBg,
+        ),
+      ],
       child: Center(
         child: Icon(
           source.icon,
@@ -176,21 +171,16 @@ class ArtFade extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = paletteOf(context);
     final bg = p.canvasBg;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          // A light page needs the longer fade to keep ink on art readable.
-          stops: [0, p.isDarkPage ? from : from - 0.12, 0.86, 1],
-          colors: [
-            bg.withValues(alpha: top ? 0.35 : 0),
-            bg.withValues(alpha: 0),
-            bg.withValues(alpha: 0.9),
-            bg,
-          ],
-        ),
-      ),
+    final start = p.isDarkPage ? from : from - 0.12;
+    return FadePaint(
+      // A light page needs the longer fade to keep ink on art readable.
+      stops: [if (top) 0, start, 0.86, 1],
+      colors: [
+        if (top) bg.withValues(alpha: 0.35),
+        bg.withValues(alpha: 0),
+        bg.withValues(alpha: 0.9),
+        bg,
+      ],
     );
   }
 }

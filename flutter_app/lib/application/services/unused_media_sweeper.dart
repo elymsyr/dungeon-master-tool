@@ -56,12 +56,10 @@ class UnusedMediaSweeper {
   }) async {
     if (worldId.isEmpty) return 0;
     try {
-      final referenced = <String>{};
-      _collect(payload, referenced);
-      await _collectTrash(referenced);
-
+      // Önce dosyalar: çoğu dünyada silinebilecek eski dosya yok, o zaman
+      // bütün dünyayı gezmeye de gerek yok.
       final now = DateTime.now();
-      var removed = 0;
+      final old = <File>[];
       for (final subDir in _sweptSubDirs) {
         final dir = Directory(
           p.join(LocalMediaLocalizer.worldDir(worldId), subDir),
@@ -69,16 +67,43 @@ class UnusedMediaSweeper {
         if (!await dir.exists()) continue;
         await for (final entry in dir.list(recursive: true)) {
           if (entry is! File) continue;
-          if (referenced.contains(p.canonicalize(entry.path))) continue;
           if (now.difference(await entry.lastModified()) < graceWindow) {
             continue;
           }
-          try {
-            await entry.delete();
-            removed++;
-          } catch (e) {
-            debugPrint('UnusedMediaSweeper delete ${entry.path}: $e');
-          }
+          old.add(entry);
+        }
+      }
+      if (old.isEmpty) return 0;
+
+      // Dünya açılırken de çalışıyor: tarama, kare süresini yemeyecek
+      // dilimlere bölünür.
+      var referenced = <String>{};
+      bool orphan(File f) => !referenced.contains(p.canonicalize(f.path));
+      final slice = Stopwatch()..start();
+      final nodes = [
+        for (final v in payload.values)
+          if (v is Map) ...v.values else v,
+      ];
+      for (final node in nodes) {
+        _collect(node, referenced);
+        if (slice.elapsedMilliseconds < 4) continue;
+        await Future<void>.delayed(Duration.zero);
+        slice.reset();
+      }
+      if (!old.any(orphan)) return 0;
+
+      // Silinecek bir şey var: dilimler arasında dünya değişmiş olabilir,
+      // son sözü tek parça tarama söyler.
+      referenced = <String>{};
+      await _collectTrash(referenced);
+      _collect(payload, referenced);
+      var removed = 0;
+      for (final file in old.where(orphan).toList()) {
+        try {
+          await file.delete();
+          removed++;
+        } catch (e) {
+          debugPrint('UnusedMediaSweeper delete ${file.path}: $e');
         }
       }
       if (removed > 0) {

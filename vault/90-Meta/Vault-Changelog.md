@@ -1593,3 +1593,4 @@ Kullanıcı gözlemi: "elle oluşturulan karakterde Resolved Grants alanı hiç 
 - 2027-01-01 — katılınan dünyanın kartları ve paylaşılan paketler mühürlü; eski içerik yerinde dönüştürülüyor.
 - 2027-01-02 — Arayüz üç ayrı ayar oldu: yapı (Klasik / Kural Kitabı / Vitrin), palet (24), köşe. Yeni not [[Interface-Layouts]].
 - 2027-01-02 — Yeni yapılarda hız çalışması (blur kalktı, görseller kutusu kadar açılıyor), telefonda Savaş / Battle Map geçişi, haritalarda adı yazılı araç çubuğu, alt çubukta "Daha"; [[Interface-Layouts]] ve [[first_party_art_service]] güncellendi.
+- 2027-01-02 — Uygulama genelinde hız çalışması: dünya ayarları anahtar anahtar okunup yazılıyor, uzun sayfalar parça parça kuruluyor, gradient ve bulanık yazı gölgeleri kalktı; [[Interface-Layouts]], [[world_repository_impl]], [[unused_media_sweeper]], [[world_soundpad]] güncellendi.

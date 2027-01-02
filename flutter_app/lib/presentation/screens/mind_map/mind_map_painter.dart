@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -29,7 +30,7 @@ class MindMapPainter extends CustomPainter {
   // -----------------------------------------------------------------------
   static final _colorCache = <String, Color>{};
   static final _wsLabelCache = <String, TextPainter>{};
-  static final _dashedRectCache = <int, Path>{};
+  static final _dashedRectCache = <(Rect, double), ui.Vertices>{};
   static final _nodeLabelCache = <String, TextPainter>{};
   static List<MindMapNode>? _lastNodes;
 
@@ -125,6 +126,7 @@ class MindMapPainter extends CustomPainter {
 
     final paint = Paint()
       ..color = palette.sidebarDivider.withValues(alpha: alpha)
+      ..style = PaintingStyle.stroke
       ..strokeWidth = 0.5;
 
     final startX = (viewportRect.left / cellSize).floor() * cellSize;
@@ -132,20 +134,19 @@ class MindMapPainter extends CustomPainter {
     final endX = (viewportRect.right / cellSize).ceil() * cellSize;
     final endY = (viewportRect.bottom / cellSize).ceil() * cellSize;
 
+    // One path: a line of its own is a draw of its own, and there are dozens.
+    final lines = Path();
     for (var x = startX; x <= endX; x += cellSize) {
-      canvas.drawLine(
-        Offset(x, viewportRect.top),
-        Offset(x, viewportRect.bottom),
-        paint,
-      );
+      lines
+        ..moveTo(x, viewportRect.top)
+        ..lineTo(x, viewportRect.bottom);
     }
     for (var y = startY; y <= endY; y += cellSize) {
-      canvas.drawLine(
-        Offset(viewportRect.left, y),
-        Offset(viewportRect.right, y),
-        paint,
-      );
+      lines
+        ..moveTo(viewportRect.left, y)
+        ..lineTo(viewportRect.right, y);
     }
+    canvas.drawPath(lines, paint);
   }
 
   // -------------------------------------------------------------------------
@@ -196,24 +197,30 @@ class MindMapPainter extends CustomPainter {
     }
   }
 
+  /// The dashes as ready triangles: as a path, the raster thread worked out the
+  /// outline of every dash again in every frame.
   void _drawDashedRect(Canvas canvas, Rect rect, Color color, double strokeWidth) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = strokeWidth
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.butt;
-
-    final key = Object.hash(rect.left, rect.top, rect.right, rect.bottom);
-    final dashedPath = _dashedRectCache.putIfAbsent(key, () {
-      final path = Path()
-        ..moveTo(rect.left, rect.top)
-        ..lineTo(rect.right, rect.top)
-        ..lineTo(rect.right, rect.bottom)
-        ..lineTo(rect.left, rect.bottom)
-        ..close();
-      return _createDashedPath(path, 10.0, 6.0);
+    final dashes = _dashedRectCache.putIfAbsent((rect, strokeWidth), () {
+      const dash = 10.0, gap = 6.0;
+      final h = strokeWidth / 2;
+      final points = <Offset>[];
+      void box(Rect r) => points.addAll([
+        r.topLeft, r.topRight, r.bottomLeft, //
+        r.topRight, r.bottomRight, r.bottomLeft,
+      ]);
+      for (var x = rect.left; x < rect.right; x += dash + gap) {
+        final end = math.min(x + dash, rect.right);
+        box(Rect.fromLTRB(x, rect.top - h, end, rect.top + h));
+        box(Rect.fromLTRB(x, rect.bottom - h, end, rect.bottom + h));
+      }
+      for (var y = rect.top; y < rect.bottom; y += dash + gap) {
+        final end = math.min(y + dash, rect.bottom);
+        box(Rect.fromLTRB(rect.left - h, y, rect.left + h, end));
+        box(Rect.fromLTRB(rect.right - h, y, rect.right + h, end));
+      }
+      return ui.Vertices(ui.VertexMode.triangles, points);
     });
-    canvas.drawPath(dashedPath, paint);
+    canvas.drawVertices(dashes, BlendMode.dst, Paint()..color = color);
   }
 
   Path _createDashedPath(Path source, double dashLen, double gapLen) {

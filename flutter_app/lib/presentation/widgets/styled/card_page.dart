@@ -12,6 +12,7 @@ import '../../../core/utils/screen_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../asset_ref_image.dart';
+import '../perf/spread_column.dart';
 import '../markdown_text_area.dart';
 import 'reading_text.dart';
 import 'kit.dart';
@@ -132,8 +133,9 @@ class _StyledCardPageState extends State<StyledCardPage> {
     final pad = MediaQuery.paddingOf(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 6 + pad.top, 20, 32 + pad.bottom),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: SpreadColumn(
+        page: (w.kind, w.name),
+        first: 8,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -230,8 +232,9 @@ class _StyledCardPageState extends State<StyledCardPage> {
           ),
         Padding(
           padding: EdgeInsets.fromLTRB(20, 14, 20, 32 + pad.bottom),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: SpreadColumn(
+            page: (w.kind, w.name),
+            first: 5,
             children: [
               if (w.onFight != null) _actions(p),
               if (w.description != null) ...[
@@ -284,8 +287,9 @@ class _StyledCardPageState extends State<StyledCardPage> {
             const SizedBox(width: 36),
           ],
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: SpreadColumn(
+              page: (w.kind, w.name),
+              first: 8,
               children: [
                 _title(p, p.isBook ? 46 : 40),
                 const SizedBox(height: 10),

@@ -5,7 +5,7 @@ path: flutter_app/lib/application/providers/world_soundpad_provider.dart
 layer: application
 language: dart
 status: active
-updated: 2027-01-01
+updated: 2027-01-02
 tags: [file]
 ---
 
@@ -17,7 +17,7 @@ tags: [file]
 Birlikte çalışanlar: `domain/entities/audio/world_soundpad.dart` (model), `application/services/world_soundpad_service.dart` (yerel ses → dünya öğesi, eksikleri indirme), `application/services/soundpad_share_service.dart` (Supabase), `data/services/soundpad_sources.dart` (hangi ses mağazadan indi), `presentation/screens/soundpad/soundpad_library_screen.dart` (Soundpad'im), `presentation/widgets/world_sound_widgets.dart`.
 
 ## Inputs / Outputs
-**Inputs:** `world_settings.settings_json['soundpad']`, yerel tema/kütüphane, `soundpadStateProvider`, Realtime `dmt:soundpad:{worldId}`, RPC `get_world_soundpad`.
+**Inputs:** `world_settings.settings_json['soundpad']` (`WorldSettingsDao.watchKey`, başka anahtarın kaydıyla uyanmaz), yerel tema/kütüphane, `soundpadStateProvider`, Realtime `dmt:soundpad:{worldId}`, RPC `get_world_soundpad`.
 
 **Outputs:** `world_soundpad` upsert (DM), `worldSoundExtrasProvider` (oyuncuda dünyadan inen sesler), medya yükleme `WorldMediaSync`.
 

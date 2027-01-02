@@ -7,6 +7,7 @@ import '../../screens/battle_map/battle_map_notifier.dart';
 import '../../theme/dm_tool_colors.dart';
 import '../asset_ref_image.dart';
 import '../srd_text.dart';
+import '../perf/text_outline.dart';
 
 /// Battle map token — canvas-space positioning.
 ///
@@ -163,7 +164,6 @@ class _TokenWidgetState extends State<TokenWidget> {
                             : borderWidth,
                       ),
                     ),
-                    clipBehavior: Clip.antiAlias,
                     child: ClipOval(child: _buildAvatar(size)),
                   ),
                 ),
@@ -230,7 +230,7 @@ class _TokenWidgetState extends State<TokenWidget> {
             fontSize: (size * 0.35).clamp(8.0, 24.0),
             fontWeight: FontWeight.bold,
             color: Colors.white,
-            shadows: const [Shadow(blurRadius: 2, color: Colors.black54)],
+            shadows: mapTextOutline,
           ),
         ),
       ),
@@ -273,19 +273,19 @@ class _TokenLabel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         // HP bar
-        ClipRRect(
-          borderRadius: BorderRadius.circular(barHeight),
-          child: SizedBox(
-            width: barWidth,
-            height: barHeight,
-            child: Stack(
-              children: [
-                Container(color: Colors.black.withValues(alpha: 0.6)),
-                FractionallySizedBox(
-                  widthFactor: ratio.toDouble(),
-                  child: Container(color: _hpColor(ratio.toDouble())),
-                ),
-              ],
+        Container(
+          width: barWidth,
+          height: barHeight,
+          alignment: Alignment.centerLeft,
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.6),
+            borderRadius: BorderRadius.circular(barHeight),
+          ),
+          child: Container(
+            width: barWidth * ratio,
+            decoration: BoxDecoration(
+              color: _hpColor(ratio.toDouble()),
+              borderRadius: BorderRadius.circular(barHeight),
             ),
           ),
         ),
@@ -301,10 +301,7 @@ class _TokenLabel extends StatelessWidget {
             height: 1.0,
             fontWeight: FontWeight.w700,
             color: hidden ? Colors.white60 : Colors.white,
-            shadows: const [
-              Shadow(blurRadius: 3, color: Colors.black),
-              Shadow(blurRadius: 1, color: Colors.black),
-            ],
+            shadows: mapTextOutline,
           ),
         ),
       ],

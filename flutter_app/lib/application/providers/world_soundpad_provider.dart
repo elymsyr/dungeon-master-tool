@@ -49,13 +49,11 @@ final worldSoundsProvider =
   return ref
       .watch(appDatabaseProvider)
       .worldSettingsDao
-      .watch(worldId)
-      .map((row) {
+      .watchKey(worldId, kWorldSoundpadKey)
+      .map((raw) {
+    if (raw == null) return const <WorldSound>[];
     try {
-      final decoded = jsonDecode(row?.settingsJson ?? '{}');
-      return decoded is Map
-          ? WorldSound.listFromJson(decoded[kWorldSoundpadKey])
-          : const <WorldSound>[];
+      return WorldSound.listFromJson(jsonDecode(raw));
     } catch (_) {
       return const <WorldSound>[];
     }

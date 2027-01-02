@@ -21,6 +21,7 @@ import '../../theme/dm_tool_colors.dart';
 import '../../theme/palettes.dart';
 import '../../widgets/styled/kit.dart';
 import '../../widgets/styled/option_row.dart';
+import '../../widgets/perf/spread_column.dart';
 import '../../widgets/theme_pickers.dart';
 import '../../widgets/dice/dice_roll_view.dart';
 import '../../widgets/styled/reading_text.dart';
@@ -63,21 +64,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     final l10n = L10n.of(context)!;
     final phone = isPhone(context);
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        palette.isStyled ? pageMargin(context) : 24,
-        24,
-        palette.isStyled ? pageMargin(context) : 24,
-        24 + MediaQuery.paddingOf(context).bottom,
-      ),
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: palette.isStyled ? 720 : 600),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+    final sections = <Widget>[
               if (palette.isStyled) ...[
                 StyledTitle(l10n.tabSettings),
                 const SizedBox(height: 20),
@@ -90,7 +77,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               // --- DICE THEME ---
               SettingsHeading(l10n.lblDiceTheme),
               const SizedBox(height: 12),
-              Builder(builder: (context) {
+              Consumer(builder: (context, ref, _) {
                 final diceTheme = ref.watch(uiStateProvider.select((s) => s.diceTheme));
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -155,7 +142,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               // --- SRD LANGUAGE --- (arayüz dilinden bağımsız; tablosu olan diller)
               SettingsHeading(l10n.lblSrdLanguage),
               const SizedBox(height: 12),
-              Builder(builder: (context) {
+              Consumer(builder: (context, ref, _) {
                 final srdLang = ref.watch(contentLanguageProvider);
                 void set(String code) => ref.read(uiStateProvider.notifier).update((s) => s.copyWith(srdLanguage: code));
                 if (palette.isStyled) {
@@ -194,12 +181,14 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               // --- VOLUME ---
               SettingsHeading(l10n.settingsVolume),
               const SizedBox(height: 12),
-              Row(
+              Consumer(builder: (context, ref, _) {
+                final volume = ref.watch(uiStateProvider.select((s) => s.volume));
+                return Row(
                 children: [
                   Icon(Icons.volume_down, color: palette.tabText, size: 20),
                   Expanded(
                     child: Slider(
-                      value: ref.watch(uiStateProvider).volume,
+                      value: volume,
                       onChanged: (v) => ref.read(uiStateProvider.notifier).update((s) => s.copyWith(volume: v)),
                     ),
                   ),
@@ -208,12 +197,13 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                   SizedBox(
                     width: 40,
                     child: Text(
-                      '${(ref.watch(uiStateProvider).volume * 100).round()}%',
+                      '${(volume * 100).round()}%',
                       style: TextStyle(fontSize: 12, color: palette.tabText),
                     ),
                   ),
                 ],
-              ),
+                );
+              }),
 
               const SizedBox(height: 32),
 
@@ -326,7 +316,22 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                 error: (e, _) => Text(L10n.of(context)!.hubErrorGeneric('$e')),
               ),
               ],
-            ],
+    ];
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        palette.isStyled ? pageMargin(context) : 24,
+        24,
+        palette.isStyled ? pageMargin(context) : 24,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: palette.isStyled ? 720 : 600),
+          child: SpreadColumn(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            first: 4,
+            children: sections,
           ),
         ),
       ),

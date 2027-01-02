@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +9,7 @@ import '../../application/providers/ui_state_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/dm_tool_colors.dart';
 import '../theme/palettes.dart';
+import 'perf/spread_column.dart';
 import 'styled/kit.dart';
 
 /// The three independent appearance choices: style, colours, corners. Any one
@@ -24,11 +26,7 @@ class ThemePickers extends ConsumerWidget {
     final corner = ref.watch(cornerStyleProvider);
     final ui = ref.read(uiStateProvider.notifier);
     DmToolColors drawn({String? c, LayoutStyle? l, CornerStyle? r}) =>
-        buildThemeData(
-          c ?? colors,
-          layout: l ?? layout,
-          corner: r ?? corner,
-        ).extension<DmToolColors>()!;
+        styledPalette(c ?? colors, l ?? layout, r ?? corner);
 
     Widget title(String text, [Widget? trailing]) => palette.isStyled
         ? StyledSection(text, trailing: trailing)
@@ -51,102 +49,108 @@ class ThemePickers extends ConsumerWidget {
             ),
           );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        title(l10n.lblLayoutStyle),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return LayoutBuilder(
+      builder: (context, box) {
+        final columns = box.maxWidth >= 560 ? 8 : 4;
+        // Row by row: the samples are set in seven typefaces, and the first use of
+        // one takes a while.
+        return SpreadColumn(
+          first: 2,
           children: [
-            for (final style in LayoutStyle.values) ...[
-              if (style.index > 0) const SizedBox(width: 10),
-              Expanded(
-                child: _Choice(
-                  key: ValueKey('layout-${style.name}'),
-                  label: switch (style) {
-                    LayoutStyle.klasik => l10n.layoutKlasik,
-                    LayoutStyle.kitap => l10n.layoutKitap,
-                    LayoutStyle.vitrin => l10n.layoutVitrin,
-                  },
-                  selected: style == layout,
-                  onTap: () =>
-                      ui.update((s) => s.copyWith(layoutStyle: style.name)),
-                  child: _MiniScreen(drawn(l: style)),
-                ),
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 26),
-        title(
-          l10n.lblPalette,
-          TextButton.icon(
-            key: const ValueKey('palette-shuffle'),
-            onPressed: () => _shuffle(ref, colors),
-            icon: const Icon(Icons.casino_outlined, size: 18),
-            label: Text(l10n.themeShuffle),
-            style: TextButton.styleFrom(foregroundColor: palette.accentInk),
-          ),
-        ),
-        for (final dark in [true, false]) ...[
-          Padding(
-            padding: EdgeInsets.only(top: dark ? 0 : 16, bottom: 8),
-            child: StyledCaption(
-              dark ? l10n.palettesDark : l10n.palettesLight,
-              strong: true,
-            ),
-          ),
-          LayoutBuilder(
-            builder: (context, box) {
-              final columns = box.maxWidth >= 560 ? 8 : 4;
-              final w = (box.maxWidth - (columns - 1) * 8) / columns - 0.01;
-              return Wrap(
-                spacing: 8,
-                runSpacing: 10,
-                children: [
-                  for (final name in themeNames)
-                    if (themePalettes[name]!.isDarkPage == dark)
-                      SizedBox(
-                        width: w,
-                        child: _Choice(
-                          key: ValueKey('palette-$name'),
-                          label: _paletteName(l10n, name),
-                          selected: name == colors,
-                          onTap: () =>
-                              ref.read(themeProvider.notifier).setTheme(name),
-                          child: _Swatch(drawn(c: name)),
-                        ),
-                      ),
+            title(l10n.lblLayoutStyle),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final style in LayoutStyle.values) ...[
+                  if (style.index > 0) const SizedBox(width: 10),
+                  Expanded(
+                    child: _Choice(
+                      key: ValueKey('layout-${style.name}'),
+                      label: switch (style) {
+                        LayoutStyle.klasik => l10n.layoutKlasik,
+                        LayoutStyle.kitap => l10n.layoutKitap,
+                        LayoutStyle.vitrin => l10n.layoutVitrin,
+                      },
+                      selected: style == layout,
+                      onTap: () =>
+                          ui.update((s) => s.copyWith(layoutStyle: style.name)),
+                      child: _MiniScreen(drawn(l: style)),
+                    ),
+                  ),
                 ],
-              );
-            },
-          ),
-        ],
-        const SizedBox(height: 26),
-        title(l10n.lblCorners),
-        Row(
-          children: [
-            for (final c in CornerStyle.values) ...[
-              if (c.index > 0) const SizedBox(width: 10),
-              Expanded(
-                child: _Choice(
-                  key: ValueKey('corner-${c.name}'),
-                  label: switch (c) {
-                    CornerStyle.none => l10n.cornerNone,
-                    CornerStyle.small => l10n.cornerSmall,
-                    CornerStyle.large => l10n.cornerLarge,
-                  },
-                  selected: c == corner,
-                  onTap: () =>
-                      ui.update((s) => s.copyWith(cornerStyle: c.name)),
-                  child: _CornerPreview(drawn(r: c)),
+              ],
+            ),
+            const SizedBox(height: 26),
+            title(
+              l10n.lblPalette,
+              TextButton.icon(
+                key: const ValueKey('palette-shuffle'),
+                onPressed: () => _shuffle(ref, colors),
+                icon: const Icon(Icons.casino_outlined, size: 18),
+                label: Text(l10n.themeShuffle),
+                style: TextButton.styleFrom(foregroundColor: palette.accentInk),
+              ),
+            ),
+            for (final dark in [true, false]) ...[
+              Padding(
+                padding: EdgeInsets.only(top: dark ? 0 : 16, bottom: 8),
+                child: StyledCaption(
+                  dark ? l10n.palettesDark : l10n.palettesLight,
+                  strong: true,
                 ),
               ),
+              for (final (i, row) in [
+                for (final name in themeNames)
+                  if (themePalettes[name]!.isDarkPage == dark) name,
+              ].slices(columns).indexed)
+                Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 8,
+                    children: [
+                      for (final name in row)
+                        Expanded(
+                          child: _Choice(
+                            key: ValueKey('palette-$name'),
+                            label: _paletteName(l10n, name),
+                            selected: name == colors,
+                            onTap: () =>
+                                ref.read(themeProvider.notifier).setTheme(name),
+                            child: _Swatch(drawn(c: name)),
+                          ),
+                        ),
+                      for (var i = row.length; i < columns; i++) const Spacer(),
+                    ],
+                  ),
+                ),
             ],
+            const SizedBox(height: 26),
+            title(l10n.lblCorners),
+            Row(
+              children: [
+                for (final c in CornerStyle.values) ...[
+                  if (c.index > 0) const SizedBox(width: 10),
+                  Expanded(
+                    child: _Choice(
+                      key: ValueKey('corner-${c.name}'),
+                      label: switch (c) {
+                        CornerStyle.none => l10n.cornerNone,
+                        CornerStyle.small => l10n.cornerSmall,
+                        CornerStyle.large => l10n.cornerLarge,
+                      },
+                      selected: c == corner,
+                      onTap: () =>
+                          ui.update((s) => s.copyWith(cornerStyle: c.name)),
+                      child: _CornerPreview(drawn(r: c)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -488,9 +492,7 @@ class _MiniScreen extends StatelessWidget {
                         width: 6,
                         height: 6,
                         decoration: BoxDecoration(
-                          color: i == 0
-                              ? p.accentInk
-                              : p.sidebarLabelSecondary,
+                          color: i == 0 ? p.accentInk : p.sidebarLabelSecondary,
                           shape: BoxShape.circle,
                         ),
                       ),

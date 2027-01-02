@@ -109,4 +109,55 @@ void main() {
     expect((await db.worldMapDataDao.get('Barovia'))!.dataJson,
         contains('2.0'));
   });
+
+  // Blob artık çözülmeden, SQLite içinde anahtar anahtar yazılıyor: komşu
+  // anahtarlar ve değerlerin biçimi aynen kalmalı.
+  test('patch yalnız kendi anahtarına dokunur', () async {
+    final odd = {
+      'tırnak "çift"': [1, 2.0, null, true, 'a\nb \u{1F409}'],
+      'iç': {'boş': <String, dynamic>{}},
+    };
+    await repo.saveSettingsPatch('Barovia', {'mind_maps': odd, 'x': null});
+    await repo.saveSettingsPatch('Barovia', {'combat_state': {'turn': 3}});
+    final data = await repo.load('Barovia');
+    expect(data['mind_maps'], odd);
+    expect(data.containsKey('x'), isTrue);
+    expect(data['combat_state'], {'turn': 3});
+    expect(readSectionStamps(data).keys,
+        containsAll(['mind_maps', 'x', 'combat_state']));
+  });
+
+  test('bozuk blob üstüne yazılabiliyor', () async {
+    await db.customStatement(
+        "UPDATE world_settings SET settings_json = '{bozuk'");
+    await repo.saveSettingsPatch('Barovia', {'combat_state': 1});
+    expect((await repo.load('Barovia'))['combat_state'], 1);
+  });
+
+  // Her can, tur ve harita kaydında bütün blob yeniden çözülüyordu; bir
+  // anahtarı dinleyen, başka anahtarın kaydıyla uyanmamalı.
+  test('watchKey yalnız kendi anahtarı değişince haber verir', () async {
+    await repo.saveSettingsPatch('Barovia', {'soundpad': [1]});
+    final seen = <String?>[];
+    final sub =
+        db.worldSettingsDao.watchKey('Barovia', 'soundpad').listen(seen.add);
+    Future<void> settle() => Future.delayed(const Duration(milliseconds: 50));
+    await settle();
+    await repo.saveSettingsPatch('Barovia', {'combat_state': 1});
+    await settle();
+    await repo.saveSettingsPatch('Barovia', {'soundpad': [1, 2]});
+    await settle();
+    await sub.cancel();
+    expect(seen, ['[1]', '[1,2]']);
+  });
+
+  test('templates şablon adını ve özgür şablonu söyler', () async {
+    await repo.saveSettingsPatch('Barovia', {
+      '_world_schema': {'name': 'Ev yapımı', 'freeRootId': 'r'},
+    });
+    await repo.save('Ravenloft', {'entities': <String, dynamic>{}});
+    final t = await db.worldSettingsDao.templates();
+    expect(t['Barovia'], (name: 'Ev yapımı', isFree: true));
+    expect(t['Ravenloft']?.isFree, isFalse);
+  });
 }

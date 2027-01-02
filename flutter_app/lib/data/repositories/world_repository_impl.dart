@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
@@ -68,17 +69,14 @@ class WorldRepositoryImpl implements CampaignRepository {
     // `metadata`, `_typedTopKeys` dışında kaldığı için settings blob'una
     // paketleniyor (bkz. `_saveToDb`). Entity satırlarına ve builtin synth'e
     // hiç dokunmadan oradan okunabilir.
-    final settingsRow = await _db.worldSettingsDao.get(existing.id);
-    final raw = settingsRow?.settingsJson;
-    if (raw == null || raw.isEmpty || raw == '{}') return <String, dynamic>{};
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is Map) {
-        final meta = decoded['metadata'];
-        if (meta is Map) return Map<String, dynamic>.from(meta);
-      }
-    } catch (_) {}
-    return <String, dynamic>{};
+    return await _settingsMap(worldId, 'metadata') ?? <String, dynamic>{};
+  }
+
+  /// One key of the settings blob that holds an object, or null.
+  Future<Map<String, dynamic>?> _settingsMap(String worldId, String key) async {
+    final raw = (await _db.worldSettingsDao.readKeys(worldId, [key]))?.single;
+    final decoded = raw == null ? null : jsonDecode(raw);
+    return decoded is Map ? Map<String, dynamic>.from(decoded) : null;
   }
 
   @override
@@ -86,14 +84,8 @@ class WorldRepositoryImpl implements CampaignRepository {
     final world = await _db.worldsDao.getById(worldId);
     if (world == null) return null;
     // [loadMetadata] gibi yalnız settings blob'u: kart satırı ve synth yok.
-    Object? snapshot;
-    try {
-      final decoded = jsonDecode(
-          (await _db.worldSettingsDao.get(worldId))?.settingsJson ?? '{}');
-      if (decoded is Map) snapshot = decoded[_schemaSettingsKey];
-    } catch (_) {}
     return _worldSchemaMap(world.templateId ?? 'builtin-dnd5e-default',
-        snapshot is Map ? Map<String, dynamic>.from(snapshot) : null);
+        await _settingsMap(worldId, _schemaSettingsKey));
   }
 
   @override
@@ -236,18 +228,13 @@ class WorldRepositoryImpl implements CampaignRepository {
   }) async {
     if (patch.isEmpty) return;
     await _requireWorld(worldId);
+    final json = {for (final e in patch.entries) e.key: jsonEncode(e.value)};
     await _db.transaction(() async {
-      final row = await _db.worldSettingsDao.get(worldId);
-      final merged = <String, dynamic>{};
-      if (row != null && row.settingsJson.isNotEmpty &&
-          row.settingsJson != '{}') {
-        try {
-          final decoded = jsonDecode(row.settingsJson);
-          if (decoded is Map) {
-            merged.addAll(Map<String, dynamic>.from(decoded));
-          }
-        } catch (_) {}
-      }
+      final dao = _db.worldSettingsDao;
+      final keys = json.keys.toList();
+      final now = DateTime.now();
+      // Blobun tamamı burada hiç çözülmez (bkz. WorldSettingsDao.watchKey).
+      final stored = await dao.readKeys(worldId, [...keys, kSectionStampsKey]);
       // Değişmeyen patch = hiç yazma. `stampSections` her çağrıda
       // `_section_updated_at`'i `now()` yaptığı için, içerik birebir aynı
       // olsa bile `settings_json` bayt bayt farklı çıkıyordu; bulut aynasında
@@ -257,17 +244,29 @@ class WorldRepositoryImpl implements CampaignRepository {
       // yazdığı için bu, hiçbir düzenleme yapılmayan her oturumda oluyordu.
       // Bayt eşitliği tek yönlü güvenli: eşitse içerik kesin aynı, değilse
       // bugünkü davranış aynen sürüyor.
-      final unchanged = patch.entries.every((e) =>
-          merged.containsKey(e.key) &&
-          jsonEncode(merged[e.key]) == jsonEncode(e.value));
+      final unchanged =
+          stored != null &&
+          keys.indexed.every((k) => stored[k.$1] == json[k.$2]);
       if (unchanged) return;
-      merged.addAll(patch);
-      if (touchWorld) stampSections(merged, patch.keys);
-      await _db.worldSettingsDao.upsert(WorldSettingsCompanion(
-        worldId: Value(worldId),
-        settingsJson: Value(jsonEncode(merged)),
-        updatedAt: touchWorld ? Value(DateTime.now()) : const Value.absent(),
-      ));
+      if (touchWorld) {
+        final stamps = <String, dynamic>{
+          kSectionStampsKey: jsonDecode(stored?.last ?? 'null'),
+          ...patch,
+        };
+        stampSections(stamps, keys);
+        json[kSectionStampsKey] = jsonEncode(stamps[kSectionStampsKey]);
+      }
+      if (stored != null) {
+        await dao.writeKeys(worldId, json, updatedAt: touchWorld ? now : null);
+      } else {
+        await dao.upsert(WorldSettingsCompanion(
+          worldId: Value(worldId),
+          settingsJson: Value(
+            '{${json.entries.map((e) => '${jsonEncode(e.key)}:${e.value}').join(',')}}',
+          ),
+          updatedAt: touchWorld ? Value(now) : const Value.absent(),
+        ));
+      }
       if (touchWorld) await _touchWorld(worldId);
     });
   }
@@ -544,7 +543,12 @@ class WorldRepositoryImpl implements CampaignRepository {
         settingsRow.settingsJson.isNotEmpty &&
         settingsRow.settingsJson != '{}') {
       try {
-        final decoded = jsonDecode(settingsRow.settingsJson);
+        // The schema copy makes this blob close to a megabyte: decoded on the
+        // side, the page that opens the world keeps moving meanwhile.
+        final raw = settingsRow.settingsJson;
+        final decoded = raw.length < 1 << 17
+            ? jsonDecode(raw)
+            : await Isolate.run(() => jsonDecode(raw));
         if (decoded is Map) {
           settingsBlob.addAll(Map<String, dynamic>.from(decoded));
         }
@@ -684,25 +688,6 @@ class WorldRepositoryImpl implements CampaignRepository {
     };
   }
 
-  /// Built-in category JSON, keyed by build, cached once (the generator is
-  /// deterministic except for timestamps). Used by the load-time overlay.
-  static List<Map<String, dynamic>>? _builtinCategoryJsonCache;
-
-  static List<Map<String, dynamic>> _builtinCategoryJson() {
-    final cached = _builtinCategoryJsonCache;
-    if (cached != null) return cached;
-    final schemaMap =
-        deepCopyJson(generateBuiltinDnd5eV2Schema().schema.toJson())
-            as Map<String, dynamic>;
-    final cats = schemaMap['categories'];
-    final out = <Map<String, dynamic>>[
-      if (cats is List)
-        for (final c in cats)
-          if (c is Map) Map<String, dynamic>.from(c),
-    ];
-    return _builtinCategoryJsonCache = out;
-  }
-
   /// Append any built-in category absent (by slug) from [snapshot]'s category
   /// list, preserving existing/custom categories and their order.
   /// The `world_schema` of [load] and [loadSchema]. Legacy world_schemas
@@ -742,8 +727,8 @@ class WorldRepositoryImpl implements CampaignRepository {
         if (c is Map && c['slug'] is String) c['slug'] as String,
     };
     final additions = [
-      for (final c in _builtinCategoryJson())
-        if (c['slug'] is String && !present.contains(c['slug'])) c,
+      for (final c in generateBuiltinDnd5eV2Schema().schema.categories)
+        if (!present.contains(c.slug)) deepCopyJson(c.toJson()),
     ];
     if (additions.isEmpty) return snapshot;
     final merged = Map<String, dynamic>.from(snapshot);

@@ -15,12 +15,12 @@ import 'template_provider.dart';
 /// [worldId]'s own schema copy (`world_settings._world_schema`), read
 /// without opening the world; null when it has none or it can't be read.
 Future<WorldSchema?> readWorldSchema(AppDatabase db, String worldId) async {
-  final row = await db.worldSettingsDao.get(worldId);
-  final raw = row?.settingsJson;
-  if (raw == null || raw.isEmpty) return null;
+  final raw = (await db.worldSettingsDao.readKeys(worldId, [
+    '_world_schema',
+  ]))?.single;
+  if (raw == null) return null;
   try {
-    final decoded = jsonDecode(raw);
-    final schema = decoded is Map ? decoded['_world_schema'] : null;
+    final schema = jsonDecode(raw);
     return schema is Map
         ? WorldSchema.fromJson(Map<String, dynamic>.from(schema))
         : null;
